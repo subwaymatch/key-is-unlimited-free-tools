@@ -15,7 +15,7 @@ import styles from "./ToolCard.module.css";
 export function ToolCard({ tool }: { tool: ToolMeta }) {
   return (
     <Link href={toolPath(tool)} className={styles.card}>
-      <IconTile icon={tool.icon} category={tool.category} className={styles.icon} />
+      <IconTile icon={tool.icon} className={styles.icon} />
       <span className={styles.name}>{tool.name}</span>
       <span className={styles.tagline}>{tool.tagline}</span>
     </Link>

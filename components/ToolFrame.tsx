@@ -43,7 +43,7 @@ export function ToolFrame({ tool, lead, children, footer }: ToolFrameProps) {
           </Link>
         </nav>
         <div className={styles.titleRow}>
-          <IconTile icon={tool.icon} category={tool.category} size="lg" />
+          <IconTile icon={tool.icon} size="lg" />
           <h1 className={styles.title}>{tool.name}</h1>
         </div>
         <p className={styles.tagline}>{lead}</p>

@@ -1,7 +1,7 @@
 .tile {
   display: inline-flex;
   flex: none;
-  color: var(--tile-color, var(--foreground));
+  color: var(--accent);
 }
 
 .icon {
@@ -13,32 +13,4 @@
 .tile[data-size="lg"] .icon {
   width: 1.625rem;
   height: 1.625rem;
-}
-
-.tile[data-category="video"] {
-  --tile-color: var(--cat-video);
-}
-
-.tile[data-category="audio"] {
-  --tile-color: var(--cat-audio);
-}
-
-.tile[data-category="subtitles"] {
-  --tile-color: var(--cat-subtitles);
-}
-
-.tile[data-category="images"] {
-  --tile-color: var(--cat-images);
-}
-
-.tile[data-category="documents"] {
-  --tile-color: var(--cat-documents);
-}
-
-.tile[data-category="files"] {
-  --tile-color: var(--cat-files);
-}
-
-.tile[data-category="data"] {
-  --tile-color: var(--cat-data);
 }

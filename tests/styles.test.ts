@@ -37,6 +37,27 @@ describe("the type scale", () => {
   });
 });
 
+describe("the palette", () => {
+  it("is blues and blue greys, but for the red of an error and the amber of a warning", () => {
+    const offenders = sheets.flatMap(({ path, css }) =>
+      css
+        .split(/[;{}]/)
+        .filter((line) => !/^\s*--(destructive|warning)(-soft)?:/.test(line))
+        .flatMap((line) => [
+          ...[...line.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi)].map(([text, hex]) => ({ text, rgb: (hex.length === 3 ? [...hex].map((digit) => digit + digit) : hex.match(/../g)!).map((part) => parseInt(part, 16)) })),
+          ...[...line.matchAll(/rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/g)].map(([text, ...rgb]) => ({ text, rgb: rgb.map(Number) })),
+        ])
+        // Blue is the most of it and red the least, or it is a grey, black or white.
+        .filter(({ rgb: [red, green, blue] }) => !(red <= green && green <= blue))
+        .map(({ text }) => `${path}: ${text}`),
+    );
+    expect(offenders).toEqual([]);
+    // Nor a colour by name, which the check above would not see.
+    const named = sheets.flatMap(({ path, css }) => [...css.matchAll(/(?:color|background|border[\w-]*|fill|stroke):[^;}]*\b(red|green|orange|purple|pink|yellow|teal|violet)\b/g)].map(([, name]) => `${path}: ${name}`));
+    expect(named).toEqual([]);
+  });
+});
+
 describe("what is under the pointer", () => {
   it("changes colour and never gains a fill; one that has a fill may deepen it", () => {
     const offenders = sheets.flatMap(({ path, css }) =>

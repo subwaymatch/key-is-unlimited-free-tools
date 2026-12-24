@@ -8,9 +8,9 @@ type Block = readonly [colour: "main" | "light" | "mid", path: string];
  *
  * The rules that make them a set, for whoever draws the next one: blocks are
  * 4 units apart and never touch; corners on the outside have a radius of 5 and
- * the ones facing another block are square; anything round is a hole or one
- * big curve; and straight edges sit on whole units, since the page shows a
- * unit as a pixel.
+ * the ones facing another block are square; and anything round is a hole or
+ * one big curve. They are shown small, beside a heading, so nothing in them is
+ * finer than the gaps.
  */
 export const CATEGORY_ART: Record<ToolCategory, readonly Block[]> = {
   // A strip of film, and a play button cut along the middle.
@@ -60,7 +60,7 @@ export const CATEGORY_ART: Record<ToolCategory, readonly Block[]> = {
 /** Decorative: the category's name is the heading beside it. */
 export function CategoryArt({ category, className }: { category: ToolCategory; className?: string }) {
   return (
-    <svg viewBox="4 4 56 56" width={56} height={56} aria-hidden="true" focusable="false" className={className}>
+    <svg viewBox="4 4 56 56" width={24} height={24} aria-hidden="true" focusable="false" className={className}>
       {CATEGORY_ART[category].map(([colour, path]) => (
         <path key={colour} fill={`var(--block-${colour})`} fillRule="evenodd" d={path} />
       ))}

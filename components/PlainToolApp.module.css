@@ -85,8 +85,8 @@
 }
 
 .statusDone {
-  background: var(--success-soft);
-  color: var(--success);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .statusError {
@@ -264,7 +264,7 @@
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
   font-weight: 600;
-  color: var(--success);
+  color: var(--accent);
 }
 
 .mismatch {

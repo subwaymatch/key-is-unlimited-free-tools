@@ -1230,19 +1230,19 @@ a small reset. Colours are CSS custom properties on `:root` with a `prefers-colo
 override, so the theme follows the OS setting with no flash and no JavaScript. There is no
 utility-class framework and no PostCSS config.
 
-The palette is three blues, with the deepest one on every primary action and link in light mode and
-the lightest one taking that job in dark mode, each chosen because it is the one of the three that
-reads at better than 4.5:1 on its background. The page is white (near-black navy in dark mode) and
-nothing on it sits in a box: things are told apart by space, and by one hairline between the items
-of a list. A fill means something: chosen, or a value set into the page such as a log or a tag.
-What is under the pointer changes colour instead, its text, icon or edge turning blue; a button
-that is filled to begin with goes a shade deeper. The drop zone is the one thing with an edge all
-the way round, and only the menus that float over the page have a shadow. Text lines up on the
-page's left edge, so the fill of a chosen option reaches out past its text rather than pushing the
-text in. Every category has a hue of its own, used only on the icon a tool carries, so a page of a
-hundred tools can be scanned by colour, and each category heading on the index has a picture in the
-three blues, built from flat blocks the way the mark is (`components/CategoryArt.tsx`, with the
-rules they share).
+The palette is three blues over a scale of blue greys. The deepest blue is on every action, link,
+icon and good result in light mode and the lightest one takes that job in dark mode, each chosen
+because it is the one of the three that reads at better than 4.5:1 on its background. Two other
+hues have one meaning each: red is an error and amber is a warning, and neither is used for
+anything else. The page is white (near-black navy in dark mode) and nothing on it sits in a box:
+things are told apart by space, and by one hairline between the items of a list. A fill means
+something: chosen, or a value set into the page such as a log or a tag. What is under the pointer
+changes colour instead, its text, icon or edge turning blue; a button that is filled to begin with
+goes a shade deeper. The drop zone is the one thing with an edge all the way round, and only the
+menus that float over the page have a shadow. Text lines up on the page's left edge, so the fill of
+a chosen option reaches out past its text rather than pushing the text in. Each category heading on
+the index has a small picture in the three blues, built from flat blocks the way the mark is
+(`components/CategoryArt.tsx`, with the rules they share).
 
 The mark is a K built from three blocks, one in each blue: the stem is a key's tag with the hole it
 hangs from, and the arm and the leg mirror each other. `public/logo.svg` is the drawing, with its

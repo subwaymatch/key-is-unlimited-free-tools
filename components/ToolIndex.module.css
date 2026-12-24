@@ -148,35 +148,7 @@
   width: 0.5rem;
   height: 0.5rem;
   border-radius: var(--radius-full);
-  background: var(--chip-color, var(--foreground));
-}
-
-.chip[data-category="video"] {
-  --chip-color: var(--cat-video);
-}
-
-.chip[data-category="audio"] {
-  --chip-color: var(--cat-audio);
-}
-
-.chip[data-category="subtitles"] {
-  --chip-color: var(--cat-subtitles);
-}
-
-.chip[data-category="images"] {
-  --chip-color: var(--cat-images);
-}
-
-.chip[data-category="documents"] {
-  --chip-color: var(--cat-documents);
-}
-
-.chip[data-category="files"] {
-  --chip-color: var(--cat-files);
-}
-
-.chip[data-category="data"] {
-  --chip-color: var(--cat-data);
+  background: var(--accent);
 }
 
 .chipCount {
@@ -233,23 +205,22 @@
   scroll-margin-top: 5rem;
 }
 
+/*
+ * A small picture beside the name. With the gap it takes as much room as the
+ * icon of a tool does, so the heading starts where the tools' names start.
+ */
 .groupHead {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 1.125rem;
+  column-gap: 0.625rem;
   margin-bottom: 1.25rem;
 }
 
-/* A pixel to a unit of the drawing, so every straight edge is a sharp one. */
 .art {
   display: block;
-  flex: none;
-  width: 3.5rem;
-  height: 3.5rem;
-}
-
-.groupText {
-  min-width: 0;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .groupTitle {
@@ -271,6 +242,7 @@
 }
 
 .groupBlurb {
+  grid-column: 2;
   margin-top: 0.25rem;
   color: var(--muted-foreground);
 }

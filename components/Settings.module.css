@@ -161,12 +161,12 @@
 
 .badge {
   border-radius: var(--radius-full);
-  background: var(--success-soft);
+  background: var(--accent-soft);
   padding: 0.125rem 0.5rem;
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
   font-weight: 600;
-  color: var(--success);
+  color: var(--accent);
 }
 
 .warning {

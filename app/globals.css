@@ -1,21 +1,21 @@
 /*
  * Design tokens.
  *
- * The palette is three blues. The deepest one is the colour of every primary
- * action and every link in light mode, because it is the one of the three
- * that reads at 6:1 on white; the lightest one takes that job in dark mode for
- * the same reason. The mark and the category pictures use all three. The rest of the page is a cool
- * grey scale tinted towards the same blue.
+ * The palette is three blues, and a cool grey scale tinted towards them. The
+ * deepest blue is the colour of every action, link, icon and good result in
+ * light mode, because it is the one of the three that reads at 6:1 on white;
+ * the lightest one takes that job in dark mode for the same reason. The mark
+ * and the category pictures use all three.
+ *
+ * There are two other hues and each has one meaning: red is an error, amber
+ * is a warning. Neither is used for anything else, so either one stands out.
  *
  * The page is white and so is everything on it. Things are told apart by
  * space and by one hairline between items of a list, not by boxes: a fill
  * means something is chosen, or a value set into the page (a log, a tag).
  * What is under the pointer changes colour, its text, icon or edge turning
- * blue, and never gains a fill. The drop zone is the one thing on a page with an edge
- * all the way round. Only what floats over the page has a shadow.
- *
- * Every category of tool has a hue of its own, used only on the icon a tool
- * carries, so a page of a hundred of them can be scanned by colour.
+ * blue, and never gains a fill. The drop zone is the one thing on a page with
+ * an edge all the way round. Only what floats over the page has a shadow.
  *
  * Component styling lives in CSS modules next to each component; this file is
  * the palette, the type scale, the reset, and the handful of rules that have
@@ -62,8 +62,6 @@
 
   --destructive: #c4281c;
   --destructive-soft: #fef3f2;
-  --success: #15803d;
-  --success-soft: #e9f7ee;
   --warning: #b54708;
   --warning-soft: #fff6e6;
 
@@ -73,15 +71,6 @@
   --footer-muted: #8592a8;
   --footer-heading: #ffffff;
   --footer-border: #223149;
-
-  /* Category hues, on the icon a tool carries. */
-  --cat-video: var(--brand-700);
-  --cat-audio: #6d3ae0;
-  --cat-subtitles: #0f766e;
-  --cat-images: #c81e6e;
-  --cat-documents: #c2410c;
-  --cat-files: #475569;
-  --cat-data: #15803d;
 
   /* The waveform canvas reads these at draw time. */
   --waveform-selected: var(--brand-500);
@@ -171,21 +160,11 @@
 
     --destructive: #f97066;
     --destructive-soft: #2a1412;
-    --success: #4ade80;
-    --success-soft: #10271a;
     --warning: #fdb022;
     --warning-soft: #2a2008;
 
     --footer-background: #070c16;
     --footer-border: #16203a;
-
-    --cat-video: #7cccff;
-    --cat-audio: #b49cff;
-    --cat-subtitles: #5fd3c6;
-    --cat-images: #ff8ac2;
-    --cat-documents: #ffa26b;
-    --cat-files: #b4c0d3;
-    --cat-data: #6ee7a0;
 
     --waveform-muted: #2f3d55;
 

@@ -146,7 +146,6 @@ export function ToolIndex({ hero, note }: ToolIndexProps) {
             key={group.category}
             href={`#${group.category}`}
             className={styles.chip}
-            data-category={group.category}
             data-empty={group.tools.length === 0 ? "" : undefined}
           >
             <span className={styles.chipDot} aria-hidden="true" />
@@ -184,13 +183,11 @@ function CategorySection({ category, tools }: { category: ToolCategory; tools: T
     <section id={category} className={styles.group} aria-labelledby={`${category}-title`}>
       <header className={styles.groupHead}>
         <CategoryArt category={category} className={styles.art} />
-        <div className={styles.groupText}>
-          <h2 id={`${category}-title`} className={styles.groupTitle}>
-            {CATEGORY_LABELS[category]}
-            <span className={styles.groupCount}>{tools.length}</span>
-          </h2>
-          <p className={styles.groupBlurb}>{CATEGORY_BLURBS[category]}</p>
-        </div>
+        <h2 id={`${category}-title`} className={styles.groupTitle}>
+          {CATEGORY_LABELS[category]}
+          <span className={styles.groupCount}>{tools.length}</span>
+        </h2>
+        <p className={styles.groupBlurb}>{CATEGORY_BLURBS[category]}</p>
       </header>
       <ul className={styles.grid}>
         {tools.map((tool) => (

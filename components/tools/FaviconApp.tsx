@@ -95,7 +95,7 @@ export function FaviconApp() {
         <RadioCards
           aria-label="The iOS icon's background"
           value={preset}
-          onValueChange={(value) => setSettings({ iosBackground: value === "transparent" ? null : value === TILE ? "#4f46e5" : value })}
+          onValueChange={(value) => setSettings({ iosBackground: value === "transparent" ? null : value === TILE ? "#1c5fb8" : value })}
           options={[
             { value: "#ffffff", label: "White", blurb: "The usual choice, and what most app icons sit on" },
             { value: "#000000", label: "Black", blurb: "For a light mark that has to stay light" },
@@ -108,7 +108,7 @@ export function FaviconApp() {
           <div className={styles.panel}>
             <label>
               <span className={styles.fieldLabel}>Colour</span>
-              <input type="color" value={background ?? "#4f46e5"} onChange={(event) => setSettings({ iosBackground: event.target.value })} className={styles.input} />
+              <input type="color" value={background ?? "#1c5fb8"} onChange={(event) => setSettings({ iosBackground: event.target.value })} className={styles.input} />
             </label>
           </div>
         )}

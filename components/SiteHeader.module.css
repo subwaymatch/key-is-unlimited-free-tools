@@ -113,7 +113,7 @@
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
   font-weight: 600;
-  color: var(--success);
+  color: var(--accent);
 }
 
 @media (min-width: 720px) {
@@ -216,35 +216,7 @@
   width: 0.5rem;
   height: 0.5rem;
   border-radius: var(--radius-full);
-  background: var(--foreground);
-}
-
-.groupDot[data-category="video"] {
-  background: var(--cat-video);
-}
-
-.groupDot[data-category="audio"] {
-  background: var(--cat-audio);
-}
-
-.groupDot[data-category="subtitles"] {
-  background: var(--cat-subtitles);
-}
-
-.groupDot[data-category="images"] {
-  background: var(--cat-images);
-}
-
-.groupDot[data-category="documents"] {
-  background: var(--cat-documents);
-}
-
-.groupDot[data-category="files"] {
-  background: var(--cat-files);
-}
-
-.groupDot[data-category="data"] {
-  background: var(--cat-data);
+  background: var(--accent);
 }
 
 .groupCount {

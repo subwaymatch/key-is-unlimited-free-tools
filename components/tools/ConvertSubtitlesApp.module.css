@@ -75,8 +75,8 @@
 }
 
 .statusDone {
-  background: var(--success-soft);
-  color: var(--success);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .statusError {
