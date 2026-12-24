@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { csvLine } from "@/lib/data/csv";
+import { stringifyJson } from "@/lib/data/json";
 import { HarError, harRequests, sanitizeHar, type SanitizeOptions } from "@/lib/files/har";
 import { formatBytes } from "@/lib/format-utils";
 import { fileStem } from "@/lib/mediaTypes";
@@ -48,7 +49,7 @@ export function SanitizeHarApp() {
           throw error;
         }
         const { counts } = result;
-        const json = JSON.stringify(result.har, null, 2);
+        const json = stringifyJson(result.har, 2);
         const requests = harRequests(result.har);
         const table = [csvLine(["started", "method", "status", "type", "bytes", "milliseconds", "url"], ",")];
         for (const request of requests) table.push(csvLine([request.started, request.method, String(request.status), request.type, String(request.bytes), String(request.milliseconds), request.url], ","));
@@ -95,7 +96,7 @@ export function SanitizeHarApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a HAR file - the network log a support desk asks you to save from your browser's developer tools - and get it back with the cookies, session tokens, passwords and API keys in it replaced, so it can be sent without handing over your login. Nothing is uploaded."
+      lead="Drop a HAR file - the network log a support desk asks you to save from your browser's developer tools - and get it back with the cookies, session tokens, passwords and API keys in it replaced, so it can be sent without handing over your login."
       queue={queue}
       settings={toolSettings}
       busyLabel="Sanitising"

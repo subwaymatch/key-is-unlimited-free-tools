@@ -12,6 +12,7 @@
  * leaving the names, the timings and the shape of the traffic intact for
  * whoever is debugging it.
  */
+import { parseExact, stringifyJson, stripBom } from "../data/json";
 
 export const REDACTED = "[redacted]";
 
@@ -105,7 +106,7 @@ function redactBody(text: string, mimeType: string, counts: SanitizeCounts): str
   const trimmed = text.trimStart();
   if (/json/i.test(mimeType) || trimmed.startsWith("{") || trimmed.startsWith("[")) {
     try {
-      return JSON.stringify(redactJson(JSON.parse(text) as Json, counts));
+      return stringifyJson(redactJson(parseExact(text) as Json, counts));
     } catch {
       // Not JSON after all.
     }
@@ -141,7 +142,7 @@ export class HarError extends Error {}
 export function sanitizeHar(text: string, options: SanitizeOptions): { har: unknown; counts: SanitizeCounts; entries: number } {
   let har: { log?: { entries?: unknown[] } };
   try {
-    har = JSON.parse(text.replace(/^\ufeff/, ""));
+    har = parseExact(stripBom(text)) as typeof har;
   } catch (error) {
     throw new HarError(`This is not valid JSON, which a HAR file is: ${error instanceof Error ? error.message : String(error)}`);
   }

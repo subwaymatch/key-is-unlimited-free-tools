@@ -14,6 +14,7 @@
  * read back unchanged, quotes where they would not, literal blocks for text
  * with line breaks.
  */
+import { markedNumber } from "./exactNumbers";
 
 export class YamlError extends Error {
   readonly line: number;
@@ -645,7 +646,7 @@ function scalar(value: unknown): string {
   if (typeof value === "boolean") return String(value);
   if (typeof value === "number") return Number.isNaN(value) ? ".nan" : value === Infinity ? ".inf" : value === -Infinity ? "-.inf" : String(value);
   const text = String(value);
-  return isPlainSafe(text) ? text : quote(text);
+  return markedNumber(text) ?? (isPlainSafe(text) ? text : quote(text));
 }
 
 function keyText(key: string): string {

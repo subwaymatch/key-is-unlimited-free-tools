@@ -12,7 +12,7 @@
 import { Inflate, Zip, ZipDeflate, ZipPassThrough } from "fflate";
 
 import { PlainError } from "../plainQueue";
-import { isValidUtf8 } from "../text/encoding";
+import { detectEncoding, isValidUtf8 } from "../text/encoding";
 
 /**
  * Formats that are already compressed, which deflate would only make slower.
@@ -134,10 +134,22 @@ function damaged(hint: string): PlainError {
   return new PlainError("This archive is damaged or cut short.", hint);
 }
 
-/** A name as text: UTF-8 when the archive says so or the bytes are, and otherwise one letter a byte. */
-function entryName(bytes: Uint8Array, utf8: boolean): string {
-  if (!utf8 && !isValidUtf8(bytes, false)) return new TextDecoder("windows-1252").decode(bytes);
-  return new TextDecoder().decode(bytes);
+/**
+ * The names as text: UTF-8 where the archive says so or the bytes are. The
+ * rest are in whatever Windows was set to where the archive was made, which
+ * is one encoding for all of them and easier to tell from all of them.
+ */
+function entryNames(names: readonly { bytes: Uint8Array; utf8: boolean }[]): string[] {
+  const old = names.filter((name) => !name.utf8 && !isValidUtf8(name.bytes, false));
+  const together = new Uint8Array(old.reduce((total, name) => total + name.bytes.length + 1, 0)).fill(10);
+  let at = 0;
+  for (const name of old) {
+    together.set(name.bytes, at);
+    at += name.bytes.length + 1;
+  }
+  const encoding = old.length > 0 ? detectEncoding(together).encoding : "utf-8";
+  const guessed = new Set(old);
+  return names.map((name) => new TextDecoder(guessed.has(name) ? encoding : "utf-8").decode(name.bytes));
 }
 
 /** Where the list of files is and how long, from the record at the end of the archive. */
@@ -169,6 +181,7 @@ async function readDirectory(file: File): Promise<CentralEntry[]> {
   const { from, to, shift } = await findDirectory(file);
   const view = await viewOf(file, from, to);
   const entries: CentralEntry[] = [];
+  const names: { bytes: Uint8Array; utf8: boolean }[] = [];
   for (let at = 0; at + 46 <= view.byteLength && view.getUint32(at, true) === CENTRAL_HEADER; ) {
     const flags = view.getUint16(at + 8, true);
     const nameLength = view.getUint16(at + 28, true);
@@ -193,8 +206,9 @@ async function readDirectory(file: File): Promise<CentralEntry[]> {
       if (headerAt === IN_ZIP64) headerAt = take();
       break;
     }
+    names.push({ bytes: new Uint8Array(view.buffer, at + 46, nameLength), utf8: (flags & 0x800) !== 0 });
     entries.push({
-      path: entryName(new Uint8Array(view.buffer, at + 46, nameLength), (flags & 0x800) !== 0),
+      path: "",
       method: view.getUint16(at + 10, true),
       encrypted: (flags & 1) !== 0,
       compressedBytes,
@@ -203,6 +217,7 @@ async function readDirectory(file: File): Promise<CentralEntry[]> {
     });
     at = next;
   }
+  for (const [index, path] of entryNames(names).entries()) entries[index].path = path;
   return entries;
 }
 

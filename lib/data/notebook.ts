@@ -11,7 +11,7 @@
  *
  * Pure: JSON text in, JSON text out, and the counts of what changed.
  */
-import { sortKeysDeep, stripBom } from "./json";
+import { parseExact, sortKeysDeep, stringifyJson, stripBom } from "./json";
 
 export interface NotebookCleanOptions {
   /** Empty every code cell's outputs. */
@@ -70,7 +70,7 @@ interface Notebook {
 export function readNotebook(text: string): Notebook {
   let value: unknown;
   try {
-    value = JSON.parse(stripBom(text));
+    value = parseExact(stripBom(text));
   } catch (error) {
     throw new NotebookError("This file is not valid JSON.", error instanceof Error ? error.message : undefined);
   }
@@ -144,5 +144,5 @@ export function cleanNotebook(text: string, options: NotebookCleanOptions): Note
 
 /** JSON the way nbformat writes it: indented by one space, keys sorted, a newline at the end. */
 export function writeNotebook(notebook: unknown): string {
-  return `${JSON.stringify(sortKeysDeep(notebook), null, 1)}\n`;
+  return `${stringifyJson(sortKeysDeep(notebook), 1)}\n`;
 }

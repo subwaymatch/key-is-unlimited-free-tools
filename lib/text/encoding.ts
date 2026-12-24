@@ -9,6 +9,9 @@
  * and what is left is read as Windows-1252, which is what most old text
  * files from Windows are. Line endings are counted rather than guessed.
  *
+ * Before Windows-1252 come the encodings of old Korean, Japanese, Chinese and
+ * Russian files, which lib/text/legacy.ts tells apart by the letters they give.
+ *
  * What tells UTF-8 from Windows-1252 is the first accented letter, wherever
  * in the file it is. The start of a long English export is plain ASCII and
  * says nothing about the name ten thousand rows down, so the search goes on
@@ -16,8 +19,40 @@
  *
  * Pure, and tested on byte arrays.
  */
+import { guessLegacy, type LegacyEncoding } from "./legacy";
 
-export type TextEncoding = "utf-8" | "utf-16le" | "utf-16be" | "windows-1252";
+export type TextEncoding = "utf-8" | "utf-16le" | "utf-16be" | LegacyEncoding;
+
+/** What a file can be read as when the guess was wrong, named as people know them. */
+export const INPUT_ENCODINGS: readonly { id: TextEncoding; label: string }[] = [
+  { id: "utf-8", label: "UTF-8" },
+  { id: "utf-16le", label: "UTF-16, little-endian" },
+  { id: "utf-16be", label: "UTF-16, big-endian" },
+  { id: "windows-1252", label: "Western European (Windows-1252)" },
+  { id: "euc-kr", label: "Korean (CP949, EUC-KR)" },
+  { id: "shift_jis", label: "Japanese (Shift-JIS)" },
+  { id: "euc-jp", label: "Japanese (EUC-JP)" },
+  { id: "gb18030", label: "Chinese, simplified (GBK, GB18030)" },
+  { id: "big5", label: "Chinese, traditional (Big5)" },
+  { id: "windows-1251", label: "Cyrillic (Windows-1251)" },
+  { id: "koi8-r", label: "Cyrillic (KOI8-R)" },
+  { id: "windows-1250", label: "Central European (Windows-1250)" },
+  { id: "windows-1253", label: "Greek (Windows-1253)" },
+  { id: "windows-1254", label: "Turkish (Windows-1254)" },
+  { id: "windows-1255", label: "Hebrew (Windows-1255)" },
+  { id: "windows-1256", label: "Arabic (Windows-1256)" },
+  { id: "windows-874", label: "Thai (Windows-874)" },
+];
+
+/** "Korean (CP949, EUC-KR)". */
+export function encodingName(encoding: TextEncoding): string {
+  return INPUT_ENCODINGS.find((entry) => entry.id === encoding)?.label ?? encoding;
+}
+
+/** The line a card adds when the encoding was a guess, and what to do about a wrong one. */
+export function guessNote(detected: DetectedEncoding, elsewhere = true): string {
+  return `The file is not UTF-8 and does not say what it is, so it was read as ${encodingName(detected.encoding)}. If its letters look wrong, ${elsewhere ? "run it through Convert text encoding first, where you can say what it is" : 'choose what it is under "Read as" and run it again'}.`;
+}
 
 export interface DetectedEncoding {
   encoding: TextEncoding;
@@ -83,7 +118,9 @@ function firstNonAscii(bytes: Uint8Array): number {
 /** UTF-8 or Windows-1252, from bytes that start with the file's first accented letter. */
 function encodingOfAccents(bytes: Uint8Array, cut: boolean): DetectedEncoding {
   if (isValidUtf8(bytes, cut)) return { encoding: "utf-8", bom: false, label: UTF8_LABEL, sure: true };
-  return { encoding: "windows-1252", bom: false, label: "Windows-1252, probably: not UTF-8, so read as the Windows default", sure: false };
+  const encoding = guessLegacy(bytes);
+  if (encoding !== "windows-1252") return { encoding, bom: false, label: `${encodingName(encoding)}, probably: judged by its letters`, sure: false };
+  return { encoding, bom: false, label: "Windows-1252, probably: not UTF-8, so read as the Windows default", sure: false };
 }
 
 /** What a byte-order mark or the zero bytes of UTF-16 say outright, or null. */

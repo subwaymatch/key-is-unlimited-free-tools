@@ -7,6 +7,7 @@
  * carry across. The parsers take what they can read, skip what they cannot,
  * and say what they skipped.
  */
+import { detectEncoding, encodingName } from "../text/encoding";
 import { fileExtension } from "../mediaTypes";
 import { SubtitleError, type AssScript, type Cue, type ParsedSubtitles, type SubtitleFormat } from "./types";
 
@@ -388,9 +389,10 @@ export function parseSubtitles(text: string, fileName?: string): ParsedSubtitles
  *
  * UTF-8 is tried first and strictly, because most files are UTF-8 and the
  * ones that are not fail the strict decode at the first accented letter.
- * A UTF-16 byte-order mark is honoured. Everything else is read as
- * Windows-1252, which is what a subtitle file from before 2010 almost always
- * is, and which never fails to decode.
+ * A UTF-16 byte-order mark is honoured. Everything else is judged by its
+ * letters - Korean, Japanese, Chinese and Russian subtitles are still passed
+ * around in the encodings of the 1990s - and read as Windows-1252 failing
+ * that, which never fails to decode.
  */
 export function decodeSubtitleBytes(bytes: ArrayBuffer): { text: string; encoding: string } {
   const view = new Uint8Array(bytes);
@@ -403,6 +405,7 @@ export function decodeSubtitleBytes(bytes: ArrayBuffer): { text: string; encodin
   try {
     return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), encoding: "UTF-8" };
   } catch {
-    return { text: new TextDecoder("windows-1252").decode(bytes), encoding: "Windows-1252" };
+    const { encoding } = detectEncoding(view);
+    return { text: new TextDecoder(encoding).decode(bytes), encoding: encoding === "windows-1252" ? "Windows-1252" : encodingName(encoding) };
   }
 }

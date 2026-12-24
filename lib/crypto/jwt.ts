@@ -11,6 +11,8 @@
  * public key, a certificate, or a JWK or JWK set as a server publishes it.
  * An encrypted token (JWE, five parts) shows its header and nothing else.
  */
+import { markedNumber } from "../data/exactNumbers";
+import { parseExact, stringifyJson } from "../data/json";
 import { readAsn1 } from "./x509";
 
 export class JwtError extends Error {
@@ -50,7 +52,7 @@ function jsonPart(part: string, what: string): Record<string, unknown> {
   const text = new TextDecoder("utf-8", { fatal: false }).decode(base64UrlBytes(part));
   let value: unknown;
   try {
-    value = JSON.parse(text);
+    value = parseExact(text);
   } catch {
     throw new JwtError(`The ${what} is not JSON.`, `It decodes to "${text.slice(0, 40)}${text.length > 40 ? "..." : ""}", so this is not a JWT, or the first part was lost.`);
   }
@@ -77,8 +79,16 @@ export function decodeJwt(input: string): DecodedJwt {
   let payload: unknown = text;
   let payloadIsJson = false;
   try {
-    payload = JSON.parse(text);
+    payload = parseExact(text);
     payloadIsJson = true;
+    if (payload !== null && typeof payload === "object") {
+      // A date written 1.7e9 is still a date; every other number is shown as it was written.
+      const claims = payload as Record<string, unknown>;
+      for (const key of TIME_CLAIMS) {
+        const written = markedNumber(claims[key]);
+        if (written !== null) claims[key] = Number(written);
+      }
+    }
   } catch {
     // A JWS may carry any payload; only a JWT's is JSON claims.
   }
@@ -154,9 +164,9 @@ function when(seconds: number, now: number): string {
 }
 
 function show(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (Array.isArray(value) && value.every((entry) => typeof entry === "string")) return value.join(", ");
-  return JSON.stringify(value);
+  if (typeof value === "string") return markedNumber(value) ?? value;
+  if (Array.isArray(value) && value.every((entry) => typeof entry === "string")) return value.map(show).join(", ");
+  return stringifyJson(value);
 }
 
 export interface Claim {
@@ -389,5 +399,5 @@ export async function verifyJwt(decoded: DecodedJwt, key: string, encoding: Secr
 
 /** The claims pretty-printed, for copying. */
 export function prettyJson(value: unknown): string {
-  return typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  return typeof value === "string" ? (markedNumber(value) ?? value) : stringifyJson(value, 2);
 }

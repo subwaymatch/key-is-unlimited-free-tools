@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { describeJson, formatJson, jsonDepth, locateJsonError, looksLikeJsonLines, parseJson, parseJsonLines, scanJsonError, sortKeysDeep } from "@/lib/data/json";
+import { describeJson, formatJson, jsonDepth, locateJsonError, looksLikeJsonLines, parseExact, parseJson, parseJsonLines, reformatJson, scanJsonError, sortKeysDeep, stringifyJson } from "@/lib/data/json";
+import { recordsOf, tabulate, typedValue } from "@/lib/data/csv";
+import { toYaml } from "@/lib/data/yaml";
+import { jsonToXml } from "@/lib/text/xml";
 
 describe("reading JSON", () => {
   it("parses, dropping a byte-order mark", () => {
@@ -68,5 +71,48 @@ describe("writing JSON", () => {
     expect(describeJson(null)).toBe("null");
     expect(jsonDepth({ a: [{ b: 1 }] })).toBe(3);
     expect(jsonDepth(1)).toBe(0);
+  });
+});
+
+describe("numbers a double cannot hold", () => {
+  const text = '{"id": 1234567890123456789, "far": 1e400, "price": 1.50, "neg": -0, "n": [12, 0.1, 9007199254740993], "say": "1234567890123456789 \\" 1.50"}';
+
+  it("come back digit for digit, whatever is written from them", () => {
+    const value = parseExact(text);
+    expect(stringifyJson(value)).toBe(text.replace(/([:,]) /g, "$1"));
+    expect((value as { n: unknown[] }).n.slice(0, 2)).toEqual([12, 0.1]);
+    const { rows } = tabulate(recordsOf(value).records);
+    expect([...rows[0].entries()]).toEqual([["id", "1234567890123456789"], ["far", "1e400"], ["price", "1.50"], ["neg", "-0"], ["n", "12; 0.1; 9007199254740993"], ["say", '1234567890123456789 " 1.50']]);
+    expect(toYaml(value)).toContain("id: 1234567890123456789\nfar: 1e400\nprice: 1.50\n");
+    expect(jsonToXml(value)).toContain("<id>1234567890123456789</id>");
+    expect(tabulate([parseExact('{"a": [{"b": 1234567890123456789}]}')]).rows[0].get("a")).toBe('[{"b":1234567890123456789}]');
+  });
+
+  it("stay text in a sheet when they would be rounded, with or without a decimal point", () => {
+    expect(typedValue("1234567890123456789")).toBe("1234567890123456789");
+    expect(typedValue("1234567890123456.78")).toBe("1234567890123456.78");
+    expect(typedValue("1e400")).toBe("1e400");
+    expect(typedValue("0.30000000000000004")).toBe(0.30000000000000004);
+    expect(typedValue("0.000000123456")).toBe(0.000000123456);
+    expect(typedValue("19.90")).toBe(19.9);
+  });
+});
+
+describe("laying JSON out again", () => {
+  const source = '{"b":1,"10":{"z":[],"y":{ }, "x":[1,[2.0,"a\\/\\u00e9,{"]]},\n"a" : null,"b":1e5}';
+
+  it("changes the space and nothing else", () => {
+    expect(reformatJson(source, "none")).toBe('{"b":1,"10":{"z":[],"y":{},"x":[1,[2.0,"a\\/\\u00e9,{"]]},"a":null,"b":1e5}');
+    expect(reformatJson(source, 2)).toBe('{\n  "b": 1,\n  "10": {\n    "z": [],\n    "y": {},\n    "x": [\n      1,\n      [\n        2.0,\n        "a\\/\\u00e9,{"\n      ]\n    ]\n  },\n  "a": null,\n  "b": 1e5\n}\n');
+    expect(reformatJson(" 5 ", 2)).toBe("5\n");
+    expect(reformatJson('"x"', "none")).toBe('"x"');
+  });
+
+  it("agrees with JSON.stringify where that loses nothing, sorted or not", () => {
+    const value = { a: [1, 2, { c: "d", b: [true, false, null] }], e: {}, f: "g\nh", A: -1.5 };
+    for (const indent of [2, 4, "tab", "none"] as const) {
+      expect(reformatJson(JSON.stringify(value), indent)).toBe(formatJson(value, indent));
+      expect(reformatJson(JSON.stringify(value, null, 3), indent, true)).toBe(formatJson(sortKeysDeep(value), indent));
+    }
   });
 });

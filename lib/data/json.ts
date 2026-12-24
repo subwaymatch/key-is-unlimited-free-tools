@@ -8,6 +8,8 @@
  * someone with a broken export needs to see.
  */
 
+import { endOfScalar, endOfString, markedNumber, markNumbers, unmarkNumbers } from "./exactNumbers";
+
 export interface JsonProblem {
   message: string;
   /** 1-based, when the position could be read. */
@@ -181,11 +183,26 @@ export function stripBom(text: string): string {
   return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 }
 
+/**
+ * One JSON document's value, with the numbers a double would change carried as
+ * marked strings (see exactNumbers.ts): write it with `stringifyJson`.
+ */
+export function parseExact(text: string): unknown {
+  const value = JSON.parse(text) as unknown;
+  const marked = markNumbers(text);
+  return marked === text ? value : (JSON.parse(marked) as unknown);
+}
+
+/** `JSON.stringify` for a value `parseExact` read, its numbers as they were written. */
+export function stringifyJson(value: unknown, space?: number | string): string {
+  return unmarkNumbers(JSON.stringify(value, null, space));
+}
+
 /** The value, or the problem worded for a card. */
 export function parseJson(text: string): { value: unknown } | { problem: JsonProblem } {
   const clean = stripBom(text);
   try {
-    return { value: JSON.parse(clean) as unknown };
+    return { value: parseExact(clean) };
   } catch (error) {
     return { problem: locateJsonError(clean, error) };
   }
@@ -212,7 +229,7 @@ export function parseJsonLines(text: string): { values: unknown[] } | { problem:
   for (const [index, line] of lines.entries()) {
     if (line.trim() === "") continue;
     try {
-      values.push(JSON.parse(line) as unknown);
+      values.push(parseExact(line));
     } catch (error) {
       const located = locateJsonError(line, error);
       return { problem: { ...located, line: index + 1 } };
@@ -245,14 +262,96 @@ export const INDENT_OPTIONS: readonly { id: JsonIndent; label: string; blurb: st
 
 /** The value written back, indented or on one line, with a final newline unless minified. */
 export function formatJson(value: unknown, indent: JsonIndent): string {
-  const text = JSON.stringify(value, null, indent === "none" ? undefined : indent === "tab" ? "\t" : indent);
+  const text = stringifyJson(value, indent === "none" ? undefined : indent === "tab" ? "\t" : indent);
   return indent === "none" ? text : `${text}\n`;
+}
+
+const SPACE = 32;
+const COMMA = 44;
+const COLON = 58;
+
+/**
+ * Valid JSON laid out again without its values being read: only the space
+ * between things changes, so numbers, escapes, repeated keys and the order of
+ * keys are the file's own. `JSON.stringify` would round long numbers and put
+ * keys that look like integers first.
+ */
+export function reformatJson(text: string, indent: JsonIndent, sortKeys = false): string {
+  const unit = indent === "none" ? "" : indent === "tab" ? "\t" : " ".repeat(indent);
+  const lines: string[] = [indent === "none" ? "" : "\n"];
+  const line = (depth: number) => {
+    if (indent === "none") return "";
+    while (lines.length <= depth) lines.push(lines[lines.length - 1] + unit);
+    return lines[depth];
+  };
+  const colon = indent === "none" ? ":" : ": ";
+  let at = 0;
+  const skip = () => {
+    while (at < text.length && text.charCodeAt(at) <= SPACE) at += 1;
+  };
+
+  /** Pushes the value at the cursor onto `out`, piece by piece. */
+  const write = (out: string[], depth: number): void => {
+    skip();
+    const open = text[at];
+    if (open === '"') {
+      const end = endOfString(text, at);
+      out.push(text.slice(at, end));
+      at = end;
+      return;
+    }
+    if (open !== "{" && open !== "[") {
+      const end = endOfScalar(text, at);
+      out.push(text.slice(at, end));
+      at = end;
+      return;
+    }
+    const close = open === "{" ? "}" : "]";
+    at += 1;
+    skip();
+    out.push(open);
+    if (text[at] === close) {
+      out.push(close);
+      at += 1;
+      return;
+    }
+    const members: { key: string; pieces: string[] }[] = [];
+    for (let first = true; ; first = false) {
+      const pieces = sortKeys && open === "{" ? [] : out;
+      if (pieces === out) out.push(first ? "" : ",", line(depth + 1));
+      if (open === "{") {
+        skip();
+        const end = endOfString(text, at);
+        const key = text.slice(at, end);
+        at = end;
+        skip();
+        if (text.charCodeAt(at) === COLON) at += 1;
+        pieces.push(key, colon);
+        if (pieces !== out) members.push({ key: JSON.parse(key) as string, pieces });
+      }
+      write(pieces, depth + 1);
+      skip();
+      const more = text.charCodeAt(at) === COMMA;
+      at += 1;
+      if (!more) break;
+    }
+    if (members.length > 0) {
+      members.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+      for (const [index, member] of members.entries()) out.push(index === 0 ? "" : ",", line(depth + 1), member.pieces.join(""));
+    }
+    out.push(line(depth), close);
+  };
+
+  const out: string[] = [];
+  write(out, 0);
+  return out.join("") + (indent === "none" ? "" : "\n");
 }
 
 /** "an object with 12 keys", "an array of 300 items", "a string". */
 export function describeJson(value: unknown): string {
   if (Array.isArray(value)) return `an array of ${value.length} ${value.length === 1 ? "item" : "items"}`;
   if (value === null) return "null";
+  if (markedNumber(value) !== null) return "a number";
   if (typeof value === "object") {
     const keys = Object.keys(value as Record<string, unknown>).length;
     return `an object with ${keys} ${keys === 1 ? "key" : "keys"}`;

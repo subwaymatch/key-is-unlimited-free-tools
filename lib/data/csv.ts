@@ -13,6 +13,7 @@
  *
  * Pure, and tested with the chunk boundary in every awkward place.
  */
+import { markedNumber, unmarkNumbers } from "./exactNumbers";
 
 export type Delimiter = "," | ";" | "\t" | "|";
 
@@ -175,20 +176,17 @@ const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
  * A field as JSON: a number when it reads as one, a boolean when it is one,
  * null when it is empty, and the text otherwise.
  *
- * A number is only a number when JSON would give it back unchanged: "007"
- * and "1,000" stay text, and so does an integer of more than fifteen
- * digits, which is an identifier or a card number and would lose its last
- * digits as a double.
+ * A number is only a number when it would not lose anything by it: "007"
+ * and "1,000" stay text, and so does one of more than fifteen digits that a
+ * double would round, which is an identifier or a card number.
  */
 export function typedValue(raw: string): CsvValue {
   if (raw === "") return null;
   if (NUMBER.test(raw)) {
-    const digits = raw.replace(/^-/, "").split(/[.eE]/)[0];
-    if (raw.includes(".") || /[eE]/.test(raw) || digits.length <= 15) {
-      const value = Number(raw);
-      if (Number.isFinite(value)) return value;
-    }
-    return raw;
+    const value = Number(raw);
+    const digits = raw.split(/[eE]/)[0].replace(/[-.]/g, "").replace(/^0+/, "");
+    const integer = /^-?\d+$/.test(raw);
+    return Number.isFinite(value) && (digits.length <= 15 || (!integer && String(value) === raw)) ? value : raw;
   }
   const lower = raw.toLowerCase();
   if (lower === "true") return true;
@@ -263,12 +261,12 @@ export function csvLine(fields: readonly string[], delimiter: Delimiter): string
 /** What a value becomes in a CSV cell: text as it is, everything else as JSON would print it. */
 export function cellText(value: unknown): string {
   if (value === null || value === undefined) return "";
-  if (typeof value === "string") return value;
+  if (typeof value === "string") return markedNumber(value) ?? value;
   if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);
   if (Array.isArray(value)) {
-    return value.every((entry) => entry === null || typeof entry !== "object") ? value.map(cellText).join("; ") : JSON.stringify(value);
+    return value.every((entry) => entry === null || typeof entry !== "object") ? value.map(cellText).join("; ") : unmarkNumbers(JSON.stringify(value));
   }
-  return JSON.stringify(value);
+  return unmarkNumbers(JSON.stringify(value));
 }
 
 /* ---- Records from JSON -------------------------------------------------- */

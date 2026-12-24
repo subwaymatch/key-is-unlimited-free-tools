@@ -109,6 +109,12 @@ describe("archives made by other programs", () => {
     expect(named.path).toBe("caf\u00e9.txt");
   });
 
+  it("reads a Korean name as Windows wrote it, in the code page it used", async () => {
+    const written = new Uint8Array([0xc8, 0xb8, 0xc0, 0xc7, 0xb7, 0xcf, 0x2e, 0x74, 0x78, 0x74]);
+    const [named] = await readZip(new File([zipOf(written, ascii("x"))], "windows.zip"));
+    expect(named.path).toBe("\ud68c\uc758\ub85d.txt");
+  });
+
   it("says so when an entry is encrypted or packed in a way it cannot read", async () => {
     await expect(readZip(new File([zipOf(ascii("a.txt"), ascii("x"), { flags: 1 })], "locked.zip"))).rejects.toThrow(/password|encrypted/i);
     await expect(readZip(new File([zipOf(ascii("a.txt"), ascii("x"), { method: 99 })], "odd.zip"))).rejects.toThrow();
