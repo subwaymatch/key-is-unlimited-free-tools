@@ -37,7 +37,7 @@ const SETTINGS: ToolSettings = {
 
 /** The first tool: the audio extractor, as one configuration of ToolApp. */
 export function AudioExtractorApp({ page }: { page?: ConversionPageProps }) {
-  const queue = useMemo(() => (page ? { ...AUDIO_QUEUE_OPTIONS, key: page.slug } : AUDIO_QUEUE_OPTIONS), [page]);
+  const queue = useMemo(() => (page ? { ...AUDIO_QUEUE_OPTIONS, key: page.slug, defaultFormatIds: ["mp3"] } : AUDIO_QUEUE_OPTIONS), [page]);
   return (
     <ToolApp
       tool={conversionTool(tool, page)}

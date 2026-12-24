@@ -164,11 +164,25 @@
   letter-spacing: var(--tracking-tight);
 }
 
+/* Twelve, in columns twelve divides into, so that the last row is a full one. */
 .popularList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  gap: 0.25rem 2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1rem;
   margin: 0.5rem 0 0;
+}
+
+@media (min-width: 640px) {
+  .popularList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 2rem;
+  }
+}
+
+@media (min-width: 960px) {
+  .popularList {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .popularLink {

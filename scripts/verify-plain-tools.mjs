@@ -979,7 +979,7 @@ async function main() {
     check("shows the pages it takes for blank before removing any", (await blanksCard.locator("[data-page] img").count()) === 2 && (await blanksCard.getByRole("link", { name: /^Download/ }).count()) === 0);
     await blanksCard.getByRole("button", { name: "Remove 2 pages" }).click();
     await blanksCard.getByText("Done", { exact: true }).waitFor({ timeout: 120_000 });
-    check("names pages 2 and 4", /2 blank pages removed: pages 2 and 4/.test(await blanksCard.innerText()), (await blanksCard.innerText()).slice(0, 300));
+    check("names pages 2 and 4", /2 pages removed: pages 2 and 4/.test(await blanksCard.innerText()), (await blanksCard.innerText()).slice(0, 300));
     const unblanked = await PDFDocument.load((await downloadNamed(blanksCard, "blanks-no-blank-pages.pdf")).bytes);
     check("two pages are left", unblanked.getPageCount() === 2, String(unblanked.getPageCount()));
     await shot("remove-blank-pages");

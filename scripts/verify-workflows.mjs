@@ -401,6 +401,7 @@ async function main() {
     check("and the converter itself is not moved by either", await page.getByRole("radio", { name: /^JPEG/ }).isChecked());
     check("it links to the conversions", (await page.getByRole("link", { name: "HEIC to JPG" }).count()) === 1);
     await open("mp4-to-mp3");
+    check("MP4 to MP3 starts on MP3 alone, and leads to every other format", (await page.getByRole("button", { name: /^Output formats.*1 format$/ }).count()) === 1 && (await page.getByRole("link", { name: "Extract audio from video: every format" }).count()) === 1);
     await page.getByRole("button", { name: /^Output formats/ }).click();
     check("the video tools offer no reset until something changes", (await page.getByRole("button", { name: "Reset to defaults" }).count()) === 0);
     await page.getByRole("checkbox", { name: /WAV/ }).first().click();

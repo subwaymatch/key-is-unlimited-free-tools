@@ -11,11 +11,11 @@ import pageStyles from "./ToolPage.module.css";
 /** Links to the pages for single conversions this tool has, or to the others of them. */
 export function ConversionLinks({ tool, except }: { tool: string; except?: string }) {
   const pages = conversionsOf(tool).filter(({ slug }) => slug !== except);
-  if (pages.length === 0) return null;
+  if (pages.length === 0 && !except) return null;
   return (
     <section className={styles.section} aria-labelledby="conversions">
       <h2 id="conversions" className={styles.title}>
-        {except ? "Other conversions" : "Common conversions"}
+        {except ? (pages.length > 0 ? "Other conversions" : "Other formats") : "Common conversions"}
       </h2>
       <ul className={styles.names}>
         {pages.map(({ slug, name }) => (
