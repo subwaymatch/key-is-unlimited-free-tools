@@ -70,7 +70,7 @@ The live tools, each on its own route:
 | `/compress-pdf` | A scanned PDF made smaller by redrawing every page as a picture | PDF.js drawing at a chosen dpi, the JPEGs rebuilt into a PDF by pdf-lib at the page's own size |
 | `/pdf-to-text` | The text of a PDF as a text file, a page at a time | PDF.js reading the text layer in order, with line breaks where the text moves down |
 | `/watermark-pdf` | A word across every page, diagonal and faint, or a footer line | Helvetica drawn by pdf-lib with a rotation and an opacity |
-| `/pdf-metadata` | What a PDF says about itself, cleared or rewritten | pdf-lib reading the Info dictionary and the XMP stream, and emptying both or writing new values |
+| `/pdf-metadata` | What a PDF says about itself, cleared or rewritten | pdf-lib reading the Info dictionary and the XMP stream, and dropping both from the file or writing new values |
 | `/find-duplicates` | The files in a drop that are the same file, and how much space the copies take | Sizes first, then SHA-256 of the files sharing a size, grouped |
 | `/extract-pdf-pages` | The pages named, in the order named, as a new PDF | Print-dialog ranges parsed and the pages copied out in that order by pdf-lib |
 | `/reorder-pdf-pages` | A PDF reversed, or its pages in the order typed with the rest following | The same copy, in an order worked out from the ranges; the identity order reported rather than written |
@@ -289,6 +289,7 @@ lib/hash/duplicates.ts  files grouped by size and then by digest, and what the c
 lib/pdf/
   ranges.ts          print-dialog page ranges
   pages.ts           merge, split, rotate, remove, number, stamp, metadata, pictures to pages, through pdf-lib
+  prune.ts           taking a page, a comment or metadata out of the file for good, not only off the page
   render.ts          PDF.js, for drawing a page and reading its text; opened on first use
   files.ts           taking a PDF, reading it, naming the result
 lib/zip/archive.ts   ZIPs written and read through fflate, streamed
@@ -756,13 +757,15 @@ quality is still too large, shrunk by the square root of the ratio since bytes g
 
 Removing metadata is the one image tool that never decodes. A JPEG, a PNG and a WebP are each a
 sequence of chunks, and the chunks that carry metadata - Exif, XMP, IPTC, comments, PNG text and
-time, the multi-picture extension - are left out of the copy while the picture's own chunks are
-copied byte for byte; the JFIF header, the ICC profile and the Adobe marker stay because the
-picture needs them. The Exif block is read first, from its TIFF structure, for the card: camera,
-lens, exposure, the moment, the software, the serial number and the GPS position. One tag is put
-back: orientation, as a minimal Exif block carrying only that, since dropping it turns every
-portrait photo on its side. HEIC, AVIF and GIF cannot be stripped without decoding and are
-pointed at the converter.
+time, the multi-picture extension, thumbnails, an app's own chunks - are left out of the copy while
+the picture's own chunks are copied byte for byte. So is whatever follows the end marker: phones
+keep the video of a motion photo there, and an editor that saves a crop over the original can leave
+the rest of it. For a JPEG that means reading the scans through to the real end marker. The JFIF
+header, the ICC profile and the Adobe marker stay because the picture needs them. The Exif block is
+read first, from its TIFF structure, for the card: camera, lens, exposure, the moment, the
+software, the serial number and the GPS position. One tag is put back: orientation, as a minimal
+Exif block carrying only that, since dropping it turns every portrait photo on its side. HEIC, AVIF
+and GIF cannot be stripped without decoding and are pointed at the converter.
 
 The checksums are SHA-256, SHA-1, MD5 and CRC-32 written to take the file a chunk at a time,
 because the Web Crypto API hashes a buffer and a buffer is the whole file in memory; the file is
@@ -773,14 +776,25 @@ its case and whatever prefix it was pasted with.
 
 PDFs go through pdf-lib, chosen for its MIT licence where Ghostscript and MuPDF are AGPL (section
 2.2 of the catalogue), loaded on first use so no other page pays for it. Merging copies pages
-across; splitting copies each range out as its own document, with the ranges parsed the way a
-print dialog takes them ("1-3, 5, 8-"); rotating sets the page's rotation rather than re-drawing;
-removing edits the page list; numbering draws Helvetica, which every viewer carries, at the
-position asked. Pictures become pages with an upright JPEG or PNG embedded as it is and anything
-else drawn again by the browser. A password-protected PDF is refused with a reason. Stamping a
-word across the page and rewriting the Info dictionary are pdf-lib too: the stamp is Helvetica
-drawn with a rotation and an opacity, and clearing metadata empties the Info dictionary and drops
-the catalog's XMP stream, which is where a viewer reads the title and author from.
+across; splitting copies each range out as its own document, with the ranges parsed the way a print
+dialog takes them ("1-3, 5, 8-"); rotating sets the page's rotation rather than re-drawing;
+removing takes the page out of the file (see below); numbering draws Helvetica, which every viewer
+carries, at the position asked. Pictures become pages with an upright JPEG or PNG embedded as it is
+and anything else drawn again by the browser. A password-protected PDF is refused with a reason.
+Stamping a word across the page and rewriting the Info dictionary are pdf-lib too: the stamp is
+Helvetica drawn with a rotation and an opacity, and clearing metadata empties the Info dictionary
+and drops every XMP stream, the catalog's and those inside pictures, with the document ID and
+applications' private data.
+
+pdf-lib writes every object it holds whether or not anything still points at it, so a page taken
+off the page list, a deleted comment or a cleared XMP stream would still be in the saved file for
+any recovery tool. Copying has the same trouble the other way round: a copied link brings the whole
+page it points to. `lib/pdf/prune.ts` is what makes removal real. It takes out the references to
+what is going, along with what only described it (bookmarks, named destinations, links, form
+fields, accessibility tags and their spoken text), gives pages that shared one list of pictures a
+list of their own, and then drops every object nothing leads to. Deleting, extracting, splitting,
+reordering, removing blank pages, flattening, clearing metadata and redacting all end with it, and
+`tests/pdfPrivacy.test.ts` reads every object in what they save.
 
 Drawing a page and reading its text is beyond pdf-lib, which writes PDFs and does not render
 them, so the three tools that need it - pages to pictures, the scan compressor and the text

@@ -7,9 +7,10 @@
  * catalogue). It is pulled in on first use, so the pages that do not need
  * it never load it.
  */
-import type { PDFDocument as PDFDocumentType, PDFObject as PDFObjectType, PDFPage as PDFPageType } from "pdf-lib";
+import type { PDFDocument as PDFDocumentType, PDFObject as PDFObjectType, PDFPage as PDFPageType, PDFRef as PDFRefType } from "pdf-lib";
 
 import { PlainError } from "../plainQueue";
+import { copyMarkedPages, dropAnnotations, dropHiddenMetadata, dropOtherPages, dropUnreachable } from "./prune";
 import { describeRange, pageIndices, type PageRange } from "./ranges";
 
 type PdfLib = typeof import("pdf-lib");
@@ -120,13 +121,23 @@ function copyMetadata(from: PDFDocumentType, to: PDFDocumentType): void {
   if (created && !Number.isNaN(created.getTime())) to.setCreationDate(created);
 }
 
-/** A new document of these pages, 0-based, in this order; a page named twice comes out twice. */
+/**
+ * A new document of these pages, 0-based, in this order; a page named twice comes out twice.
+ *
+ * A link between two of them still lands. One to a page left behind goes,
+ * since copying it would bring that page into the file unseen.
+ */
 export async function pagesInOrder(source: PDFDocumentType, indices: readonly number[]): Promise<Uint8Array> {
   const { PDFDocument } = await pdfLib();
   const out = await PDFDocument.create();
   copyMetadata(source, out);
-  const pages = await out.copyPages(source, [...indices]);
-  for (const page of pages) out.addPage(page);
+  const pages = await copyMarkedPages(source, out, indices);
+  const places = new Map<number, PDFRefType>();
+  for (const [at, page] of pages.entries()) {
+    out.addPage(page);
+    if (!places.has(indices[at])) places.set(indices[at], page.ref);
+  }
+  await dropOtherPages(out, places);
   return out.save();
 }
 
@@ -244,8 +255,7 @@ export async function flattenPdf(source: PDFDocumentType, settings: FlattenSetti
     }
   }
   if (settings.annotations) {
-    for (const page of source.getPages()) page.node.delete(PDFName.of("Annots"));
-    source.catalog.delete(PDFName.of("AcroForm"));
+    await dropAnnotations(source);
   } else if (settings.fields) {
     // What flattening deleted is still named in the page arrays; write them without it.
     const { PDFArray } = await pdfLib();
@@ -258,6 +268,7 @@ export async function flattenPdf(source: PDFDocumentType, settings: FlattenSetti
         page.node.set(PDFName.of("Annots"), array);
       }
     }
+    await dropUnreachable(source);
   }
   return source.save();
 }
@@ -283,13 +294,14 @@ export async function rotatePages(source: PDFDocumentType, clockwiseDegrees: 90 
   return source.save();
 }
 
-/** The document without these pages. */
+/** The document without these pages, or anything that was only on them or about them. */
 export async function removePages(source: PDFDocumentType, indices: readonly number[]): Promise<Uint8Array> {
   const drop = [...new Set(indices)].sort((a, b) => b - a);
   if (drop.length >= source.getPageCount()) {
     throw new PlainError("That would remove every page.", "Leave at least one page out of the list.");
   }
   for (const index of drop) source.removePage(index);
+  await dropOtherPages(source);
   return source.save();
 }
 
@@ -489,18 +501,18 @@ export function countEdits(edits: MetadataEdits): number {
 
 /**
  * The document with its metadata cleared, and then any of these written:
- * the Info dictionary emptied of every key and the XMP stream dropped, so
- * nothing about who made it or when survives; then the title, author,
- * subject and keywords typed, if any.
+ * the Info dictionary emptied of every key, and every XMP stream, app's
+ * working data and document ID dropped, so nothing about who made it or
+ * when survives; then the title, author, subject and keywords typed, if any.
  */
 export async function rewriteMetadata(source: PDFDocumentType, edits: MetadataEdits | null, clear: boolean): Promise<Uint8Array> {
-  const { PDFName, PDFDict } = await pdfLib();
+  const { PDFDict } = await pdfLib();
   if (clear) {
     const info = source.context.lookup(source.context.trailerInfo.Info);
     if (info instanceof PDFDict) {
       for (const key of [...info.keys()]) info.delete(key);
     }
-    source.catalog.delete(PDFName.of("Metadata"));
+    await dropHiddenMetadata(source);
   }
   if (edits) {
     if (edits.title.trim()) source.setTitle(edits.title.trim());

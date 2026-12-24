@@ -246,6 +246,77 @@ describe("stripping a WebP", () => {
   });
 });
 
+describe("what comes after the picture", () => {
+  const VIDEO = [0, 0, 0, 0x18, ...ascii("ftypmp42"), ...ascii("SECRET video")];
+  const text = (bytes: Uint8Array) => Buffer.from(bytes).toString("latin1");
+
+  it("takes the video of a motion photo off a JPEG, and stops at the first end marker that is one", () => {
+    // Stuffed zeros, restart markers and fill bytes are inside the picture; a second scan follows the first.
+    const picture = jpegOf([JFIF, DQT], [1, 0xff, 0x00, 0xd9, 0xff, 0xd3, 2, 0xff, 0xff, 0xda, ...be16(8), 1, 1, 0, 0, 63, 0, 4, 5]);
+    expect(stripImageMetadata(picture).bytes).toBeNull();
+    const { metadata, bytes } = stripImageMetadata(new Uint8Array([...picture, ...VIDEO]));
+    expect(metadata.blocks).toEqual(["the video of a motion photo"]);
+    expect(bytes).toEqual(picture);
+  });
+
+  it("takes a second picture off, with the place it was taken", () => {
+    const picture = jpegOf([JFIF, DQT]);
+    const { metadata, bytes } = stripImageMetadata(new Uint8Array([...picture, ...jpegOf([EXIF])]));
+    expect(metadata.blocks).toEqual(["a second picture"]);
+    expect(bytes).toEqual(picture);
+  });
+
+  it("drops a comment written between two scans", () => {
+    const source = jpegOf([JFIF, DQT], [1, 2, ...COMMENT, 0xff, 0xda, ...be16(8), 1, 1, 0, 0, 63, 0, 4, 5]);
+    const { metadata, bytes } = stripImageMetadata(source);
+    expect(metadata.blocks).toEqual(["comment"]);
+    expect(text(bytes!)).not.toContain("made with love");
+    expect(bytes!.length).toBe(source.length - COMMENT.length);
+  });
+
+  it("keeps all of a JPEG that was cut short", () => {
+    const whole = jpegOf([JFIF, COMMENT, DQT], [1, 2, 3, 4]);
+    const cut = whole.subarray(0, whole.length - 3);
+    expect(stripImageMetadata(cut).bytes!.length).toBe(cut.length - COMMENT.length);
+  });
+
+  it("takes the rest of a cropped screenshot off a PNG", () => {
+    const picture = new Uint8Array([...PNG_SIG, ...IHDR, ...IDAT, ...IEND]);
+    const { metadata, bytes } = stripImageMetadata(new Uint8Array([...picture, 9, 9, ...pngChunk("IDAT", ascii("SECRET rest")), ...IEND]));
+    expect(metadata.blocks).toEqual(["data after the end of the picture"]);
+    expect(bytes).toEqual(picture);
+  });
+
+  it("takes what is past the stated size off a WebP", () => {
+    const picture = webpOf([webpChunk("VP8 ", [1, 2, 3, 4])]);
+    const { metadata, bytes } = stripImageMetadata(new Uint8Array([...picture, ...VIDEO]));
+    expect(metadata.blocks).toEqual(["the video of a motion photo"]);
+    expect(bytes).toEqual(picture);
+  });
+});
+
+describe("data only one app reads", () => {
+  it("drops thumbnails from a JPEG but keeps its header", () => {
+    const thumbnail = app(0xe0, [...ascii("JFIF\0"), 1, 1, 0, 0, 1, 0, 1, 1, 1, ...ascii("RGB")]);
+    const extension = app(0xe0, [...ascii("JFXX\0"), 0x10, ...ascii("SECRET small copy")]);
+    const { metadata, bytes } = stripImageMetadata(jpegOf([thumbnail, extension, DQT]));
+    expect(metadata.blocks).toEqual(["thumbnail"]);
+    expect(bytes).toEqual(jpegOf([JFIF, DQT]));
+  });
+
+  it("drops an editor's own chunks from a PNG and a WebP, and keeps the ones that draw", () => {
+    const drawn = [...PNG_SIG, ...IHDR, ...pngChunk("gAMA", [0, 0, 177, 143]), ...pngChunk("tRNS", [0, 0, 0, 0, 0, 0]), ...IDAT];
+    const png = stripImageMetadata(new Uint8Array([...drawn, ...pngChunk("prVW", ascii("SECRET layers")), ...pngChunk("caBX", ascii("who")), ...IEND]));
+    expect(png.metadata.blocks).toEqual(["app data", "content credentials"]);
+    expect(png.bytes).toEqual(new Uint8Array([...drawn, ...IEND]));
+
+    const vp8 = webpChunk("VP8 ", [1, 2, 3, 4]);
+    const webp = stripImageMetadata(webpOf([vp8, webpChunk("PSAI", ascii("SECRET"))]));
+    expect(webp.metadata.blocks).toEqual(["app data"]);
+    expect(webp.bytes).toEqual(webpOf([vp8]));
+  });
+});
+
 describe("imageContainer", () => {
   it("names the three containers and nothing else", () => {
     expect(imageContainer(jpegOf([JFIF]))).toBe("jpeg");

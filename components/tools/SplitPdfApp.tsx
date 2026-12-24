@@ -126,7 +126,7 @@ export function SplitPdfApp() {
       settings={toolSettings}
       busyLabel="Splitting"
       dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: rangesUnreadable ?? "Split as they land - choose how below" }}
-      note="Each piece is a new document holding copies of its pages, with their fonts and images; bookmarks do not carry over. A range past the last page is cut there and the card says so; a document too short to split says so too."
+      note="Each piece is a new document holding copies of its pages, with their fonts and images; bookmarks do not carry over, and a link to a page in another piece is dropped, so nothing of that page comes along. A range past the last page is cut there and the card says so; a document too short to split says so too."
     />
   );
 }

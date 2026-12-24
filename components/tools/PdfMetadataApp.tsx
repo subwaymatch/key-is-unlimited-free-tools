@@ -100,7 +100,7 @@ export function PdfMetadataApp() {
             value={settings.action}
             onValueChange={(action) => setSettings((previous) => ({ ...previous, action: action as MetadataSettings["action"] }))}
             options={[
-              { value: "clear", label: "Remove everything", blurb: "Title, author, the software, the dates and the XMP block: gone" },
+              { value: "clear", label: "Remove everything", blurb: "Title, author, the software, the dates, the document ID and every XMP block: gone" },
               { value: "edit", label: "Set these, keep the rest", blurb: "Only the fields filled in below change" },
               { value: "both", label: "Remove everything, then set these", blurb: "A clean slate with only what you type" },
             ]}
@@ -131,7 +131,7 @@ export function PdfMetadataApp() {
       settings={toolSettings}
       busyLabel="Reading"
       dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Fill in a field below before adding a PDF" : "Read as they land; what each file carries is listed on its card" }}
-      note="Removing everything empties the document's information dictionary and drops its XMP metadata stream, which is where an editor's name, a company and a document ID tend to hide. The pages themselves can still carry names in their text, in form fields or in annotations, which this does not read."
+      note="Removing everything empties the document's information dictionary and takes out every XMP block, the document's own and those inside its pictures, which is where an editor's name, a company or a camera tends to hide, along with the document ID and the working data design programs leave behind. The pages themselves can still carry names in their text, in form fields or in annotations, which this does not read."
     />
   );
 }

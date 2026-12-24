@@ -87,7 +87,7 @@ export function DeletePdfPagesApp() {
       settings={toolSettings}
       busyLabel="Removing"
       dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Type the pages to remove below before adding a PDF" : `Pages ${settings.ranges.trim()} will be removed from each PDF you drop` }}
-      note="The pages are removed from the document's page list; their content stays in the file where other pages share it, so the file may not shrink by much. A list that would remove every page is refused. To keep a set of pages rather than remove one, split the PDF by ranges instead."
+      note="The pages are taken out of the file for good, along with everything about them: the bookmarks and links that led there, their form fields, comments and accessibility tags. A picture or a font that another page also uses stays. A list that would remove every page is refused. To keep a set of pages rather than remove one, split the PDF by ranges instead."
     />
   );
 }

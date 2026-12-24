@@ -9,6 +9,12 @@
  * chunks, and the chunks that carry metadata are simply left out of the
  * copy. Nothing is re-encoded, so nothing is lost.
  *
+ * What comes after the picture goes too. Every viewer stops reading at the
+ * end marker, which makes the space behind it a place to keep things: a
+ * phone puts the video of a motion photo there, sound and all, and an editor
+ * that saved a cropped screenshot over the old file could leave the rest of
+ * the original sitting there.
+ *
  * One tag is kept: orientation. Cameras store a rotated photo as it came off
  * the sensor with a note saying which way is up, and dropping the note turns
  * every portrait photo on its side. A minimal Exif block carrying only that
@@ -257,6 +263,17 @@ export function orientationOnlyExif(orientation: number): Uint8Array {
   return tiff;
 }
 
+/* ---- After the end ------------------------------------------------------- */
+
+/** What sits behind the end of a picture, in words. */
+function describeTrailer(tail: Uint8Array): string {
+  for (let at = tail.indexOf(0x66); at >= 0; at = tail.indexOf(0x66, at + 1)) {
+    // "ftyp" and a brand of printable characters: the start of an MP4 or a MOV.
+    if (startsWith(tail, at, "ftyp") && tail.length >= at + 8 && tail.subarray(at + 4, at + 8).every((byte) => byte >= 0x20 && byte < 0x7f)) return "the video of a motion photo";
+  }
+  return imageContainer(tail) ? "a second picture" : "data after the end of the picture";
+}
+
 /* ---- JPEG --------------------------------------------------------------- */
 
 const EXIF_HEADER = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00]; // "Exif\0\0"
@@ -279,7 +296,8 @@ function concat(parts: Uint8Array[]): Uint8Array {
 
 /** What a JPEG segment is, for keeping or dropping. */
 function jpegSegmentName(marker: number, bytes: Uint8Array, dataOffset: number): { name: string; keep: boolean } {
-  if (marker === 0xe0) return { name: "JFIF", keep: true };
+  // JFXX is a second JFIF block that holds nothing but a thumbnail, often of the picture before it was cropped.
+  if (marker === 0xe0) return startsWith(bytes, dataOffset, "JFXX\0") ? { name: "thumbnail", keep: false } : { name: "JFIF", keep: true };
   if (marker === 0xe1) {
     if (startsWith(bytes, dataOffset, "Exif\0")) return { name: "Exif", keep: false };
     if (startsWith(bytes, dataOffset, "http://ns.adobe.com/xap/1.0/")) return { name: "XMP", keep: false };
@@ -298,6 +316,20 @@ function jpegSegmentName(marker: number, bytes: Uint8Array, dataOffset: number):
   return { name: "", keep: true };
 }
 
+/**
+ * Where a run of compressed picture data ends: at the first marker that is
+ * not part of it. A stuffed zero, a restart marker and fill bytes are.
+ */
+function jpegScanEnd(bytes: Uint8Array, from: number): number {
+  let at = bytes.indexOf(0xff, from);
+  while (at >= 0 && at + 1 < bytes.length) {
+    const next = bytes[at + 1];
+    if (next !== 0x00 && next !== 0xff && !(next >= 0xd0 && next <= 0xd7)) return at;
+    at = bytes.indexOf(0xff, next === 0xff ? at + 1 : at + 2);
+  }
+  return bytes.length;
+}
+
 function stripJpeg(bytes: Uint8Array): StrippedImage {
   const metadata: ImageMetadata = { container: "jpeg", facts: [], blocks: [], orientation: null, hasLocation: false };
   const kept: Uint8Array[] = [bytes.subarray(0, 2)];
@@ -306,17 +338,24 @@ function stripJpeg(bytes: Uint8Array): StrippedImage {
   let insertAt = 1; // where an orientation block goes: after JFIF when there is one
   let exifSeen = false;
 
-  while (at + 4 <= bytes.length) {
-    if (bytes[at] !== 0xff) break;
+  while (at + 2 <= bytes.length) {
+    // Stray bytes between segments, which decoders skip as well.
+    if (bytes[at] !== 0xff) {
+      const next = bytes.indexOf(0xff, at);
+      if (next < 0) break;
+      at = next;
+      continue;
+    }
     // Fill bytes: a run of 0xFF before a marker.
     if (bytes[at + 1] === 0xff) {
       at += 1;
       continue;
     }
     const marker = bytes[at + 1];
-    // The scan: everything from here to the end is picture, copied as it is.
-    if (marker === 0xda || marker === 0xd9) {
-      kept.push(bytes.subarray(at));
+    // The end of the picture, which need not be the end of the file.
+    if (marker === 0xd9) {
+      kept.push(bytes.subarray(at, at + 2));
+      if (at + 2 < bytes.length) dropped.add(describeTrailer(bytes.subarray(at + 2)));
       break;
     }
     // Markers with no length: restart markers and TEM.
@@ -325,7 +364,19 @@ function stripJpeg(bytes: Uint8Array): StrippedImage {
       at += 2;
       continue;
     }
+    // Cut short in the middle of a segment: keep what there is.
+    if (at + 4 > bytes.length) {
+      kept.push(bytes.subarray(at));
+      break;
+    }
     const length = (bytes[at + 2] << 8) | bytes[at + 3];
+    // A scan: its header, then picture data up to the next marker. A progressive picture has several.
+    if (marker === 0xda) {
+      const scanEnd = jpegScanEnd(bytes, Math.min(bytes.length, at + 2 + length));
+      kept.push(bytes.subarray(at, scanEnd));
+      at = scanEnd;
+      continue;
+    }
     const end = Math.min(bytes.length, at + 2 + length);
     const dataOffset = at + 4;
     const { name, keep } = jpegSegmentName(marker, bytes, dataOffset);
@@ -338,7 +389,15 @@ function stripJpeg(bytes: Uint8Array): StrippedImage {
       metadata.hasLocation = exif.hasLocation;
       if (exif.hasMakerNote) dropped.add("maker notes");
     }
-    if (keep) {
+    // A JFIF header can carry a thumbnail behind its fourteen bytes; the header goes on without it.
+    if (marker === 0xe0 && length > 16 && startsWith(bytes, dataOffset, "JFIF\0")) {
+      const header = bytes.slice(at, at + 18);
+      header.set([0, 16], 2);
+      header.set([0, 0], 16);
+      kept.push(header);
+      insertAt = kept.length;
+      dropped.add("thumbnail");
+    } else if (keep) {
       kept.push(bytes.subarray(at, end));
       if (marker === 0xe0) insertAt = kept.length;
     } else if (name) {
@@ -371,7 +430,17 @@ const PNG_METADATA_CHUNKS: Record<string, string> = {
   iTXt: "text",
   eXIf: "Exif",
   tIME: "modification time",
+  caBX: "content credentials",
 };
+
+/** The optional chunks that change how a PNG looks or moves. Any other optional chunk is an app's own data. */
+const PNG_PICTURE_CHUNKS = new Set(["tRNS", "gAMA", "cHRM", "sRGB", "iCCP", "cICP", "mDCV", "cLLI", "sBIT", "bKGD", "hIST", "pHYs", "sPLT", "oFFs", "sTER", "acTL", "fcTL", "fdAT"]);
+
+/** What a PNG chunk holds when it is not the picture, or null when it is. A capital first letter marks a chunk no decoder may skip. */
+function pngMetadataName(type: string): string | null {
+  if (/^[A-Z]/.test(type) || PNG_PICTURE_CHUNKS.has(type)) return null;
+  return PNG_METADATA_CHUNKS[type] ?? "app data";
+}
 
 function latin1(bytes: Uint8Array): string {
   let text = "";
@@ -390,8 +459,8 @@ function stripPng(bytes: Uint8Array): StrippedImage {
     const length = view.getUint32(at);
     const type = latin1(bytes.subarray(at + 4, at + 8));
     const end = Math.min(bytes.length, at + 12 + length);
-    const name = PNG_METADATA_CHUNKS[type];
-    if (name === undefined) {
+    const name = pngMetadataName(type);
+    if (name === null) {
       kept.push(bytes.subarray(at, end));
     } else {
       const data = bytes.subarray(at + 8, at + 8 + length);
@@ -421,10 +490,15 @@ function stripPng(bytes: Uint8Array): StrippedImage {
           label: "Modified",
           value: `${year}-${String(data[2]).padStart(2, "0")}-${String(data[3]).padStart(2, "0")} ${String(data[4]).padStart(2, "0")}:${String(data[5]).padStart(2, "0")}`,
         });
+      } else {
+        dropped.add(name);
       }
     }
     at = end;
-    if (type === "IEND") break;
+    if (type === "IEND") {
+      if (at < bytes.length) dropped.add(describeTrailer(bytes.subarray(at)));
+      break;
+    }
   }
 
   metadata.blocks = [...dropped];
@@ -457,6 +531,8 @@ export function crc32(bytes: Uint8Array): number {
 
 /* ---- WebP --------------------------------------------------------------- */
 
+const WEBP_PICTURE_CHUNKS = new Set(["VP8 ", "VP8L", "VP8X", "ALPH", "ANIM", "ANMF", "ICCP"]);
+
 function stripWebp(bytes: Uint8Array): StrippedImage {
   const metadata: ImageMetadata = { container: "webp", facts: [], blocks: [], orientation: null, hasLocation: false };
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -464,11 +540,15 @@ function stripWebp(bytes: Uint8Array): StrippedImage {
   const dropped = new Set<string>();
   let vp8x: Uint8Array | null = null;
   let at = 12;
+  // The header says how long the picture is; the file can go on after it.
+  const stated = 8 + view.getUint32(4, true);
+  const pictureEnd = stated > 12 ? Math.min(bytes.length, stated + (stated % 2)) : bytes.length;
+  if (pictureEnd < bytes.length) dropped.add(describeTrailer(bytes.subarray(pictureEnd)));
 
-  while (at + 8 <= bytes.length) {
+  while (at + 8 <= pictureEnd) {
     const fourcc = latin1(bytes.subarray(at, at + 4));
     const size = view.getUint32(at + 4, true);
-    const end = Math.min(bytes.length, at + 8 + size + (size % 2));
+    const end = Math.min(pictureEnd, at + 8 + size + (size % 2));
     if (fourcc === "EXIF") {
       dropped.add("Exif");
       const data = bytes.subarray(at + 8, at + 8 + size);
@@ -480,6 +560,8 @@ function stripWebp(bytes: Uint8Array): StrippedImage {
       metadata.hasLocation = exif.hasLocation;
     } else if (fourcc === "XMP ") {
       dropped.add("XMP");
+    } else if (!WEBP_PICTURE_CHUNKS.has(fourcc)) {
+      dropped.add("app data");
     } else {
       const chunk = new Uint8Array(bytes.subarray(at, end));
       if (fourcc === "VP8X") vp8x = chunk;
