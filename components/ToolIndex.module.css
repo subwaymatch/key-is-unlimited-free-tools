@@ -33,7 +33,7 @@
 .searchInput {
   width: 100%;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-xl);
   background: var(--surface);
   padding: 0.875rem 3rem 0.875rem 2.875rem;
   font-size: var(--text-md);
@@ -95,7 +95,7 @@
   height: 1.75rem;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius);
   color: var(--muted-foreground);
   transition: color 120ms;
 }
@@ -126,7 +126,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius);
   padding: 0.375rem 0.625rem;
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
@@ -182,7 +182,7 @@
 .emptyButton {
   margin-top: 1rem;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius);
   background: var(--surface);
   padding: 0.5rem 1rem;
   font-size: var(--text-sm);
@@ -213,14 +213,14 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  column-gap: 0.625rem;
+  column-gap: 0.875rem;
   margin-bottom: 1.25rem;
 }
 
 .art {
   display: block;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .groupTitle {

@@ -22,7 +22,7 @@
   flex: 1 1 14rem;
   min-width: 0;
   border: 1px solid var(--input);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius);
   background: var(--surface);
   padding: 0.3125rem 0.875rem;
   font-family: var(--font-mono);

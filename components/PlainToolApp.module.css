@@ -64,7 +64,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius);
   padding: 0.1875rem 0.625rem 0.1875rem 0.5rem;
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
@@ -198,7 +198,7 @@
 }
 
 .tag {
-  border-radius: var(--radius-full);
+  border-radius: var(--radius);
   background: var(--surface-2);
   padding: 0.125rem 0.5rem;
   font-size: var(--text-sm);
@@ -311,7 +311,7 @@
 }
 
 .chips .chip {
-  border-radius: var(--radius-full);
+  border-radius: var(--radius);
 }
 
 .chips .chip:hover:not([data-disabled]) {

@@ -20,7 +20,7 @@
   height: 1.625rem;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius);
   background: var(--surface-2);
   font-size: var(--text-sm);
   line-height: 1;

@@ -95,7 +95,7 @@
 }
 
 .queueRemaining {
-  border-radius: var(--radius-full);
+  border-radius: var(--radius);
   background: var(--accent-soft);
   padding: 0.125rem 0.5rem;
   font-size: var(--text-sm);

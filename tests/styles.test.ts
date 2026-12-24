@@ -58,6 +58,25 @@ describe("the palette", () => {
   });
 });
 
+describe("corners", () => {
+  it("are at most 8px, and only a dot, a radio button or a bar is fully round", () => {
+    const tokens = sheets.flatMap(({ css }) => [...css.matchAll(/(--radius(?:-(?!full)\w+)?):\s*(\d+)px/g)].map(([, name, pixels]) => [name, Number(pixels)] as const));
+    expect(tokens.length).toBeGreaterThan(0);
+    expect(tokens.filter(([, pixels]) => pixels > 8)).toEqual([]);
+    const offenders = sheets.flatMap(({ path, css }) =>
+      [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)]
+        .filter(([, selector, body]) => {
+          const radius = /border-radius:\s*([^;]+)/.exec(body)?.[1].trim();
+          if (!radius || radius === "inherit") return false;
+          if (radius === "var(--radius-full)") return !/::before|Dot\b|\.controlRadio|\.track|\.fill|\.segment/.test(selector);
+          return !/^var\(--radius(-sm|-lg|-xl)?\)$/.test(radius);
+        })
+        .map(([, selector]) => `${path}: ${selector.trim()}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe("what is under the pointer", () => {
   it("changes colour and never gains a fill; one that has a fill may deepen it", () => {
     const offenders = sheets.flatMap(({ path, css }) =>

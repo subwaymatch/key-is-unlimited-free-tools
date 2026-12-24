@@ -60,7 +60,7 @@ export const CATEGORY_ART: Record<ToolCategory, readonly Block[]> = {
 /** Decorative: the category's name is the heading beside it. */
 export function CategoryArt({ category, className }: { category: ToolCategory; className?: string }) {
   return (
-    <svg viewBox="4 4 56 56" width={24} height={24} aria-hidden="true" focusable="false" className={className}>
+    <svg viewBox="4 4 56 56" width={20} height={20} aria-hidden="true" focusable="false" className={className}>
       {CATEGORY_ART[category].map(([colour, path]) => (
         <path key={colour} fill={`var(--block-${colour})`} fillRule="evenodd" d={path} />
       ))}
