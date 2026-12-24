@@ -1,11 +1,7 @@
 /* A pasted token and what is inside it. */
 
 .card {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  padding: 1rem 1.125rem;
-  box-shadow: var(--shadow-sm);
+  padding: 0.5rem 0;
 }
 
 .label {
@@ -49,7 +45,6 @@
 }
 
 .alert {
-  border: 1px solid var(--destructive-border);
   border-radius: var(--radius);
   background: var(--destructive-soft);
   padding: 0.625rem 0.875rem;

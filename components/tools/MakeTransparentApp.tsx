@@ -142,7 +142,7 @@ export function MakeTransparentApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Keying"
-      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: "The colour chosen above is made transparent as they land" }}
+      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: "The colour chosen below is made transparent as they land" }}
       note="A pixel matches when none of its red, green and blue is further from the colour than the match allows, and the pixels a shade past that are faded rather than cut, which softens the edge. This keys a flat colour; it does not find the subject of a photograph, which is a different job and a large model. A JPEG's background is never quite one colour, so a looser match usually suits one."
     />
   );

@@ -74,7 +74,7 @@ export function RotateImageApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Turning"
-      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: "Turned as they land - choose how above" }}
+      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: "Turned as they land - choose how below" }}
       note="The turn is applied to the picture as it is shown, so a phone photo stored sideways with an orientation tag is read upright first and then turned. The pixels are redrawn, which loses nothing for PNG and a little for JPEG and WebP, written at high quality; what comes out carries none of the source's metadata."
     />
   );

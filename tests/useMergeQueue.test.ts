@@ -317,7 +317,7 @@ describe("joining", () => {
     expect(hook.result.current.output).toBeNull();
   });
 
-  it("clears the output when the list changes, and honours the order", async () => {
+  it("keeps the output when the list changes, marked, until a new join replaces it", async () => {
     const hook = setup();
     await addAndRead(hook, [file("a.mp4"), file("b.mp4")]);
     await act(async () => {
@@ -334,13 +334,33 @@ describe("joining", () => {
       hook.result.current.moveClip(b.id, -1);
     });
     expect(hook.result.current.clips.map((clip) => clip.file.name)).toEqual(["b.mp4", "a.mp4"]);
-    expect(hook.result.current.output).toBeNull();
+    expect(hook.result.current.output?.url).toBe("blob:1");
+    expect(hook.result.current.outputStale).toBe(true);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+
+    await act(async () => {
+      void hook.result.current.merge();
+    });
+    // Still there while the new one is being made.
+    expect(hook.result.current.output?.url).toBe("blob:1");
+    const again = await pendingMerge(await session(2));
+    await act(async () => {
+      again.resolve(output(again.plan));
+    });
+    await waitFor(() => expect(hook.result.current.output?.url).toBe("blob:2"));
+    expect(hook.result.current.outputStale).toBe(false);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:1");
 
     await act(async () => {
       hook.result.current.removeClip(a.id);
     });
     expect(hook.result.current.clips.map((clip) => clip.file.name)).toEqual(["b.mp4"]);
+
+    await act(async () => {
+      hook.result.current.clearClips();
+    });
+    expect(hook.result.current.output).toBeNull();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:2");
   });
 
   it("reports a join that fails, on the page rather than as a crash", async () => {
@@ -405,7 +425,8 @@ describe("joining", () => {
     });
     await waitFor(() => expect(statuses(hook)).toEqual(["ready", "ready", "ready"]));
     expect(sessions()).toHaveLength(3);
-    // A file added after the join was asked for is not part of it.
-    expect(hook.result.current.output).toBeNull();
+    // A file added after the join was asked for is not part of it, and it says so.
+    expect(hook.result.current.output).not.toBeNull();
+    expect(hook.result.current.outputStale).toBe(true);
   });
 });

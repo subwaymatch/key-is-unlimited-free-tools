@@ -119,7 +119,7 @@ export function RoundImageApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Drawing"
-      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: "Rounded as they land - choose the shape above" }}
+      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: "Rounded as they land - choose the shape below" }}
       note="The radius is a share of the picture's shorter side, so a small avatar and a large banner round the same way. A circle is cut from a centred square of the picture's shorter side. The border is drawn just inside the edge, at one or three per cent of the shorter side. What comes out is drawn afresh by the canvas and carries none of the source's metadata."
     />
   );

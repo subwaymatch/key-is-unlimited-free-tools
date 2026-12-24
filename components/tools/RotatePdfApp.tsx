@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { PDF_ACCEPT, pdfBlob, pdfName, rejectNonPdf } from "@/lib/pdf/files";
 import { describePdf, loadPdf, rotatePages } from "@/lib/pdf/pages";
 import { pageIndices, parsePageRanges, rangeSyntaxProblem } from "@/lib/pdf/ranges";
+import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -85,6 +86,7 @@ export function RotatePdfApp() {
   const toolSettings: PlainSettings = {
     title: "Turn & pages",
     defaultOpen: true,
+    perFile: perFileFields({ value: settings.pages === "some" ? settings.ranges : "", blank: "", set: (ranges) => setSettings((previous) => ({ ...previous, ranges })), cleared: "The page list was cleared for the next PDF." }),
     invalid: () => (rangesInvalid ? "Name at least one page before adding a PDF." : rangesUnreadable),
     summary: () => `${describeTurn(settings.degrees)}, ${settings.pages === "all" ? "every page" : settings.ranges.trim() || "no pages yet"}`,
     render: () => (
@@ -100,7 +102,7 @@ export function RotatePdfApp() {
             <div className={styles.panel}>
               <label>
                 <span className={styles.fieldLabel}>Pages to turn</span>
-                <input type="text" value={settings.ranges} placeholder="2, 5-7" aria-invalid={rangesInvalid || rangesUnreadable !== null} onChange={(event) => setSettings((previous) => ({ ...previous, ranges: event.target.value }))} className={styles.input} style={{ width: "20rem" }} />
+                <input type="text" value={settings.ranges} placeholder="2, 5-7" data-needed={rangesInvalid || undefined} aria-invalid={!rangesInvalid && rangesUnreadable !== null} onChange={(event) => setSettings((previous) => ({ ...previous, ranges: event.target.value }))} className={styles.input} style={{ width: "20rem" }} />
               </label>
             </div>
           )}

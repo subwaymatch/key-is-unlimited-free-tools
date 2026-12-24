@@ -107,7 +107,7 @@ export function SplitFileApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Slicing"
-      dropZone={{ accept: "*/*", inputLabel: "Choose files", headline: "Drop any file here", subhead: `Cut into pieces of ${formatBytes(settings.partBytes)} as they land - change it above` }}
+      dropZone={{ accept: "*/*", inputLabel: "Choose files", headline: "Drop any file here", subhead: `Cut into pieces of ${formatBytes(settings.partBytes)} as they land - change it below` }}
       note="The pieces are the file's bytes in order and nothing else - no header, no compression - named the way split names them, .001, .002 and so on, so they join with cat on macOS or Linux, copy /b on Windows, or the join tool here. A piece is the file's own bytes and cannot be opened on its own. Download all as a ZIP packs every piece into one archive, which is rarely what a split is for; the pieces are meant to go separately."
     />
   );

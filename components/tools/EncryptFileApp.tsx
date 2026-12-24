@@ -96,7 +96,7 @@ export function EncryptFileApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Working"
-      dropZone={{ accept: "*/*", inputLabel: "Choose files", headline: "Drop files here", subhead: invalid ? "Type the passphrase above first" : "Encrypted as they land; a file from this page is decrypted instead" }}
+      dropZone={{ accept: "*/*", inputLabel: "Choose files", headline: "Drop files here", subhead: invalid ? "Type the passphrase below first" : "Encrypted as they land; a file from this page is decrypted instead" }}
       note={`The key is derived from the passphrase with PBKDF2 (SHA-256, ${DEFAULT_ITERATIONS.toLocaleString("en")} rounds, a random salt) and the file is sealed with AES-256-GCM, both from the browser's own Web Crypto and nothing written here; a large file is sealed in ${formatBytes(DEFAULT_CHUNK_BYTES)} blocks, each with its own nonce and check, so a block that is changed, dropped or swapped is caught. The strength is the passphrase's: a short one is guessed. The file format is this page's own, so decrypt here.`}
     />
   );

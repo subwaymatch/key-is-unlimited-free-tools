@@ -10,6 +10,7 @@ import {
   type SubtitleTrackSettings,
   type SubtitleTrackSource,
 } from "@/lib/engine/softsubs";
+import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { decodeSubtitleBytes, parseSubtitles, SubtitleError } from "@/lib/subtitles";
 import type { ToolFeatures } from "@/lib/toolFeatures";
@@ -62,6 +63,8 @@ export function AddSubtitlesApp() {
   const [languageChoice, setLanguageChoice] = useState<string>(DEFAULT_SUBTITLE_TRACK_SETTINGS.language);
   const [otherLanguage, setOtherLanguage] = useState("");
   const [source, setSource] = useState<SubtitleTrackSource | null>(null);
+  // The file put away after the last drop: the cards it made still offer its other flag.
+  const [lastSource, setLastSource] = useState<SubtitleTrackSource | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useStoredSettings(
@@ -83,7 +86,9 @@ export function AddSubtitlesApp() {
       .then((bytes) => {
         const { text } = decodeSubtitleBytes(bytes);
         const parsed = parseSubtitles(text, file.name);
-        setSource({ name: file.name, cues: parsed.cues, ass: parsed.format === "ass" ? text : null });
+        const next = { name: file.name, cues: parsed.cues, ass: parsed.format === "ass" ? text : null };
+        setSource(next);
+        setLastSource(next);
       })
       .catch((error: unknown) => {
         setSource(null);
@@ -94,9 +99,10 @@ export function AddSubtitlesApp() {
   const languageInvalid = languageChoice === OTHER && !isLanguageCode(otherLanguage.trim().toLowerCase());
 
   const queue = useMemo<QueueOptions>(() => {
-    if (!source) return { key: "add-subtitles", formats: [], defaultFormatIds: [], expects: "video", waveform: false };
-    const current = subtitleTrackFormat(source, settings);
-    const other = subtitleTrackFormat(source, { ...settings, makeDefault: !settings.makeDefault });
+    const used = source ?? lastSource;
+    if (!used) return { key: "add-subtitles", formats: [], defaultFormatIds: [], expects: "video", waveform: false };
+    const current = subtitleTrackFormat(used, settings);
+    const other = subtitleTrackFormat(used, { ...settings, makeDefault: !settings.makeDefault });
     return {
       key: "add-subtitles",
       formats: [current, other],
@@ -106,7 +112,7 @@ export function AddSubtitlesApp() {
       sourcePreview: true,
       phase: ({ label }) => `${label} as a track...`,
     };
-  }, [source, settings]);
+  }, [lastSource, source, settings]);
 
   const chooseLanguage = (value: string) => {
     setLanguageChoice(value);
@@ -117,6 +123,7 @@ export function AddSubtitlesApp() {
   const toolSettings: ToolSettings = {
     title: "Subtitle file & track",
     defaultOpen: true,
+    perFile: perFileFields({ value: source, blank: null, set: (next) => setSource(next), cleared: "The subtitle file was put away for the next video." }),
     invalid: () => (source ? (languageInvalid ? "Type a three-letter language code, such as swe or vie, before adding a video." : null) : "Choose a subtitle file above before adding a video."),
     summary: () => (source ? `${source.name}, ${settings.language}${settings.title ? `, "${settings.title}"` : ""}, ${settings.makeDefault ? "on by default" : "off until chosen"}` : "no subtitle file yet"),
     render: () => (
@@ -199,7 +206,7 @@ export function AddSubtitlesApp() {
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
-      dropZone={{ subhead: source ? `${source.name} will be added to each video you drop` : "Choose a subtitle file above before adding a video" }}
+      dropZone={{ subhead: source ? `${source.name} will be added to each video you drop` : "Choose a subtitle file below before adding a video" }}
       note="Each container has its own kind of track: an MP4 or MOV gets MOV text, an MKV gets the SRT or ASS as it is, a WebM gets WebVTT, and a container with no place for text, such as AVI, comes back as an MKV. Text tracks the video already has ride along; an image-based one, the kind a disc rip carries, cannot travel with a text track and is left out with a note. The track can be switched off, which is the point; to make subtitles that cannot be, burn them in instead."
     />
   );

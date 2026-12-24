@@ -135,7 +135,7 @@ export function ProtectPdfApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Encrypting"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Set the password above first" : "Protected as they land" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Set the password below first" : "Protected as they land" }}
       note="Every string and stream in the file is encrypted with AES-256 under a random key, and that key is sealed by the password with the iterated hash PDF 2.0 defines, which makes each guess slow: the handler Acrobat X, Preview, Chrome, Firefox and every current reader open. The strength is the password's; a sentence of several words beats a short one with symbols in it. Restrictions are sealed under a second password made at random and thrown away, so nobody holds it. A digitally signed PDF loses its signature, since the file is rewritten."
     />
   );

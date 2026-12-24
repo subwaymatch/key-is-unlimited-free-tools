@@ -1,18 +1,11 @@
 /* ---- The clip list ----------------------------------------------------- */
 
-/* One card; the clips are rows in it, in the order they will be joined. */
-.clips {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-
+/* The clips are rows, in the order they will be joined. */
 .clip {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 0;
 }
 
 .clip + .clip {
@@ -35,7 +28,7 @@
   background: var(--surface-2);
   font-size: var(--text-xs);
   line-height: 1;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground);
 }
@@ -104,6 +97,11 @@
   gap: 0.375rem;
 }
 
+/* A ghost button has no edge at rest, so it is its text that lines up with the column. */
+.actions > [data-variant="ghost"]:last-child {
+  margin-right: -0.8125rem;
+}
+
 /* ---- The decision and the button --------------------------------------- */
 
 .summary {
@@ -150,7 +148,6 @@
 
 .alert {
   margin-top: 0.875rem;
-  border: 1px solid var(--destructive-border);
   border-radius: var(--radius);
   background: var(--destructive-soft);
   padding: 0.625rem 0.875rem;
@@ -170,13 +167,26 @@
 
 /* ---- The result -------------------------------------------------------- */
 
+/* What the last run made: under the list, since the list is the input. */
+.result {
+  margin-top: 0.75rem;
+}
+
+.stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--muted-foreground);
+}
+
 .output {
-  margin-top: 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  padding: 1rem 1.125rem;
-  box-shadow: var(--shadow-sm);
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.875rem;
 }
 
 .outputHead {
@@ -305,7 +315,6 @@
 @media (max-width: 480px) {
   .clip {
     flex-wrap: wrap;
-    padding: 0.75rem 0.875rem;
   }
 
   .actions {

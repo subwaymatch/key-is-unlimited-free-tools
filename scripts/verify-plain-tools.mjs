@@ -392,6 +392,7 @@ async function main() {
 
   const open = async (slug) => page.goto(`http://127.0.0.1:${PORT}/${slug}`, { waitUntil: "networkidle" });
   const drop = async (paths) => page.locator('input[type="file"][multiple]').setInputFiles(paths);
+  // The latest drop is at the top of the page, so the first match is the newest file of that name.
   const cardFor = (name) => page.locator("li", { hasText: name }).first();
   const download = async (locator) => {
     const [event] = await Promise.all([page.waitForEvent("download"), locator.click()]);
@@ -442,7 +443,7 @@ async function main() {
     await page.getByRole("radio", { name: /^The order I type/ }).click();
     await page.getByLabel("Pages, in the order they should come").fill("3");
     await drop(fixtures.numbered);
-    const typedCard = page.locator("li", { hasText: "numbered.pdf" }).nth(1);
+    const typedCard = cardFor("numbered.pdf");
     await typedCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
     const reordered = await downloadNamed(typedCard, "numbered-reordered.pdf");
     check("moves the typed page to the front and keeps the rest", JSON.stringify(await pdfWidths(reordered.bytes)) === "[400,300,310,330,340]", JSON.stringify(await pdfWidths(reordered.bytes)));
@@ -481,7 +482,7 @@ async function main() {
     await page.getByRole("radio", { name: /^Two per sheet/ }).click();
     await page.getByRole("radio", { name: /^A4/ }).click();
     await drop(fixtures.numbered);
-    const twoUpCard = page.locator("li", { hasText: "numbered.pdf" }).nth(1);
+    const twoUpCard = cardFor("numbered.pdf");
     await twoUpCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
     const twoUp = await downloadNamed(twoUpCard, "numbered-2-per-sheet.pdf");
     const twoUpDocument = await PDFDocument.load(twoUp.bytes);
@@ -586,7 +587,7 @@ async function main() {
     await openSettings(/^Passphrase/);
     await page.locator('input[type="password"]').fill("wrong passphrase");
     await drop(sealed.path);
-    const wrongCard = page.locator("li", { hasText: "secret.bin.enc" }).nth(1);
+    const wrongCard = cardFor("secret.bin.enc");
     await wrongCard.getByText("Failed", { exact: true }).waitFor({ timeout: 60_000 });
     check("the wrong passphrase is refused", /Wrong passphrase/.test(await wrongCard.innerText()));
     await shot("encrypt-file");
@@ -695,7 +696,7 @@ async function main() {
     await page.getByLabel("Top").fill("50");
     for (const side of ["Right", "Bottom", "Left"]) await page.getByLabel(side).fill("0");
     await drop(fixtures.numbered);
-    const marginCard = page.locator("li", { hasText: "numbered.pdf" }).nth(1);
+    const marginCard = cardFor("numbered.pdf");
     await marginCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
     const margined = await PDFDocument.load((await downloadNamed(marginCard, "numbered-cropped.pdf")).bytes);
     const upright = margined.getPage(0).getCropBox();
@@ -837,7 +838,7 @@ async function main() {
     await openSettings(/^Shape & border/);
     await page.getByRole("radio", { name: /^A circle/ }).click();
     await drop(fixtures.red);
-    const circleCard = page.locator("li", { hasText: "red.png" }).nth(1);
+    const circleCard = cardFor("red.png");
     await circleCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
     const circle = decodePng((await downloadNamed(circleCard, "red-circle.png")).bytes);
     check("the circle is cut from a centred square", circle.width === 100 && circle.height === 100 && circle.pixel(3, 3)[3] === 0 && near(circle.pixel(50, 50), [255, 0, 0, 255]), `${circle.width}x${circle.height}, corner alpha ${circle.pixel(3, 3)[3]}`);

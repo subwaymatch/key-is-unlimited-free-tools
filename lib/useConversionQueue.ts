@@ -54,6 +54,7 @@ import type {
   TrimRange,
   WaveformData,
 } from "./engine/types";
+import { nextBatch, type Batched } from "./batches";
 import { canPreviewSource } from "./format-utils";
 import { rejectFile } from "./mediaTypes";
 import { readStored, storageKey, writeStored } from "./persist";
@@ -111,7 +112,7 @@ export interface JobOutput {
   stripMetadata?: boolean;
 }
 
-export interface Job {
+export interface Job extends Batched {
   id: string;
   file: File;
   status: JobStatus;
@@ -1038,6 +1039,7 @@ export function useConversionQueue(options: QueueOptions = AUDIO_QUEUE_OPTIONS) 
        * every pending output once it has listened to the file.
        */
       const trim: TrimRange | null = null;
+      const batch = nextBatch(store.jobs);
 
       const newJobs: Job[] = files.map((file) => {
         /*
@@ -1050,6 +1052,7 @@ export function useConversionQueue(options: QueueOptions = AUDIO_QUEUE_OPTIONS) 
         if (rejection) {
           return {
             id: nextJobId(),
+            batch,
             file,
             status: "error" as const,
             phase: "Failed",
@@ -1065,6 +1068,7 @@ export function useConversionQueue(options: QueueOptions = AUDIO_QUEUE_OPTIONS) 
 
         return {
           id: nextJobId(),
+          batch,
           file,
           status: "queued" as const,
           phase: "Waiting...",

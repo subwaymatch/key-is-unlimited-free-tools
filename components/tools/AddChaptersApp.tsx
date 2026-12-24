@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { chaptersFormat, LEAD_IN_TITLE, parseChapterList } from "@/lib/engine/chapters";
 import { MEDIA_ACCEPT } from "@/lib/mediaTypes";
+import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { ToolFeatures } from "@/lib/toolFeatures";
 import { requireTool } from "@/lib/tools";
@@ -62,6 +63,7 @@ export function AddChaptersApp() {
   const toolSettings: ToolSettings = {
     title: "Chapters",
     defaultOpen: true,
+    perFile: perFileFields({ value: text, blank: "", set: setText, cleared: "The chapter list was cleared for the next file." }),
     invalid: () => (count === 0 ? "Type at least one chapter before adding a file." : null),
     summary: () => (count === 0 ? "none yet" : `${count} ${count === 1 ? "chapter" : "chapters"}${gap && leadIn ? `, plus "${LEAD_IN_TITLE}"` : ""}`),
     render: () => (
@@ -130,7 +132,7 @@ export function AddChaptersApp() {
         accept: MEDIA_ACCEPT,
         inputLabel: "Choose audio or video files",
         headline: "Drop audio or video files here",
-        subhead: count === 0 ? "Type the chapters above before adding a file" : `${count} chapters will be written into each file you add`,
+        subhead: count === 0 ? "Type the chapters below before adding a file" : `${count} chapters will be written into each file you add`,
       }}
       note={`MP4, MOV, M4A, MKV, WebM, MP3 and Ogg all carry chapters and every player that shows them reads these: Apple Podcasts and Overcast from an M4A or MP3, VLC and the TV apps from an MP4 or MKV. WAV and FLAC have nowhere to put them, and are refused with a suggestion. Any chapters the file already had are replaced. An MP4 keeps its chapters in two places at once - a Nero list and a QuickTime track - and only the list can begin after 0:00, which is why a first chapter that starts later is given an opening chapter called "${LEAD_IN_TITLE}" over the gap unless you say otherwise.`}
     />

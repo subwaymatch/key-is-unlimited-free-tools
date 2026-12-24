@@ -123,7 +123,7 @@ export function SplitCsvApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Splitting"
-      dropZone={{ accept: CSV_ACCEPT, inputLabel: "Choose CSV files", headline: "Drop CSV or TSV files here", subhead: `Cut every ${settings.perFile.toLocaleString("en")} rows as they land - change it above` }}
+      dropZone={{ accept: CSV_ACCEPT, inputLabel: "Choose CSV files", headline: "Drop CSV or TSV files here", subhead: `Cut every ${settings.perFile.toLocaleString("en")} rows as they land - change it below` }}
       note="Rows are counted as the CSV parser reads them, so a quoted cell with a line break inside it is one row, not two, and a file is never cut in the middle of one. The pieces are written back with the file's own delimiter and in UTF-8. Download all as a ZIP saves the set at once. The whole table is held in memory, so a file of a few hundred megabytes needs that much room in the browser."
     />
   );

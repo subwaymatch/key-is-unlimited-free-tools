@@ -304,7 +304,10 @@ async function main() {
 
     // ---- Case 4: clipping a range with the per-file markers ---------------
     log("\nCase 4 - clipping 1:00-3:00 of the 6s MP4:");
-    // The clip panel is always open on a probed card; there is nothing to expand.
+    // Two more files have been dropped since, so this one is a line until it is opened again.
+    check("an earlier file is folded to one line", (await card.locator("audio").count()) === 0);
+    await page.getByTitle("Show everything for sample.mp4").click();
+    // The clip panel is always open on a probed card; there is nothing more to expand.
     const markers = card.getByRole("group", { name: "Clip markers" });
     await markers.getByLabel("Start", { exact: true }).fill("1");
     await markers.getByLabel("End", { exact: true }).fill("3");

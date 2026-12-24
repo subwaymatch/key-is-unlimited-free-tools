@@ -167,7 +167,7 @@ export function CropPdfApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Cropping"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: "Cropped as they land - choose how above" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: "Cropped as they land - choose how below" }}
       note="Cropping sets each page's boxes, which is what a viewer's own crop does: the page shows the part inside and the rest is still in the file, so this hides a margin rather than redacting anything. Trimming to the content draws each page small and finds where the ink stops, so a scan's faint grey background is ignored but a page border or a header line counts as content. Every viewer honours the crop; a few printers print the whole media box, and the tool sets that too."
     />
   );

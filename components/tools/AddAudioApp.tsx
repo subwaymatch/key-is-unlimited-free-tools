@@ -164,7 +164,7 @@ export function AddAudioApp() {
       features={FEATURES}
       settings={toolSettings}
       dropZone={{
-        subhead: audio ? `${audio.name} will be added to each video you drop` : "Choose an audio file above before adding a video",
+        subhead: audio ? `${audio.name} will be added to each video you drop` : "Choose an audio file below before adding a video",
       }}
       note="The picture decides the length: a track shorter than the video ends in silence or, if you ask, starts again; a longer one is cut where the video ends. Mixing leaves the original at its level and turns the new track down under it, which is what background music behind speech wants. The audio file is held in memory while the video is written, so it is capped at 200 MB; the video itself is read in place and has no such limit."
     />

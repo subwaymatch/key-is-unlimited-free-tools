@@ -101,7 +101,7 @@ export function SortLinesApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Sorting"
-      dropZone={{ accept: ACCEPT, inputLabel: "Choose text files", headline: "Drop text files here", subhead: "Sorted as they land - choose the order above" }}
+      dropZone={{ accept: ACCEPT, inputLabel: "Choose text files", headline: "Drop text files here", subhead: "Sorted as they land - choose the order below" }}
       note="A to Z compares lines the way a person reads them, so item2 comes before item10 and accents sort with their letters; character by character is what a computer does, which puts capitals first and item10 before item2. Duplicates are removed after trimming when that is ticked, and the first of them stays. The file's own line endings are kept; it is written back in UTF-8."
     />
   );

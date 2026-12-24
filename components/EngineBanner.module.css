@@ -1,13 +1,11 @@
 .banner {
-  border: 1px solid var(--accent-soft-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   background: var(--accent-soft);
   padding: 0.875rem 1rem;
 }
 
 .error {
-  border: 1px solid var(--destructive-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   background: var(--destructive-soft);
   padding: 0.875rem 1rem;
   font-size: var(--text-base);
@@ -64,8 +62,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0.5rem 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   background: var(--warning-soft);
   padding: 0.625rem 0.875rem;
   font-size: var(--text-sm);

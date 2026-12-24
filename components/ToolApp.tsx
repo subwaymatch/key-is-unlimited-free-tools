@@ -1,19 +1,23 @@
 "use client";
 
-import { ChevronDown, DownloadCloud } from "lucide-react";
+import { DownloadCloud } from "lucide-react";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 
 import { Button } from "./ui/Button";
 import { archiveName, downloadAllAsZip } from "@/lib/download";
+import { nextSubhead } from "@/lib/dropText";
 import { formatBytes } from "@/lib/format-utils";
+import type { PerFileFields } from "@/lib/perFile";
 import type { ToolFeatures } from "@/lib/toolFeatures";
 import type { ToolMeta } from "@/lib/tools";
-import { useConversionQueue, type QueueOptions } from "@/lib/useConversionQueue";
+import { useConversionQueue, type Job, type QueueOptions } from "@/lib/useConversionQueue";
 
 import { DropZone } from "./DropZone";
 import { EngineBanner } from "./EngineBanner";
 import { FileCard } from "./FileCard";
+import { JobLists, useRevealNewest, type JobSummary } from "./JobLists";
 import { RerunNotice } from "./RerunNotice";
+import { SettingsPanel, useSettingsPanel } from "./SettingsPanel";
 import { EngineFootnote, ToolFrame } from "./ToolFrame";
 import settingsStyles from "./Settings.module.css";
 import styles from "./ToolApp.module.css";
@@ -42,6 +46,8 @@ export interface ToolSettings {
    * size cannot quietly run at the previous one.
    */
   invalid?: (queue: QueueApi) => string | null;
+  /** The fields that are about one file rather than a preference: emptied once a drop has used them. */
+  perFile?: PerFileFields;
 }
 
 export interface ToolDropZone {
@@ -66,6 +72,31 @@ interface ToolAppProps {
    * usual paragraph, for the one tool where it means something else.
    */
   metadataIntro?: string;
+}
+
+/**
+ * A finished file on one line, or null while its card is still needed: it is
+ * running, or it has been read and is waiting for a range to be chosen.
+ */
+function summarizeJob(job: Job): JobSummary | null {
+  const over = job.status === "done" || job.status === "ready" || job.status === "error" || job.status === "cancelled";
+  const finished = job.outputs.filter((output) => output.status === "done" && output.url && output.result);
+  if (!over || (finished.length === 0 && job.status !== "error" && job.status !== "cancelled")) return null;
+  const [first] = finished;
+  const bytes = finished.reduce((total, output) => total + output.result!.bytes, 0);
+  const informative = job.error?.severity === "info";
+  return {
+    name: job.file.name,
+    thumbUrl: job.posterUrl,
+    failed: finished.length === 0 && job.status === "error" && !informative,
+    detail:
+      finished.length === 0
+        ? (job.error?.message ?? "Cancelled")
+        : finished.length === 1
+          ? `${first.label}, ${formatBytes(bytes)}`
+          : `${finished.length} results, ${formatBytes(bytes)}`,
+    download: finished.length === 1 ? { url: first.url!, fileName: first.result!.fileName } : undefined,
+  };
 }
 
 /**
@@ -115,7 +146,8 @@ export function ToolApp({
     activeCount,
   } = queue;
 
-  const [showSettings, setShowSettings] = useState(settings?.defaultOpen ?? false);
+  const panel = useSettingsPanel(tool.slug, settings?.defaultOpen ?? false, settings?.perFile);
+  const { ref: filesRef, revealNext } = useRevealNewest(jobs.length);
 
   const invalid = settings?.invalid?.(queue) ?? null;
 
@@ -126,18 +158,21 @@ export function ToolApp({
   const stripsMetadataAnyway = options.formats.every(
     (format) => format.alwaysStripsMetadata === true,
   );
+  const hasPanel = settings !== undefined || !stripsMetadataAnyway;
   const metadataSummary = stripsMetadataAnyway
     ? "metadata removed"
     : stripMetadata
       ? "metadata removed"
       : "metadata kept";
 
+  const { settle } = panel;
   const handleFiles = useCallback(
     (files: File[]) => {
       addFiles(files);
-      setShowSettings(false);
+      settle();
+      revealNext();
     },
-    [addFiles],
+    [addFiles, revealNext, settle],
   );
 
   const hasJobs = jobs.length > 0;
@@ -183,9 +218,11 @@ export function ToolApp({
 
       <DropZone
         onFiles={handleFiles}
+        onBlocked={panel.reveal}
         compact={hasJobs}
         disabled={invalid !== null}
         {...dropZone}
+        {...(hasJobs && hasPanel ? { subhead: nextSubhead(invalid) } : {})}
       />
 
       {/*
@@ -195,71 +232,52 @@ export function ToolApp({
        * The exception is the metadata remover, which strips unconditionally
        * and would otherwise get a disclosure that opens onto nothing.
        */}
-      {(settings || !stripsMetadataAnyway) && (
-        <div className={styles.settings}>
-          <button
-            type="button"
-            onClick={() => setShowSettings((previous) => !previous)}
-            aria-expanded={showSettings}
-            className={styles.settingsToggle}
-          >
-            <span className={styles.settingsTitle}>
-              {settings?.title ?? "Output options"}
-              <span className={styles.settingsSummary}>
-                {settings ? settings.summary(queue) : metadataSummary}
-              </span>
-            </span>
-            <ChevronDown
-              aria-hidden="true"
-              size={18}
-              className={`${styles.chevron} ${showSettings ? styles.chevronOpen : ""}`}
+      {hasPanel && (
+        <SettingsPanel
+          panel={panel}
+          title={settings?.title ?? "Output options"}
+          summary={settings ? settings.summary(queue) : metadataSummary}
+          invalid={invalid}
+          footer={
+            <RerunNotice
+              // Fields emptied after a drop are not a change of mind about that drop.
+              count={invalid || panel.emptied ? 0 : rerunCount}
+              onRerun={rerunJobs}
+              effect="A rerun replaces what the old settings made; anything added from a card stays."
             />
-          </button>
-          {showSettings && (
-            <div className={styles.settingsBody}>
-              {settings?.render(queue)}
-              {!stripsMetadataAnyway && (
-                <fieldset className={settingsStyles.fieldset}>
-                  <legend className={settingsStyles.legend}>Metadata</legend>
-                  <p className={settingsStyles.intro}>
-                    {metadataIntro ??
-                      "On by default. A clip from a phone carries the time it was taken, the model of the phone and the GPS fix of where you were standing, and none of that has any business riding along into a file you are about to send to someone."}
-                  </p>
-                  <label className={styles.checkboxRow}>
-                    <input
-                      type="checkbox"
-                      checked={stripMetadata}
-                      onChange={(event) => setStripMetadata(event.target.checked)}
-                    />
-                    <span>
-                      <span className={styles.checkboxLabel}>
-                        Remove titles, dates, location and chapters from the output
-                      </span>
-                      <span className={styles.checkboxBlurb}>
-                        Turn this off to carry the source tags across, which is what you want
-                        when the title and artist of a music file are the point.
-                      </span>
-                    </span>
-                  </label>
-                </fieldset>
-              )}
-            </div>
+          }
+        >
+          {settings?.render(queue)}
+          {!stripsMetadataAnyway && (
+            <fieldset className={settingsStyles.fieldset}>
+              <legend className={settingsStyles.legend}>Metadata</legend>
+              <p className={settingsStyles.intro}>
+                {metadataIntro ??
+                  "On by default. A clip from a phone carries the time it was taken, the model of the phone and the GPS fix of where you were standing, and none of that has any business riding along into a file you are about to send to someone."}
+              </p>
+              <label className={styles.checkboxRow}>
+                <input
+                  type="checkbox"
+                  checked={stripMetadata}
+                  onChange={(event) => setStripMetadata(event.target.checked)}
+                />
+                <span>
+                  <span className={styles.checkboxLabel}>
+                    Remove titles, dates, location and chapters from the output
+                  </span>
+                  <span className={styles.checkboxBlurb}>
+                    Turn this off to carry the source tags across, which is what you want
+                    when the title and artist of a music file are the point.
+                  </span>
+                </span>
+              </label>
+            </fieldset>
           )}
-          {invalid && (
-            <p role="alert" className={styles.settingsError}>
-              {invalid}
-            </p>
-          )}
-          <RerunNotice
-            count={invalid ? 0 : rerunCount}
-            onRerun={rerunJobs}
-            effect="A rerun replaces what the old settings made; anything added from a card stays."
-          />
-        </div>
+        </SettingsPanel>
       )}
 
       {hasJobs && (
-        <section aria-label="Conversion queue">
+        <section aria-label="Conversion queue" ref={filesRef}>
           <div className={styles.queueHeader}>
             <h2 className={styles.queueCount}>
               {jobs.length} {jobs.length === 1 ? "file" : "files"}
@@ -276,10 +294,12 @@ export function ToolApp({
             )}
           </div>
 
-          <ul className={styles.jobs}>
-            {jobs.map((job) => (
+          <JobLists
+            jobs={jobs}
+            summarize={summarizeJob}
+            onRemove={removeJob}
+            renderCard={(job, onCollapse) => (
               <FileCard
-                key={job.id}
                 job={job}
                 formats={options.formats}
                 features={features}
@@ -291,9 +311,10 @@ export function ToolApp({
                 onDetectSilence={detectSilence}
                 onCancelOutput={cancelOutput}
                 onRetryOutput={retryOutput}
+                onCollapse={onCollapse}
               />
-            ))}
-          </ul>
+            )}
+          />
 
           {completedOutputs.length > 1 && (
             <div className={styles.totalRow}>

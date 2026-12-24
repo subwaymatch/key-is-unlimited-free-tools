@@ -1,7 +1,7 @@
 "use client";
 
 import { NavigationMenu } from "@base-ui/react/navigation-menu";
-import { ChevronDown, ChevronRight, LayoutGrid, ShieldCheck } from "lucide-react";
+import { ChevronDown, LayoutGrid, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -12,8 +12,9 @@ import { ToolIcon } from "./ToolIcon";
 import styles from "./SiteHeader.module.css";
 
 /*
- * Wordmark, an "All tools" menu grouped by category, the name of the tool
- * being used, and the promise in three words at the far end.
+ * Wordmark, an "All tools" menu grouped by category, and the promise in three
+ * words at the far end. The tool being used is named by the breadcrumb and
+ * the title right under this, so not here as well.
  *
  * The plain row of links this replaced wrapped to three lines once the
  * catalogue passed a dozen tools, which spent the top of every page on
@@ -23,12 +24,11 @@ import styles from "./SiteHeader.module.css";
  * footer carries the same list as plain anchors either way.
  *
  * It is a client component for one reason: the current tool should look
- * current, in the menu and beside it.
+ * current in the menu.
  */
 export function SiteHeader() {
   const groups = liveToolsByCategory();
   const pathname = usePathname();
-  const current = groups.flatMap((group) => group.tools).find((tool) => toolPath(tool) === pathname);
 
   return (
     <header className={styles.header}>
@@ -105,13 +105,6 @@ export function SiteHeader() {
             </NavigationMenu.Portal>
           </NavigationMenu.Root>
         </nav>
-
-        {current && (
-          <span className={styles.crumb}>
-            <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className={styles.crumbIcon} />
-            <span className={styles.current}>{current.name}</span>
-          </span>
-        )}
 
         <span className={styles.spacer} />
 

@@ -145,7 +145,7 @@ export function SvgToPngApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Drawing"
-      dropZone={{ accept: ACCEPT, inputLabel: "Choose SVG files", headline: "Drop SVG files here", subhead: `Drawn ${settings.width} pixels wide as they land - change it above` }}
+      dropZone={{ accept: ACCEPT, inputLabel: "Choose SVG files", headline: "Drop SVG files here", subhead: `Drawn ${settings.width} pixels wide as they land - change it below` }}
       note="The browser draws the SVG the way it draws one on a page, fonts from the system and all, so what comes out is what you see. An SVG that references pictures or fonts by URL draws without them, since nothing here fetches anything, and one without a viewBox or a size is drawn four by three. The height follows the picture's proportions; a canvas caps out near 8192 pixels a side."
     />
   );

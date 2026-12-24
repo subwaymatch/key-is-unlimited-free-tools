@@ -431,7 +431,8 @@ async function main() {
 
   const open = async (slug) => page.goto(`http://127.0.0.1:${PORT}/${slug}`, { waitUntil: "networkidle" });
   const drop = async (paths) => page.locator('input[type="file"][multiple]').setInputFiles(paths);
-  const cardFor = (name, index = 0) => page.locator("li", { hasText: name }).nth(index);
+  // The latest drop is at the top of the page, so the first match is the newest file of that name.
+  const cardFor = (name) => page.locator("li", { hasText: name }).first();
   const done = async (card) => card.getByText("Done", { exact: true }).waitFor({ timeout: 60_000 });
   const download = async (locator) => {
     const [event] = await Promise.all([page.waitForEvent("download"), locator.click()]);
@@ -466,7 +467,7 @@ async function main() {
     await openSettings(/^Output/);
     await page.getByRole("checkbox", { name: /^Table of contents/ }).click();
     await drop([fixtures.readme]);
-    const tocCard = cardFor("README.md", 1);
+    const tocCard = cardFor("README.md");
     await done(tocCard);
     const page2 = (await downloadNamed(tocCard, "README.html")).bytes.toString("utf8");
     check("the table of contents links the headings", page2.includes('<nav class="toc"><ul><li><a href="#project-notes">Project Notes</a><ul><li><a href="#table">Table</a></li>'));
@@ -486,7 +487,7 @@ async function main() {
     await openSettings(/^What to show/);
     await page.getByRole("checkbox", { name: /^Show the code/ }).click();
     await drop([fixtures.notebook]);
-    const reportCard = cardFor("analysis.ipynb", 1);
+    const reportCard = cardFor("analysis.ipynb");
     await done(reportCard);
     const report = (await downloadNamed(reportCard, "analysis.html")).bytes.toString("utf8");
     check("results only: no code, output kept", !report.includes("total = 40 + 2") && report.includes("42"));
@@ -619,7 +620,7 @@ async function main() {
     await page.locator("#proto-file").setInputFiles(fixtures.personProto);
     await page.getByText("person.proto").first().waitFor();
     await drop([fixtures.person]);
-    const namedCard = cardFor("person.bin", 1);
+    const namedCard = cardFor("person.bin");
     await done(namedCard);
     const named = JSON.parse((await downloadNamed(namedCard, "person.json")).bytes.toString("utf8"));
     check("with names from the .proto", JSON.stringify(named) === JSON.stringify({ name: "Ada Lovelace", born: 1815, emails: ["ada@example.com", "countess@example.org"] }), JSON.stringify(named));
@@ -679,7 +680,7 @@ async function main() {
     await openSettings(/^Format & size/);
     await page.getByRole("radio", { name: /^glTF/ }).click();
     await drop([fixtures.cubeStl]);
-    const toGlb = cardFor("cube.stl", 1);
+    const toGlb = cardFor("cube.stl");
     await done(toGlb);
     const glb = readModel(new Uint8Array((await downloadNamed(toGlb, "cube.glb")).bytes), "cube.glb").mesh;
     check("the glTF is Y-up, turned to stay upright", glb.up === "y" && Math.abs(analyzeMesh(glb).volume - 8000) < 1e-6 && /turned a quarter/.test(await toGlb.innerText()));

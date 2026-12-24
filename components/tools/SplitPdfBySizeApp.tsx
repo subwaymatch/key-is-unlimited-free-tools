@@ -116,7 +116,7 @@ export function SplitPdfBySizeApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Measuring"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: `Cut into pieces under ${formatBytes(settings.maxBytes)} as they land - change it above` }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: `Cut into pieces under ${formatBytes(settings.maxBytes)} as they land - change it below` }}
       note="How large a run of pages will be is only known by writing it: a font or a picture shared by many pages is written once per piece, so the pieces are not simply the file's size divided up. Each piece is the longest run from where the last one ended that saves under the limit, found by writing a few candidates. A single page larger than the limit cannot be split and comes out as a piece of its own, and the card says so."
     />
   );

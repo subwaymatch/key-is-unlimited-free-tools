@@ -33,7 +33,7 @@
   gap: 0.625rem;
   font-size: var(--text-lg);
   line-height: 1;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: var(--tracking-tight);
   color: var(--footer-heading);
 }
@@ -75,7 +75,7 @@
   margin-bottom: 0.625rem;
   font-size: var(--text-xs);
   line-height: var(--leading-xs);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--footer-heading);

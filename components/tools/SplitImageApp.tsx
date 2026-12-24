@@ -129,7 +129,7 @@ export function SplitImageApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Cutting"
-      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: `Cut ${grid.rows} x ${grid.columns} as they land - choose the grid above` }}
+      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: `Cut ${grid.rows} x ${grid.columns} as they land - choose the grid below` }}
       note="Tiles are named by row and column, top left first, so a 3 x 3 grid posts in order from the last tile to the first on a feed that shows newest first. Every pixel lands in exactly one tile; when the picture does not divide evenly the last row or column is a pixel larger. Tiles come out in the picture's own format, drawn afresh by the canvas, without the source's metadata. Download all as a ZIP saves the set at once."
     />
   );

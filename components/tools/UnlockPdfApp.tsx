@@ -76,7 +76,7 @@ export function UnlockPdfApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Unlocking"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: "Unlocked as they land, with the password above if there is one" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: "Unlocked as they land, with the password below if there is one" }}
       note="Every standard PDF encryption is read: RC4 at 40 and 128 bits, AES-128 and AES-256. This removes a password you know; it does not guess one, and a PDF locked to a digital certificate rather than a password can only be opened by its recipient. Only unlock documents you have the right to."
     />
   );

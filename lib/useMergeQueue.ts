@@ -65,6 +65,8 @@ interface MergeStore {
   ratio: number | null;
   processedSeconds: number;
   output: MergeOutputState | null;
+  /** The output is from before the list changed: kept until a new join replaces it. */
+  outputStale: boolean;
   error: JobFailure | null;
   logs: string[];
   settings: MergeSettings;
@@ -100,6 +102,7 @@ const INITIAL: Omit<MergeStore, "listeners"> = {
   ratio: null,
   processedSeconds: 0,
   output: null,
+  outputStale: false,
   error: null,
   logs: [],
   settings: DEFAULT_MERGE_SETTINGS,
@@ -353,9 +356,9 @@ export function useMergeQueue(options: MergeQueueOptions = {}) {
           ? { id: nextClipId(), file, status: "error", error: { ...rejection, retryable: false } }
           : { id: nextClipId(), file, status: "new" };
       });
-      // A joined file is the join of a particular list; a new list needs a new join.
-      releaseOutput(slot.state.output);
-      patch({ clips: [...slot.state.clips, ...clips], output: null, error: null });
+      // A joined file is the join of a particular list. A new list needs a new
+      // join, but the last one stays until there is something to replace it with.
+      patch({ clips: [...slot.state.clips, ...clips], outputStale: slot.state.output !== null, error: null });
       void pump();
     },
     [patch, pump, slot],
@@ -367,23 +370,21 @@ export function useMergeQueue(options: MergeQueueOptions = {}) {
     if (index === -1 || target < 0 || target >= slot.state.clips.length) return;
     const clips = [...slot.state.clips];
     [clips[index], clips[target]] = [clips[target], clips[index]];
-    releaseOutput(slot.state.output);
-    patch({ clips, output: null, error: null });
+    patch({ clips, outputStale: slot.state.output !== null, error: null });
   }, [patch, slot]);
 
   const removeClip = useCallback((id: string) => {
     const clip = slot.state.clips.find((entry) => entry.id === id);
     if (!clip) return;
     releaseClip(clip);
-    releaseOutput(slot.state.output);
-    patch({ clips: slot.state.clips.filter((entry) => entry.id !== id), output: null, error: null });
+    patch({ clips: slot.state.clips.filter((entry) => entry.id !== id), outputStale: slot.state.output !== null, error: null });
   }, [patch, slot]);
 
   const clearClips = useCallback(() => {
     if (slot.state.busy) return;
     for (const clip of slot.state.clips) releaseClip(clip);
     releaseOutput(slot.state.output);
-    patch({ clips: [], output: null, error: null, logs: [] });
+    patch({ clips: [], output: null, outputStale: false, error: null, logs: [] });
   }, [patch, slot]);
 
   /** Joins every clip that has been read, in the order shown. */
@@ -393,17 +394,15 @@ export function useMergeQueue(options: MergeQueueOptions = {}) {
     if (clips.length < 2) return;
 
     // The join is of this list, in this order; if the list changes underneath
-    // it, the result belongs to nothing on the page and is dropped.
+    // it, the result is kept and marked as being from the list before.
     const joinedList = slot.state.clips.map((clip) => clip.id).join("|");
     const listUnchanged = () => slot.state.clips.map((clip) => clip.id).join("|") === joinedList;
 
-    releaseOutput(slot.state.output);
     patch({
       status: "merging",
       phase: `Joining ${clips.length} clips...`,
       ratio: 0,
       processedSeconds: 0,
-      output: null,
       error: null,
       logs: [],
     });
@@ -448,9 +447,8 @@ export function useMergeQueue(options: MergeQueueOptions = {}) {
             },
           });
           if (slot.state.cancelled) throw new ExtractionError(CANCELLED);
-          if (listUnchanged()) {
-            patch({ output: { url: URL.createObjectURL(result.blob), result } });
-          }
+          releaseOutput(slot.state.output);
+          patch({ output: { url: URL.createObjectURL(result.blob), result }, outputStale: !listUnchanged() });
         },
       );
       patch({ status: "idle", phase: "", ratio: null });
@@ -529,6 +527,7 @@ export function useMergeQueue(options: MergeQueueOptions = {}) {
     ratio: state.ratio,
     processedSeconds: state.processedSeconds,
     output: state.output,
+    outputStale: state.outputStale,
     error: state.error,
     logs: state.logs,
     settings: state.settings,

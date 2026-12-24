@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { PDF_ACCEPT, pdfBlob, pdfName, rejectNonPdf } from "@/lib/pdf/files";
 import { describePdf, isIdentityOrder, loadPdf, pagesInOrder, reversedOrder, typedOrder } from "@/lib/pdf/pages";
 import { pageIndices, parsePageRanges, rangeSyntaxProblem } from "@/lib/pdf/ranges";
+import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -83,6 +84,7 @@ export function ReorderPdfPagesApp() {
   const toolSettings: PlainSettings = {
     title: "New order",
     defaultOpen: true,
+    perFile: perFileFields({ value: settings.mode === "typed" ? settings.order : "", blank: "", set: (order) => setSettings((previous) => ({ ...previous, order })), cleared: "The order was cleared for the next PDF." }),
     invalid: () => (empty ? "Type the order before adding a PDF." : unreadable),
     summary: () => (settings.mode === "reverse" ? "reversed" : settings.order.trim() || "no order yet"),
     render: () => (
@@ -93,7 +95,7 @@ export function ReorderPdfPagesApp() {
           <div className={styles.panel}>
             <label>
               <span className={styles.fieldLabel}>Pages, in the order they should come</span>
-              <input type="text" value={settings.order} placeholder="3, 1, 2" aria-invalid={empty || unreadable !== null} onChange={(event) => setSettings((previous) => ({ ...previous, order: event.target.value }))} className={styles.input} style={{ width: "20rem" }} />
+              <input type="text" value={settings.order} placeholder="3, 1, 2" data-needed={empty || undefined} aria-invalid={!empty && unreadable !== null} onChange={(event) => setSettings((previous) => ({ ...previous, order: event.target.value }))} className={styles.input} style={{ width: "20rem" }} />
             </label>
             <p className={styles.panelNote}>Pages are numbered from 1; ranges such as 5-8 work too. Pages you do not name follow, in their own order, so &quot;7&quot; alone moves page 7 to the front.</p>
           </div>
@@ -109,7 +111,7 @@ export function ReorderPdfPagesApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Reordering"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: unreadable ?? "Reordered as they land - choose how above" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: unreadable ?? "Reordered as they land - choose how below" }}
       note="The pages are copied with their fonts, images and links, and the document keeps its title and author; bookmarks do not carry over, since they point at page numbers that have just changed. A page named twice comes out once, and a page past the end is skipped with a note."
     />
   );

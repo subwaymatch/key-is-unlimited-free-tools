@@ -1,15 +1,14 @@
 .cards {
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
+}
+
+.card + .card {
+  border-top: 1px solid var(--border);
 }
 
 .card {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  padding: 1rem 1.125rem;
-  box-shadow: var(--shadow-sm);
+  padding: 1rem 0;
 }
 
 .header {
@@ -44,6 +43,11 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* A ghost button has no edge at rest, so it is its text that lines up with the column. */
+.actions > [data-variant="ghost"]:last-child {
+  margin-right: -0.8125rem;
 }
 
 .status {
@@ -82,7 +86,6 @@
 
 .alert {
   margin-top: 0.875rem;
-  border: 1px solid var(--destructive-border);
   border-radius: var(--radius);
   background: var(--destructive-soft);
   padding: 0.625rem 0.875rem;

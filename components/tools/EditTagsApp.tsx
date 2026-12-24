@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { fileKey, imageMimeType, readFileBytes } from "@/lib/chosenFile";
 import { countTags, EMPTY_TAGS, MAX_COVER_BYTES, tagsFormat, type CoverSource, type TagValues } from "@/lib/engine/tags";
 import { IMAGE_ACCEPT, MEDIA_ACCEPT } from "@/lib/mediaTypes";
+import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { ToolFeatures } from "@/lib/toolFeatures";
 import { requireTool } from "@/lib/tools";
@@ -93,6 +94,13 @@ export function EditTagsApp() {
   const toolSettings: ToolSettings = {
     title: "Tags & cover",
     defaultOpen: true,
+    // The artist, album and year are often shared by a run of files; these are not.
+    perFile: perFileFields({
+      value: { title: tags.title, track: tags.track },
+      blank: { title: "", track: "" },
+      set: (fields) => setTags((previous) => ({ ...previous, ...fields })),
+      cleared: "The title and track number were cleared for the next file.",
+    }),
     invalid: () => (count === 0 && !cover ? "Fill in at least one tag, or choose a cover, before adding a file." : null),
     summary: () => `${count === 0 ? "no tags" : `${count} ${count === 1 ? "tag" : "tags"}`}${cover ? `, cover ${cover.name}` : ""}`,
     render: () => (
@@ -150,7 +158,7 @@ export function EditTagsApp() {
         accept: MEDIA_ACCEPT,
         inputLabel: "Choose audio or video files",
         headline: "Drop audio files here",
-        subhead: count === 0 && !cover ? "Fill in a tag above before adding a file" : "The tags above will be written into each file you drop",
+        subhead: count === 0 && !cover ? "Fill in a tag below before adding a file" : "The tags below will be written into each file you drop",
       }}
       note='The metadata switch under the tags is off here and decides what happens to the tags a file already has: off, they stay and these are written over them; on, the file is cleared first and only these remain. ffmpeg maps the names onto whatever the format uses - ID3 frames in an MP3, iTunes atoms in an M4A, Vorbis comments in a FLAC or an Ogg - and writes ID3v2.3 for an MP3, which Windows and older players read where 2.4 they do not. A file whose tags are already right needs nothing here.'
     />

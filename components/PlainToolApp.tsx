@@ -1,16 +1,20 @@
 "use client";
 
-import { ChevronDown, Copy, Download, DownloadCloud, Plus, RotateCcw, X } from "lucide-react";
+import { ChevronUp, Copy, Download, DownloadCloud, Plus, RotateCcw, X } from "lucide-react";
 import { useCallback, useState, type ReactNode } from "react";
 
 import { archiveName, downloadAllAsZip } from "@/lib/download";
+import { nextSubhead } from "@/lib/dropText";
 import { formatBytes } from "@/lib/format-utils";
+import type { PerFileFields } from "@/lib/perFile";
 import { needsRerun, usePlainQueue, type PlainJob, type PlainOutput, type PlainQueueOptions } from "@/lib/plainQueue";
 import type { ToolMeta } from "@/lib/tools";
 
 import { DropZone } from "./DropZone";
+import { JobLists, useRevealNewest, type JobSummary } from "./JobLists";
 import { ProgressBar } from "./ProgressBar";
 import { RerunNotice } from "./RerunNotice";
+import { SettingsPanel, useSettingsPanel } from "./SettingsPanel";
 import { ToolFrame } from "./ToolFrame";
 import type { ToolDropZone } from "./ToolApp";
 import { Button } from "./ui/Button";
@@ -24,6 +28,8 @@ export interface PlainSettings {
   /** Why the settings cannot start a job, or null when they can. Disables the drop zone. */
   invalid?: () => string | null;
   defaultOpen?: boolean;
+  /** The fields that are about one file rather than a preference: emptied once a drop has used them. */
+  perFile?: PerFileFields;
 }
 
 interface PlainToolAppProps<S> {
@@ -114,6 +120,27 @@ export function OutputRow({ output }: { output: PlainOutput }) {
   );
 }
 
+/** A finished file on one line, or null while there is still something to watch. */
+function summarizeJob(job: PlainJob): JobSummary | null {
+  if (job.status === "queued" || job.status === "working" || job.extras.length > 0) return null;
+  const [first] = job.outputs;
+  const bytes = job.outputs.reduce((total, output) => total + output.bytes, 0);
+  return {
+    name: job.file.name,
+    thumbUrl: job.previewUrl,
+    failed: job.status === "error",
+    detail:
+      job.status !== "done"
+        ? (job.error?.message ?? "Nothing to do")
+        : job.outputs.length === 0
+          ? "Done"
+          : job.outputs.length === 1
+            ? `${first.label}, ${formatBytes(first.bytes)}`
+            : `${job.outputs.length} results, ${formatBytes(bytes)}`,
+    download: job.outputs.length === 1 ? { url: first.url, fileName: first.fileName } : undefined,
+  };
+}
+
 function JobCard({
   job,
   busyLabel,
@@ -121,6 +148,7 @@ function JobCard({
   onRemove,
   onRetry,
   onAddExtra,
+  onCollapse,
 }: {
   job: PlainJob;
   busyLabel: string;
@@ -128,6 +156,8 @@ function JobCard({
   onRemove: () => void;
   onRetry: () => void;
   onAddExtra: (formatId: string) => void;
+  /** Back to one line, for a file from an earlier drop. */
+  onCollapse?: () => void;
 }) {
   const status =
     job.status === "done" ? "Done" : job.status === "error" ? "Failed" : job.status === "nothing" ? "Nothing to do" : job.status === "working" ? busyLabel : "Waiting";
@@ -166,6 +196,11 @@ function JobCard({
             <X aria-hidden="true" size={13} strokeWidth={2} />
             Remove
           </Button>
+          {onCollapse && (
+            <Button onClick={onCollapse} aria-label={`Show less of ${job.file.name}`} aria-expanded title="Show less" variant="ghost">
+              <ChevronUp aria-hidden="true" size={16} strokeWidth={2} />
+            </Button>
+          )}
         </div>
       </div>
 
@@ -234,16 +269,20 @@ function JobCard({
  */
 export function PlainToolApp<S>({ tool, lead, queue: options, settings, dropZone, note, busyLabel = "Working" }: PlainToolAppProps<S>) {
   const { jobs, addFiles, addExtra, removeJob, retryJob, rerunJobs, clearFinished, activeCount } = usePlainQueue(options);
-  const [showSettings, setShowSettings] = useState(settings?.defaultOpen ?? false);
+  const panel = useSettingsPanel(tool.slug, settings?.defaultOpen ?? false, settings?.perFile);
+  const { ref: filesRef, revealNext } = useRevealNewest(jobs.length);
   const invalid = settings?.invalid?.() ?? null;
-  const outdated = jobs.filter((job) => needsRerun(job, options.settings)).length;
+  // Fields emptied after a drop are not a change of mind about that drop.
+  const outdated = invalid || panel.emptied ? 0 : jobs.filter((job) => needsRerun(job, options.settings)).length;
 
+  const { settle } = panel;
   const handleFiles = useCallback(
     (files: File[]) => {
       addFiles(files);
-      setShowSettings(false);
+      settle();
+      revealNext();
     },
-    [addFiles],
+    [addFiles, revealNext, settle],
   );
 
   const [packing, setPacking] = useState(false);
@@ -252,29 +291,30 @@ export function PlainToolApp<S>({ tool, lead, queue: options, settings, dropZone
 
   return (
     <ToolFrame tool={tool} lead={lead} footer={<PlainFootnote note={note} />}>
-      <DropZone onFiles={handleFiles} compact={jobs.length > 0} disabled={invalid !== null} warmsEngine={false} {...dropZone} />
+      <DropZone
+        onFiles={handleFiles}
+        onBlocked={panel.reveal}
+        compact={jobs.length > 0}
+        disabled={invalid !== null}
+        warmsEngine={false}
+        {...dropZone}
+        {...(settings && jobs.length > 0 ? { subhead: nextSubhead(invalid) } : {})}
+      />
 
       {settings && (
-        <div className={toolStyles.settings}>
-          <button type="button" onClick={() => setShowSettings((previous) => !previous)} aria-expanded={showSettings} className={toolStyles.settingsToggle}>
-            <span className={toolStyles.settingsTitle}>
-              {settings.title}
-              <span className={toolStyles.settingsSummary}>{settings.summary()}</span>
-            </span>
-            <ChevronDown aria-hidden="true" size={18} className={`${toolStyles.chevron} ${showSettings ? toolStyles.chevronOpen : ""}`} />
-          </button>
-          {showSettings && <div className={toolStyles.settingsBody}>{settings.render()}</div>}
-          {invalid && (
-            <p role="alert" className={toolStyles.settingsError}>
-              {invalid}
-            </p>
-          )}
-          <RerunNotice count={invalid ? 0 : outdated} onRerun={rerunJobs} effect="A rerun works them again, and each card shows the new result in place of the old." />
-        </div>
+        <SettingsPanel
+          panel={panel}
+          title={settings.title}
+          summary={settings.summary()}
+          invalid={invalid}
+          footer={<RerunNotice count={outdated} onRerun={rerunJobs} effect="A rerun works them again, and each card shows the new result in place of the old." />}
+        >
+          {settings.render()}
+        </SettingsPanel>
       )}
 
       {jobs.length > 0 && (
-        <section aria-label="Files">
+        <section aria-label="Files" ref={filesRef}>
           <div className={toolStyles.queueHeader}>
             <h2 className={toolStyles.queueCount}>
               {jobs.length} {jobs.length === 1 ? "file" : "files"}
@@ -290,19 +330,22 @@ export function PlainToolApp<S>({ tool, lead, queue: options, settings, dropZone
               </Button>
             )}
           </div>
-          <ul className={styles.cards}>
-            {jobs.map((job) => (
+          <JobLists
+            jobs={jobs}
+            summarize={summarizeJob}
+            onRemove={removeJob}
+            renderCard={(job, onCollapse) => (
               <JobCard
-                key={job.id}
                 job={job}
                 busyLabel={busyLabel}
                 alsoAs={options.alsoAs ? { label: options.alsoAs.label, options: options.alsoAs.options(options.settings, job) } : undefined}
                 onRemove={() => removeJob(job.id)}
                 onRetry={() => retryJob(job.id)}
                 onAddExtra={(formatId) => addExtra(job.id, formatId)}
+                onCollapse={onCollapse}
               />
-            ))}
-          </ul>
+            )}
+          />
           {completed.length > 1 && (
             <div className={toolStyles.totalRow}>
               <p className={toolStyles.total}>

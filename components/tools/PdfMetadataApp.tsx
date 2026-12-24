@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { PDF_ACCEPT, pdfBlob, pdfName, rejectNonPdf } from "@/lib/pdf/files";
 import { countEdits, describePdf, loadPdfForMetadata, readMetadata, rewriteMetadata, type MetadataEdits } from "@/lib/pdf/pages";
+import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -81,6 +82,13 @@ export function PdfMetadataApp() {
   const toolSettings: PlainSettings = {
     title: "What to do",
     defaultOpen: true,
+    // The author is often the same from one file to the next; these are not.
+    perFile: perFileFields({
+      value: { title: settings.edits.title, subject: settings.edits.subject, keywords: settings.edits.keywords },
+      blank: { title: "", subject: "", keywords: "" },
+      set: (fields) => setSettings((previous) => ({ ...previous, edits: { ...previous.edits, ...fields } })),
+      cleared: "The title, subject and keywords were cleared for the next PDF.",
+    }),
     invalid: () => invalid,
     summary: () => (settings.action === "clear" ? "remove everything" : settings.action === "edit" ? `set ${edits} ${edits === 1 ? "field" : "fields"}, keep the rest` : `clear, then set ${edits} ${edits === 1 ? "field" : "fields"}`),
     render: () => (
@@ -122,7 +130,7 @@ export function PdfMetadataApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Reading"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Fill in a field above before adding a PDF" : "Read as they land; what each file carries is listed on its card" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Fill in a field below before adding a PDF" : "Read as they land; what each file carries is listed on its card" }}
       note="Removing everything empties the document's information dictionary and drops its XMP metadata stream, which is where an editor's name, a company and a document ID tend to hide. The pages themselves can still carry names in their text, in form fields or in annotations, which this does not read."
     />
   );

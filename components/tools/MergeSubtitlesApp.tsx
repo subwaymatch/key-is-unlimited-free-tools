@@ -168,7 +168,7 @@ export function MergeSubtitlesApp() {
 
   const readyEntries = entries.filter((entry) => entry.status === "ready");
   const invalid = !secondary
-    ? "Choose the second language's subtitle file below before adding the first."
+    ? "Choose the second language's subtitle file before adding the first."
     : settings.targets.length === 0
       ? "Choose at least one output format below."
       : null;

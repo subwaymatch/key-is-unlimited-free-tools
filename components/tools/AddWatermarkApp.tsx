@@ -158,7 +158,7 @@ export function AddWatermarkApp() {
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
-      dropZone={{ subhead: invalid ? "Set the watermark above before adding a video" : "The watermark is drawn on each video you drop" }}
+      dropZone={{ subhead: invalid ? "Set the watermark below before adding a video" : "The watermark is drawn on each video you drop" }}
       note="Drawing on every frame is a full re-encode of the picture, at a quality a notch above the converter's, so expect about real time for 1080p. A picture is scaled to a share of the frame's width with its own shape kept, so the same logo sits the same on a portrait and a landscape clip; a PNG's transparent parts stay transparent. Text is set in DejaVu Sans, the one font this site ships, which covers Latin, Greek and Cyrillic."
     />
   );

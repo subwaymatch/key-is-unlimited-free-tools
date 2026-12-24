@@ -127,7 +127,7 @@ export function CleanCsvApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Cleaning"
-      dropZone={{ accept: ACCEPT, inputLabel: "Choose CSV files", headline: "Drop CSV or TSV files here", subhead: "Cleaned as they land - tick the steps above" }}
+      dropZone={{ accept: ACCEPT, inputLabel: "Choose CSV files", headline: "Drop CSV or TSV files here", subhead: "Cleaned as they land - tick the steps below" }}
       note="Two rows are duplicates when every cell matches exactly, after trimming when that is on, so a row that differs only in capitalisation stays. The card counts what changed; a file that needed nothing is reported rather than written. The whole table is held in memory, so a file of a few hundred megabytes needs that much room in the browser."
     />
   );

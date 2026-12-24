@@ -186,7 +186,7 @@ export function RedactImageApp() {
         <PlainFootnote note="The boxes are burned into the pixels: the saved picture has no layers and nothing under a box to uncover, and it carries none of the original's metadata - no location, camera, date or editing history. Pixelate and Blur keep only the average colour of coarse blocks, so no fine detail survives them, but for text a black box is the only choice that leaves nothing at all to guess from: the length of a blurred word can be enough to give it away. JPEG and WebP pictures are saved in their own format at high quality, everything else as PNG." />
       }
     >
-      <DropZone onFiles={(files) => void open(files[0])} compact={loaded !== null} warmsEngine={false} accept={IMAGE_ACCEPT} inputLabel="Choose a picture" headline="Drop a picture here, or paste a screenshot" subhead="Ctrl+V or Cmd+V pastes from the clipboard" />
+      <DropZone onFiles={(files) => void open(files[0])} compact={loaded !== null} again="Open another picture in place of this one" warmsEngine={false} accept={IMAGE_ACCEPT} inputLabel="Choose a picture" headline="Drop a picture here, or paste a screenshot" subhead="Ctrl+V or Cmd+V pastes from the clipboard" />
       {error && (
         <p className={shared.error} role="alert">
           {error}

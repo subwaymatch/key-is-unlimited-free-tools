@@ -69,7 +69,7 @@ function FileRow({ clip, index, count, disabled, onMove, onRemove }: { clip: Mer
 /** The merger for sound alone: the video merger's machinery with its own store and wording. */
 export function MergeAudioApp() {
   const queue = useMergeQueue({ key: "merge-audio", expects: "audio" });
-  const { clips, status, phase, ratio, output, error, settings, setSettings, stripMetadata, setStripMetadata, engineState, addFiles, moveClip, removeClip, clearClips, merge, cancel } = queue;
+  const { clips, status, phase, ratio, output, outputStale, error, settings, setSettings, stripMetadata, setStripMetadata, engineState, addFiles, moveClip, removeClip, clearClips, merge, cancel } = queue;
   const [showSettings, setShowSettings] = useState(false);
 
   const busy = status !== "idle";
@@ -197,26 +197,38 @@ export function MergeAudioApp() {
               {error.hint && <p className={styles.alertHint}>{error.hint}</p>}
             </div>
           )}
+        </section>
+      )}
 
-          {output && (
-            <div className={styles.output}>
-              <div className={styles.outputHead}>
-                <div className={styles.outputLabel}>
-                  <span className={styles.outputName}>{output.result.fileName}</span>
-                  <span className={`${styles.tag} ${styles.tagExt}`}>.{output.result.extension}</span>
-                  {output.result.mode === "copy" && <span className={`${styles.tag} ${styles.tagCopy}`}>Stream copy</span>}
-                </div>
-                <div className={styles.outputState}>
-                  <span className={styles.outputMeta}>{formatBytes(output.result.bytes)}</span>
-                  <a href={output.url} download={output.result.fileName} className={styles.download}>
-                    <Download aria-hidden="true" size={14} strokeWidth={2} />
-                    Download
-                  </a>
-                </div>
-              </div>
-              <audio controls src={output.url} preload="metadata" style={{ marginTop: "0.75rem", width: "100%" }} />
+      {output && (
+        <section aria-label="Result" className={styles.result}>
+          {outputStale && status !== "merging" && (
+            <div role="status" className={styles.stale}>
+              <p>This result is from before you changed the list. It stays here until you make a new one.</p>
+              {clips.length === 0 && (
+                <Button onClick={clearClips} variant="ghost">
+                  Clear
+                </Button>
+              )}
             </div>
           )}
+          <div className={styles.output}>
+            <div className={styles.outputHead}>
+              <div className={styles.outputLabel}>
+                <span className={styles.outputName}>{output.result.fileName}</span>
+                <span className={`${styles.tag} ${styles.tagExt}`}>.{output.result.extension}</span>
+                {output.result.mode === "copy" && <span className={`${styles.tag} ${styles.tagCopy}`}>Stream copy</span>}
+              </div>
+              <div className={styles.outputState}>
+                <span className={styles.outputMeta}>{formatBytes(output.result.bytes)}</span>
+                <a href={output.url} download={output.result.fileName} className={styles.download}>
+                  <Download aria-hidden="true" size={14} strokeWidth={2} />
+                  Download
+                </a>
+              </div>
+            </div>
+            <audio controls src={output.url} preload="metadata" style={{ marginTop: "0.75rem", width: "100%" }} />
+          </div>
         </section>
       )}
     </ToolFrame>
