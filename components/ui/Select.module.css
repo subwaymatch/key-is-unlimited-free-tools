@@ -77,8 +77,13 @@
   user-select: none;
 }
 
+/* Base UI marks the item under the pointer or reached by an arrow key; the second has the focus ring as well. */
 .item[data-highlighted] {
-  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.item:focus-visible {
+  outline-offset: -2px;
 }
 
 .item[data-selected] {

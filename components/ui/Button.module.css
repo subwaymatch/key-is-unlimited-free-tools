@@ -4,6 +4,8 @@
  *
  * Primary is the mark's blue with white on it; secondary is an outlined
  * white so it sits on a white card without a second grey; ghost is text.
+ * Under the pointer the two without a fill turn blue rather than gain one,
+ * and the filled one goes a shade deeper.
  */
 .button {
   display: inline-flex;
@@ -52,7 +54,8 @@
 }
 
 .button[data-variant="secondary"]:hover:not([data-disabled]) {
-  background: var(--secondary-hover);
+  border-color: var(--brand-500);
+  color: var(--accent);
 }
 
 .button[data-variant="ghost"] {
@@ -60,8 +63,7 @@
 }
 
 .button[data-variant="ghost"]:hover:not([data-disabled]) {
-  background: var(--surface-2);
-  color: var(--foreground);
+  color: var(--accent);
 }
 
 .button[data-disabled] {

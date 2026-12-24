@@ -111,8 +111,8 @@
 .privacy {
   display: block;
   max-width: 28rem;
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
   font-weight: 500;
   color: var(--subtle);
 }

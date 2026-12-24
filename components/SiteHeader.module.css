@@ -34,11 +34,11 @@
   font-size: var(--text-md);
   font-weight: 600;
   letter-spacing: var(--tracking-tight);
-  transition: background-color 150ms;
+  transition: color 150ms;
 }
 
 .wordmark:hover {
-  background: var(--surface-2);
+  color: var(--accent);
 }
 
 .mark {
@@ -76,20 +76,25 @@
   line-height: var(--leading-sm);
   font-weight: 550;
   color: var(--foreground);
-  transition:
-    color 150ms,
-    background-color 150ms;
+  transition: color 150ms;
 }
 
 .trigger:hover,
 .trigger[data-popup-open] {
-  background: var(--surface-2);
+  color: var(--accent);
 }
 
 .icon {
   display: flex;
   color: var(--subtle);
-  transition: transform 150ms;
+  transition:
+    color 150ms,
+    transform 150ms;
+}
+
+.trigger:hover .icon,
+.trigger[data-popup-open] .icon {
+  color: inherit;
 }
 
 .trigger[data-popup-open] .icon {
@@ -105,8 +110,8 @@
   flex: none;
   align-items: center;
   gap: 0.375rem;
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
   font-weight: 600;
   color: var(--success);
 }
@@ -179,6 +184,12 @@
 
 @media (min-width: 900px) {
   .content {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1160px) {
+  .content {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -193,8 +204,8 @@
   gap: 0.5rem;
   margin-bottom: 0.375rem;
   padding-inline: 0.5rem;
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -250,25 +261,22 @@
   gap: 0.0625rem;
 }
 
+/* A long name in a narrow column takes a second line; the icon stays by the first. */
 .link {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
   border-radius: var(--radius-sm);
   padding: 0.3125rem 0.5rem;
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
   color: var(--muted-foreground);
-  white-space: nowrap;
-  transition:
-    color 120ms,
-    background-color 120ms;
+  transition: color 120ms;
 }
 
 .link:hover,
 .link[data-highlighted] {
-  color: var(--foreground);
-  background: var(--surface-2);
+  color: var(--accent);
 }
 
 /* The tool being used: `aria-current="page"` carries the same fact to a screen reader. */
@@ -280,6 +288,7 @@
 
 .linkIcon {
   flex: none;
+  margin-top: 0.171875rem;
   width: 0.9375rem;
   height: 0.9375rem;
   color: var(--subtle);
@@ -287,7 +296,7 @@
 
 .link:hover .linkIcon,
 .link[data-highlighted] .linkIcon {
-  color: var(--foreground);
+  color: inherit;
 }
 
 .link[data-active] .linkIcon {

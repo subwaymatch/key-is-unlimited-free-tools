@@ -9,8 +9,9 @@
  *
  * The page is white and so is everything on it. Things are told apart by
  * space and by one hairline between items of a list, not by boxes: a fill
- * means something is under the pointer, chosen, or a value set into the page
- * (a log, a tag), and the drop zone is the one thing on a page with an edge
+ * means something is chosen, or a value set into the page (a log, a tag).
+ * What is under the pointer changes colour, its text, icon or edge turning
+ * blue, and never gains a fill. The drop zone is the one thing on a page with an edge
  * all the way round. Only what floats over the page has a shadow.
  *
  * Every category of tool has a hue of its own, used only on the icon a tool
@@ -26,10 +27,10 @@
   --brand-500: #2f8ee0;
   --brand-700: #1c5fb8;
 
-  /* The three blocks of the mark. */
-  --logo-stem: var(--brand-700);
-  --logo-arm: var(--brand-100);
-  --logo-leg: var(--brand-500);
+  /* The blocks the mark and the category pictures are built from. */
+  --block-main: var(--brand-700);
+  --block-light: var(--brand-100);
+  --block-mid: var(--brand-500);
 
   --background: #ffffff;
   --surface: #ffffff;
@@ -57,7 +58,6 @@
   --primary-hover: var(--accent-hover);
   --primary-foreground: var(--accent-foreground);
   --secondary: #ffffff;
-  --secondary-hover: var(--surface-2);
   --secondary-foreground: var(--foreground);
 
   --destructive: #c4281c;
@@ -94,18 +94,17 @@
     ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
   /*
-   * Seven sizes, and nothing sets font-size to a literal value. Hierarchy
+   * Six sizes, the smallest of them 14px: nothing on the site is set smaller,
+   * and nothing sets font-size to a literal value under it. Hierarchy
    * comes from weight, colour and the two display sizes at the top of a page.
    */
-  --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
+  --text-sm: 0.875rem;
   --text-base: 0.9375rem;
   --text-md: 1.0625rem;
   --text-lg: 1.25rem;
   --text-xl: 1.625rem;
   --text-2xl: 2.25rem;
 
-  --leading-xs: 1.4;
   --leading-sm: 1.45;
   --leading-base: 1.55;
   --leading-md: 1.5;
@@ -165,11 +164,10 @@
     --accent-foreground: #071527;
     --accent-soft: #10243a;
     --link: var(--brand-100);
-    --logo-stem: var(--brand-100);
-    --logo-arm: var(--brand-50);
+    --block-main: var(--brand-100);
+    --block-light: var(--brand-50);
 
     --secondary: #182236;
-    --secondary-hover: #1f2b42;
 
     --destructive: #f97066;
     --destructive-soft: #2a1412;

@@ -57,20 +57,22 @@
   margin-inline: -0.75rem;
   border-radius: var(--radius);
   padding: 0.625rem 0.75rem;
-  transition: background-color 150ms;
 }
 
-.option:hover {
-  background: var(--surface-2);
+.option:not(.optionDisabled):hover .optionLabel {
+  color: var(--accent);
 }
 
-.optionChecked,
-.optionChecked:hover {
+.option:not(.optionDisabled):hover .control,
+.option:not(.optionDisabled):hover .controlRadio {
+  border-color: var(--accent);
+}
+
+.optionChecked {
   background: var(--accent-soft);
 }
 
-.optionDisabled,
-.optionDisabled:hover {
+.optionDisabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -146,6 +148,7 @@
   font-size: var(--text-base);
   line-height: var(--leading-base);
   font-weight: 550;
+  transition: color 120ms;
 }
 
 .optionBlurb {
@@ -160,8 +163,8 @@
   border-radius: var(--radius-full);
   background: var(--success-soft);
   padding: 0.125rem 0.5rem;
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
   font-weight: 600;
   color: var(--success);
 }

@@ -11,6 +11,7 @@ import {
   type ToolMeta,
 } from "@/lib/tools";
 
+import { CategoryArt } from "./CategoryArt";
 import { ToolCard } from "./ToolCard";
 import styles from "./ToolIndex.module.css";
 
@@ -182,14 +183,7 @@ function CategorySection({ category, tools }: { category: ToolCategory; tools: T
   return (
     <section id={category} className={styles.group} aria-labelledby={`${category}-title`}>
       <header className={styles.groupHead}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/illustrations/${category}.webp`}
-          alt=""
-          width={72}
-          height={72}
-          className={styles.art}
-        />
+        <CategoryArt category={category} className={styles.art} />
         <div className={styles.groupText}>
           <h2 id={`${category}-title`} className={styles.groupTitle}>
             {CATEGORY_LABELS[category]}

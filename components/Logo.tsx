@@ -14,7 +14,7 @@ export const LOGO_LEG = "M32 34C49 34 60 43 60 55A5 5 0 0 1 55 60H37A5 5 0 0 1 3
  * Drawn inline rather than loaded from public/logo.svg, which holds the same
  * shapes, because it needs the page's colours: the deep blue disappears on
  * navy, and the footer is navy in both colour schemes. A stylesheet sets
- * `--logo-stem`, `--logo-arm` and `--logo-leg`; see globals.css.
+ * `--block-main`, `--block-light` and `--block-mid`; see globals.css.
  *
  * The view box is cut to the letter, where the file's is a square with a
  * margin, so the stem lines up with the text above and below it.
@@ -25,9 +25,9 @@ export const LOGO_LEG = "M32 34C49 34 60 43 60 55A5 5 0 0 1 55 60H37A5 5 0 0 1 3
 export function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="8 4 52 56" width={26} height={28} aria-hidden="true" focusable="false" className={className}>
-      <path fill="var(--logo-stem)" d={LOGO_STEM} />
-      <path fill="var(--logo-arm)" d={LOGO_ARM} />
-      <path fill="var(--logo-leg)" d={LOGO_LEG} />
+      <path fill="var(--block-main)" d={LOGO_STEM} />
+      <path fill="var(--block-light)" d={LOGO_ARM} />
+      <path fill="var(--block-mid)" d={LOGO_LEG} />
     </svg>
   );
 }

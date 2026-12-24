@@ -1234,13 +1234,15 @@ The palette is three blues, with the deepest one on every primary action and lin
 the lightest one taking that job in dark mode, each chosen because it is the one of the three that
 reads at better than 4.5:1 on its background. The page is white (near-black navy in dark mode) and
 nothing on it sits in a box: things are told apart by space, and by one hairline between the items
-of a list. A fill means something: under the pointer, chosen, or a value set into the page such as
-a log or a tag. The drop zone is the one thing with an edge all the way round, and only the menus
-that float over the page have a shadow. Text lines up on the page's left edge, so the fill of a
-chosen option reaches out past its text rather than pushing the text in. Every category has a hue
-of its own, used only on the icon a tool carries, so a page of a hundred tools can be scanned by
-colour, and the index's category headings carry a small isometric illustration in the same three
-blues (`public/illustrations/`).
+of a list. A fill means something: chosen, or a value set into the page such as a log or a tag.
+What is under the pointer changes colour instead, its text, icon or edge turning blue; a button
+that is filled to begin with goes a shade deeper. The drop zone is the one thing with an edge all
+the way round, and only the menus that float over the page have a shadow. Text lines up on the
+page's left edge, so the fill of a chosen option reaches out past its text rather than pushing the
+text in. Every category has a hue of its own, used only on the icon a tool carries, so a page of a
+hundred tools can be scanned by colour, and each category heading on the index has a picture in the
+three blues, built from flat blocks the way the mark is (`components/CategoryArt.tsx`, with the
+rules they share).
 
 The mark is a K built from three blocks, one in each blue: the stem is a key's tag with the hole it
 hangs from, and the arm and the leg mirror each other. `public/logo.svg` is the drawing, with its
@@ -1250,9 +1252,10 @@ makes `app/favicon.ico` and the home screen icons in `public/icons/` from the fi
 committed, since making them takes a browser; run the script after changing the mark.
 
 The type is Inter, self-hosted by `next/font`, with the letter-spacing tightened a touch at body
-size and more at the two display sizes. Seven sizes cover the whole site; nothing sets a font
-size to a literal value. The heaviest weight is 600, headings included, and `globals.css` brings
-the browser's own bold (`strong`, `th`) down to it.
+size and more at the two display sizes. Six sizes cover the whole site, and the smallest is 14px;
+`tests/styles.test.ts` fails on anything smaller, and on a hover that adds a fill. The heaviest
+weight is 600, headings included, and `globals.css` brings the browser's own bold (`strong`, `th`)
+down to it.
 
 ### Real-time progress
 
