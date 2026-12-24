@@ -121,11 +121,11 @@ export function ExtractFramesApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop a video and get a picture from it every second, every ten seconds or every minute, each named by its moment: for a storyboard, a contact sheet of your own, or the one frame that was somewhere in there. Nothing is uploaded, however large the file."
+      lead="Drop a video and get a picture from it every second, every ten seconds or every minute, each named by its moment: for a storyboard, a contact sheet of your own, or the one frame that was somewhere in there. The file can be any size."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
-      dropZone={{ subhead: customInvalid ? "Choose an interval below before adding a video" : `Frames every ${settings.everySeconds} seconds from each video you drop - change it below` }}
+      dropZone={{ subhead: customInvalid ? "Choose an interval below" : `Frames every ${settings.everySeconds} seconds from each video you drop - change it below` }}
       note="Each frame is a seek straight to its moment and one picture out, so a frame from the end of a three-hour file costs no more than one from the start. The moment is the nearest decodable frame at or after the time asked. For one frame at a moment you pick off a preview, the thumbnail tool has a start marker; for many frames in one picture, it has the contact sheet."
     />
   );

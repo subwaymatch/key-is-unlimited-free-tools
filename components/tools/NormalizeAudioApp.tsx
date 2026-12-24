@@ -168,7 +168,7 @@ export function NormalizeAudioApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop an audio file, or a video, and get it back at the loudness a platform expects: -14 LUFS for Spotify and YouTube, -16 for Apple, -23 for European broadcast, or a number of your own. The whole file is measured first and then corrected by the one gain that measurement calls for, so nothing pumps; where that gain would push a peak past the ceiling, the peak is held there rather than the target being missed. An audio file comes back in its own format; a video keeps its picture untouched. Nothing is uploaded."
+      lead="Drop an audio file, or a video, and get it back at the loudness a platform expects: -14 LUFS for Spotify and YouTube, -16 for Apple, -23 for European broadcast, or a number of your own. The whole file is measured first and then corrected by the one gain that measurement calls for, so nothing pumps; where that gain would push a peak past the ceiling, the peak is held there rather than the target being missed. An audio file comes back in its own format; a video keeps its picture untouched."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
@@ -177,7 +177,7 @@ export function NormalizeAudioApp() {
         inputLabel: "Choose audio or video files",
         headline: "Drop audio or video files here",
         subhead: customInvalid
-          ? "Choose a target below before adding a file"
+          ? "Choose a target below"
           : `Normalization to ${label} starts automatically - change it below`,
       }}
       note="Two passes over the audio: one to measure, one to apply, so expect the file to take about twice as long as a plain conversion. A file that is already at the target comes back the same loudness, re-encoded; the sample rate is kept as it was. True peaks are held under -1 dBTP (-2 for US broadcast), which is what stops a loud master clipping after a lossy encode. Most files need only a single gain to reach the target under that ceiling. A quiet recording with sharp transients - a lecture, a field recording, anything with a clap or a door in it - needs more gain than its peaks have room for, and there loudnorm limits those peaks so the target is still met: the peak lands exactly on the ceiling and the loudest moments are held down a little relative to the rest. That is the trade the alternative would reverse, coming back quieter than asked for."

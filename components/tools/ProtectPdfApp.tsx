@@ -51,7 +51,7 @@ export function ProtectPdfApp() {
   const mismatch = settings.password !== "" && settings.confirm !== settings.password;
   const invalid =
     settings.password === "" && !restricted
-      ? "Type a password, or untick something to forbid, before adding a file."
+      ? "Type a password, or untick something to forbid."
       : mismatch
         ? settings.confirm === ""
           ? "Type the password a second time, below the first."
@@ -131,7 +131,7 @@ export function ProtectPdfApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Type a password and drop a PDF: it comes back encrypted with AES-256, and every reader asks for the password before showing a page. Printing, copying and editing can be forbidden too. Nothing is uploaded."
+      lead="Type a password and drop a PDF: it comes back encrypted with AES-256, and every reader asks for the password before showing a page. Printing, copying and editing can be forbidden too."
       queue={queue}
       settings={toolSettings}
       busyLabel="Encrypting"

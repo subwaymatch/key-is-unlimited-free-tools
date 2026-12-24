@@ -103,7 +103,7 @@ export function SplitFileApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a file too large for an email, a chat, an upload form or an old disk, and get it back in numbered pieces of the size you choose, to send one at a time and join again at the other end - here, or with one command. Nothing is uploaded, and nothing is copied: each piece is a slice of the file."
+      lead="Drop a file too large for an email, a chat, an upload form or an old disk, and get it back in numbered pieces of the size you choose, to send one at a time and join again at the other end - here, or with one command. Nothing is copied: each piece is a slice of the file."
       queue={queue}
       settings={toolSettings}
       busyLabel="Slicing"

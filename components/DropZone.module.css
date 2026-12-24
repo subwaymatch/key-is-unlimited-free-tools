@@ -39,19 +39,6 @@
  * Settings that cannot start a job: the panel below says which and why. The
  * words stay at full strength, since they say what to do; a click goes there.
  */
-.disabled {
-  cursor: default;
-}
-
-.disabled .iconWrap,
-.disabled .button {
-  opacity: 0.5;
-}
-
-.disabled:hover {
-  border-color: color-mix(in srgb, var(--brand-500) 45%, var(--border-strong));
-}
-
 .iconWrap {
   display: inline-flex;
   height: 2rem;
@@ -60,7 +47,7 @@
   transition: transform 150ms;
 }
 
-.zone:not(.disabled):hover .iconWrap,
+.zone:hover .iconWrap,
 .dragging .iconWrap {
   transform: translateY(-2px);
 }
@@ -104,7 +91,7 @@
   transition: background-color 150ms;
 }
 
-.zone:not(.disabled):hover .button {
+.zone:hover .button {
   background: var(--primary-hover);
 }
 

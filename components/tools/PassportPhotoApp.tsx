@@ -110,7 +110,7 @@ export function PassportPhotoApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a portrait taken against a plain wall and get a sheet of passport or visa photos to print: 35 x 45 mm, 2 x 2 in and other sizes, laid out on a 4 x 6 in photo print that costs pennies at a kiosk, or on A4 or Letter paper, with lines to cut along. Nothing is uploaded."
+      lead="Drop a portrait taken against a plain wall and get a sheet of passport or visa photos to print: 35 x 45 mm, 2 x 2 in and other sizes, laid out on a 4 x 6 in photo print that costs pennies at a kiosk, or on A4 or Letter paper, with lines to cut along."
       queue={queue}
       settings={toolSettings}
       busyLabel="Laying out"

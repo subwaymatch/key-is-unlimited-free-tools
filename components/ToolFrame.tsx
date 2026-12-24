@@ -1,5 +1,4 @@
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CATEGORY_PAGES, categoryPath } from "@/lib/categories";
@@ -8,6 +7,7 @@ import { formatBytes } from "@/lib/format-utils";
 import type { ToolMeta } from "@/lib/tools";
 
 import { IconTile } from "./IconTile";
+import { HoverLink } from "./ui/HoverLink";
 import styles from "./ToolFrame.module.css";
 
 /** Files this large rely on the WORKERFS mount path rather than an in-memory copy. */
@@ -35,13 +35,13 @@ export function ToolFrame({ tool, lead, children, footer }: ToolFrameProps) {
     <main className={styles.page}>
       <header className={styles.header}>
         <nav aria-label="Breadcrumb" className={styles.crumbs}>
-          <Link href="/" className={styles.crumb}>
+          <HoverLink href="/" className={styles.crumb}>
             All tools
-          </Link>
+          </HoverLink>
           <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className={styles.crumbSep} />
-          <Link href={categoryPath(tool.category)} className={styles.crumb}>
+          <HoverLink href={categoryPath(tool.category)} className={styles.crumb}>
             {CATEGORY_PAGES[tool.category].name}
-          </Link>
+          </HoverLink>
         </nav>
         <div className={styles.titleRow}>
           <IconTile icon={tool.icon} size="lg" />
@@ -69,8 +69,7 @@ export function EngineFootnote({ note, largestFile = 0 }: EngineFootnoteProps) {
   return (
     <>
       {note && <p>{note}</p>}
-      <p>
-        Your files never leave this device. Decoding happens locally with ffmpeg compiled to
+      <p>Decoding happens locally with ffmpeg compiled to
         WebAssembly (@ffmpeg/ffmpeg {FFMPEG_VERSION}, core {CORE_VERSION}).
       </p>
       <p>

@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 
+import { useResetSettings } from "@/lib/persist";
 import { usePerFile, type PerFileFields } from "@/lib/perFile";
 
 import { Button } from "./ui/Button";
@@ -19,8 +20,6 @@ const FIELD = 'textarea, input[type="text"], input[type="number"], input[type="p
  */
 export function useSettingsPanel(key: string, defaultOpen: boolean, perFile?: PerFileFields) {
   const [open, setOpen] = useState(defaultOpen);
-  /** Set once someone has tried to add a file that the settings are not ready for. */
-  const [asked, setAsked] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
   const { filled, emptied, onAdded, restore } = usePerFile(key, perFile);
 
@@ -33,7 +32,6 @@ export function useSettingsPanel(key: string, defaultOpen: boolean, perFile?: Pe
   /** Opens the panel at the field that is stopping the next file. */
   const reveal = useCallback(() => {
     setOpen(true);
-    setAsked(true);
     // The panel's fields exist once this has rendered.
     requestAnimationFrame(() => {
       const field = ref.current?.querySelector<HTMLElement>(BLOCKING) ?? ref.current?.querySelector<HTMLElement>(FIELD);
@@ -42,7 +40,7 @@ export function useSettingsPanel(key: string, defaultOpen: boolean, perFile?: Pe
     });
   }, []);
 
-  return { open, setOpen, asked, ref, filled, emptied, settle, reveal, restore, perFile };
+  return { open, setOpen, ref, filled, emptied, settle, reveal, restore, perFile };
 }
 
 interface SettingsPanelProps {
@@ -58,17 +56,18 @@ interface SettingsPanelProps {
 
 /** The disclosure row under the drop zone, and the settings that open beneath it. */
 export function SettingsPanel({ panel, title, summary, invalid, children, footer }: SettingsPanelProps) {
-  const { open, setOpen, asked, ref, filled, emptied, reveal, restore, perFile } = panel;
+  const { open, setOpen, ref, filled, emptied, reveal, restore, perFile } = panel;
   /*
    * What a page asks for before anything has been done on it is a step to
    * take, not a mistake, and it used to be the first thing on the page in
-   * red. It stays a plain line until someone tries to go on without it, and
-   * anything it changes to once they are typing is about what they typed.
+   * red. It stays a plain line, and anything it changes to once they are
+   * typing is about what they typed.
    */
+  const { changed, reset } = useResetSettings();
   const [touched, setTouched] = useState(false);
   const [firstStep, setFirstStep] = useState(invalid);
   if (!touched && firstStep !== invalid) setFirstStep(invalid);
-  const waiting = invalid !== null && ((perFile !== undefined && !filled) || (invalid === firstStep && !asked));
+  const waiting = invalid !== null && ((perFile !== undefined && !filled) || invalid === firstStep);
 
   return (
     <div className={styles.settings} ref={ref} onInput={() => setTouched(true)} onClickCapture={() => setTouched(true)}>
@@ -79,7 +78,17 @@ export function SettingsPanel({ panel, title, summary, invalid, children, footer
         </span>
         <ChevronDown aria-hidden="true" size={18} className={`${styles.chevron} ${open ? styles.chevronOpen : ""}`} />
       </button>
-      {open && <div className={styles.settingsBody}>{children}</div>}
+      {open && (
+        <div className={styles.settingsBody}>
+          {children}
+          {/* What was typed for one file is not a setting, and it empties itself. */}
+          {changed && !emptied && !(perFile && filled) && (
+            <p className={styles.settingsReset}>
+              <Button onClick={reset}>Reset to defaults</Button>
+            </p>
+          )}
+        </div>
+      )}
       {emptied ? (
         <div role="status" className={styles.settingsNext}>
           <p className={styles.settingsNextText}>

@@ -1,10 +1,10 @@
-import Link from "next/link";
 
 import { allOfCategory, CATEGORY_PAGE_LIST, categoryPath, popularTools } from "@/lib/categories";
 import { PROMISE, PROMISE_QUALIFIER, SITE_NAME } from "@/lib/site";
 import { CATEGORY_LABELS, liveTools, toolPath } from "@/lib/tools";
 
 import { Logo } from "./Logo";
+import { HoverLink } from "./ui/HoverLink";
 import styles from "./SiteFooter.module.css";
 
 /*
@@ -26,10 +26,10 @@ export function SiteFooter() {
       <div className={styles.inner}>
         <div className={styles.top}>
           <div className={styles.brand}>
-            <Link href="/" className={styles.wordmark}>
+            <HoverLink href="/" className={styles.wordmark}>
               <Logo className={styles.mark} />
               {SITE_NAME}
-            </Link>
+            </HoverLink>
             <p className={styles.promise}>{PROMISE}</p>
             <p className={styles.qualifier}>{PROMISE_QUALIFIER}</p>
           </div>
@@ -41,15 +41,15 @@ export function SiteFooter() {
                 <ul className={styles.list}>
                   {popularTools(category).map((tool) => (
                     <li key={tool.slug}>
-                      <Link href={toolPath(tool)} className={styles.link}>
+                      <HoverLink href={toolPath(tool)} className={styles.link}>
                         {tool.name}
-                      </Link>
+                      </HoverLink>
                     </li>
                   ))}
                   <li>
-                    <Link href={categoryPath(category)} className={styles.all}>
+                    <HoverLink href={categoryPath(category)} className={styles.all}>
                       {allOfCategory(category)}
-                    </Link>
+                    </HoverLink>
                   </li>
                 </ul>
               </section>
@@ -59,10 +59,10 @@ export function SiteFooter() {
 
         <div className={styles.bottom}>
           <p className={styles.privacy}>
-            {SITE_NAME} runs entirely in your browser. Your files are never uploaded.{" "}
-            <Link href="/privacy" className={styles.privacyLink}>
+            {SITE_NAME} runs entirely in your browser.{" "}
+            <HoverLink href="/privacy" className={styles.privacyLink}>
               Privacy
-            </Link>
+            </HoverLink>
           </p>
           <p className={styles.count}>
             {count} tools, all free, no account.

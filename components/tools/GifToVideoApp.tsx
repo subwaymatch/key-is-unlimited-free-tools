@@ -101,7 +101,7 @@ export function GifToVideoApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop an animated GIF and get it back as an MP4 that plays anywhere at a tenth of the size, or as a WebM. Every frame is kept, the edges are made even and the frame rate steadied, and the animation can be repeated for players that will not loop it. Nothing is uploaded."
+      lead="Drop an animated GIF and get it back as an MP4 that plays anywhere at a tenth of the size, or as a WebM. Every frame is kept, the edges are made even and the frame rate steadied, and the animation can be repeated for players that will not loop it."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}

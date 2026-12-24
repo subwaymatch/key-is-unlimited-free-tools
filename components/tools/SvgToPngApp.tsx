@@ -141,7 +141,7 @@ export function SvgToPngApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop an SVG and get it as a PNG, JPEG or WebP at the width you choose - 512, 1024, 2048 pixels or any number - on a transparent, white or black background, drawn by the browser's own renderer, which is the one that draws it on a page. Nothing is uploaded."
+      lead="Drop an SVG and get it as a PNG, JPEG or WebP at the width you choose - 512, 1024, 2048 pixels or any number - on a transparent, white or black background, drawn by the browser's own renderer, which is the one that draws it on a page."
       queue={queue}
       settings={toolSettings}
       busyLabel="Drawing"

@@ -122,7 +122,7 @@ export function JsonToCsvApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a JSON file - an array of objects, an API response with a list inside it, or JSON Lines - and get a CSV or TSV with a column for every field, nested objects flattened into dotted names, ready for a spreadsheet. Nothing is uploaded."
+      lead="Drop a JSON file - an array of objects, an API response with a list inside it, or JSON Lines - and get a CSV or TSV with a column for every field, nested objects flattened into dotted names, ready for a spreadsheet."
       queue={queue}
       settings={toolSettings}
       busyLabel="Converting"

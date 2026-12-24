@@ -5,6 +5,11 @@
  * of a single-sided sheet has a speck or two, a page with a paragraph on it
  * has thousands. The share of dark pixels against a threshold decides, and
  * the threshold is the visitor's to pick.
+ *
+ * Ink alone is not enough to go by: a title page with "Chapter 1" on it, or
+ * a sheet with a signature, has less than a scan's specks. So a page with
+ * text that can be read off it, or with anything to fill in or a comment on
+ * it, is never blank, and what is left is shown before any of it goes.
  */
 
 export type BlankSensitivity = "strict" | "normal" | "loose";
@@ -12,7 +17,7 @@ export type BlankSensitivity = "strict" | "normal" | "loose";
 export const BLANK_OPTIONS: readonly { id: BlankSensitivity; label: string; blurb: string; share: number }[] = [
   { id: "strict", label: "Nothing at all", blurb: "Only a page with no mark on it is blank", share: 0.0002 },
   { id: "normal", label: "Nearly nothing", blurb: "A speck or two of scanner noise is still blank", share: 0.002 },
-  { id: "loose", label: "Almost nothing", blurb: "A page number or a punch hole is still blank", share: 0.01 },
+  { id: "loose", label: "Almost nothing", blurb: "A punch hole or a scanned page number is still blank", share: 0.01 },
 ];
 
 /** Below this luminance a pixel is ink rather than paper or scanner haze. */

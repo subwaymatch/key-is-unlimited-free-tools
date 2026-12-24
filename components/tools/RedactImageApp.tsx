@@ -86,18 +86,7 @@ export function RedactImageApp() {
     }
   }, []);
 
-  // A screenshot is usually on the clipboard: paste it anywhere on the page.
-  useEffect(() => {
-    const onPaste = (event: ClipboardEvent) => {
-      const item = Array.from(event.clipboardData?.items ?? []).find((entry) => entry.kind === "file" && entry.type.startsWith("image/"));
-      const file = item?.getAsFile();
-      if (!file) return;
-      event.preventDefault();
-      void open(new File([file], file.name && file.name !== "image.png" ? file.name : "screenshot.png", { type: file.type }));
-    };
-    document.addEventListener("paste", onPaste);
-    return () => document.removeEventListener("paste", onPaste);
-  }, [open]);
+  const openFirst = useCallback((files: File[]) => void open(files[0]), [open]);
 
   // The picture as it will be saved: every box burned in.
   useEffect(() => {
@@ -182,12 +171,12 @@ export function RedactImageApp() {
   return (
     <ToolFrame
       tool={tool}
-      lead="Drop or paste a screenshot or photo, drag boxes over what nobody else should see - names, addresses, account numbers, faces, messages - and save a copy with those parts gone for good. Nothing is uploaded."
+      lead="Drop or paste a screenshot or photo, drag boxes over what nobody else should see - names, addresses, account numbers, faces, messages - and save a copy with those parts gone for good."
       footer={
         <PlainFootnote note="The boxes are burned into the pixels: the saved picture has no layers and nothing under a box to uncover, and it carries none of the original's metadata - no location, camera, date or editing history. Pixelate and Blur keep only the average colour of coarse blocks, so no fine detail survives them, but for text a black box is the only choice that leaves nothing at all to guess from: the length of a blurred word can be enough to give it away. JPEG and WebP pictures are saved in their own format at high quality, everything else as PNG." />
       }
     >
-      <DropZone onFiles={(files) => void open(files[0])} compact={loaded !== null} again="Open another picture in place of this one" warmsEngine={false} accept={IMAGE_ACCEPT} inputLabel="Choose a picture" headline="Drop a picture here, or paste a screenshot" subhead="Ctrl+V or Cmd+V pastes from the clipboard" />
+      <DropZone onFiles={openFirst} compact={loaded !== null} again="Open another picture in place of this one" warmsEngine={false} accept={IMAGE_ACCEPT} inputLabel="Choose a picture" headline="Drop a picture here, or paste a screenshot" subhead="Ctrl+V or Cmd+V pastes from the clipboard" />
       {error && (
         <p className={shared.error} role="alert">
           {error}

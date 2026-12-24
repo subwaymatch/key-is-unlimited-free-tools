@@ -59,7 +59,7 @@ import type {
 import { nextBatch, type Batched } from "./batches";
 import { canPreviewSource } from "./format-utils";
 import { rejectFile } from "./mediaTypes";
-import { readStored, storageKey, writeStored } from "./persist";
+import { readStored, storageKey, useResettable, writeStored } from "./persist";
 import { holdPage } from "./unloadGuard";
 
 /**
@@ -1398,6 +1398,10 @@ export function useConversionQueue(options: QueueOptions = AUDIO_QUEUE_OPTIONS) 
     if (!store.hydrated) return;
     writeStored(storageKey("trim", options.key ?? "default"), trimSettings);
   }, [options.key, trimSettings, store]);
+
+  useResettable(storageKey("formats", options.key ?? "default"), selectedFormats, options.formatPicker ? [...options.defaultFormatIds] : selectedFormats, setSelectedFormats);
+  useResettable(storageKey("trim", options.key ?? "default"), trimSettings, DEFAULT_TRIM_SETTINGS, setTrimSettings);
+  useResettable(stripMetadataKey(options), stripMetadata, options.stripMetadataDefault ?? DEFAULT_STRIP_METADATA, setStripMetadata);
 
   const activeCount = jobs.filter(
     (job) => job.status === "queued" || job.status === "preparing" || job.status === "converting",

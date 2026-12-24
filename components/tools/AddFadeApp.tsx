@@ -68,7 +68,7 @@ export function AddFadeApp() {
   const toolSettings: ToolSettings = {
     title: "Fades",
     defaultOpen: true,
-    invalid: () => (none ? "Choose a fade in, a fade out or both before adding a file." : null),
+    invalid: () => (none ? "Choose a fade in, a fade out or both." : null),
     summary: () => `${describeFade(settings)}${settings.picture ? ", picture too" : ""}`,
     render: () => (
       <>
@@ -116,7 +116,7 @@ export function AddFadeApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop a recording, or a video, and give it a gentle start and finish: a fade in, a fade out or both, from half a second to ten. An audio file comes back in its own format; a video's picture can fade to black with its sound, or stay as it is. Nothing is uploaded."
+      lead="Drop a recording, or a video, and give it a gentle start and finish: a fade in, a fade out or both, from half a second to ten. An audio file comes back in its own format; a video's picture can fade to black with its sound, or stay as it is."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
@@ -124,7 +124,7 @@ export function AddFadeApp() {
         accept: MEDIA_ACCEPT,
         inputLabel: "Choose audio or video files",
         headline: "Drop audio or video files here",
-        subhead: none ? "Choose a fade below before adding a file" : `Fade ${describeFade(settings)} - change it below`,
+        subhead: none ? "Choose a fade below" : `Fade ${describeFade(settings)} - change it below`,
       }}
       note="The fade out has to know where the file ends, so a file whose container does not report a length is asked for an end marker. Fading a video's picture is a full re-encode of it, at a quality a notch above the converter's; fading the sound alone copies the picture and takes seconds."
     />

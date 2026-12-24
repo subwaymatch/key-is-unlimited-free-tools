@@ -96,7 +96,7 @@ export function AddPageNumbersApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a PDF and get it back with a number on every page: at the bottom or the top, centred or to a side, as a plain number or as N of M, starting from any number you like. Nothing is uploaded."
+      lead="Drop a PDF and get it back with a number on every page: at the bottom or the top, centred or to a side, as a plain number or as N of M, starting from any number you like."
       queue={queue}
       settings={toolSettings}
       busyLabel="Numbering"

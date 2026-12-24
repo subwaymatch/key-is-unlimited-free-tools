@@ -82,7 +82,7 @@ export function EditEpubMetadataApp() {
   return (
     <ToolFrame
       tool={tool}
-      lead="Drop an EPUB to fix what your e-reader shows: the title, the authors, the series and its number, the language, publisher, date, description and subjects, and the cover picture. Everything else in the book is left exactly as it was. Nothing is uploaded."
+      lead="Drop an EPUB to fix what your e-reader shows: the title, the authors, the series and its number, the language, publisher, date, description and subjects, and the cover picture. Everything else in the book is left exactly as it was."
       footer={
         <PlainFootnote note="Only the details changed are rewritten in the book's package file; chapters, pictures, fonts and styles are copied across byte for byte. Series are written both the way calibre writes them and the way EPUB 3 does, which between them Apple Books, Kobo, KOReader and calibre read. The archive is rebuilt with its mimetype entry first and uncompressed, as the EPUB standard requires. A book with DRM can be edited, but its locked chapters stay locked." />
       }

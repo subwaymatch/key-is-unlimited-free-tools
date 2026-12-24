@@ -129,7 +129,7 @@ export function CreateSpriteSheetApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop a set of icons, game frames or UI pictures and get them packed onto one sprite sheet, with the CSS classes for a website and the JSON a game engine reads to find each one. Nothing is uploaded."
+      lead="Drop a set of icons, game frames or UI pictures and get them packed onto one sprite sheet, with the CSS classes for a website and the JSON a game engine reads to find each one."
       queue={queue}
       settings={toolSettings}
       action="Make the sprite sheet"

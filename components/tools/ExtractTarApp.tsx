@@ -49,7 +49,7 @@ export function ExtractTarApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a .tar, a .tar.gz, a .tgz or a plain .gz and get every file inside, each a click away or all at once as a ZIP: the archive is read a piece at a time, inflated as it goes, so its size is no object. Nothing is uploaded, and nothing is installed."
+      lead="Drop a .tar, a .tar.gz, a .tgz or a plain .gz and get every file inside, each a click away or all at once as a ZIP: the archive is read a piece at a time, inflated as it goes, so its size is no object. Nothing is installed."
       queue={queue}
       busyLabel="Unpacking"
       dropZone={{ accept: ACCEPT, inputLabel: "Choose archives", headline: "Drop .tar, .tar.gz or .gz files here", subhead: "Unpacked as they land" }}

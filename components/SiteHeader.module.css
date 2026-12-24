@@ -182,6 +182,56 @@
   }
 }
 
+/* Across the top of the menu, whatever is under it. */
+.search,
+.results {
+  grid-column: 1 / -1;
+}
+
+.search {
+  position: relative;
+}
+
+.searchIcon {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  transform: translateY(-50%);
+  color: var(--subtle);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.5rem 0.75rem 0.5rem 2.125rem;
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+}
+
+.results {
+  min-height: 12rem;
+}
+
+.resultsNote {
+  padding-inline: 0.5rem;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--muted-foreground);
+}
+
+.resultsList {
+  margin-top: 0.375rem;
+}
+
+/* The one Enter opens. */
+.resultsList > :first-child .link {
+  font-weight: 550;
+  color: var(--accent);
+}
+
 .group {
   min-width: 0;
 }
@@ -198,13 +248,6 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--subtle);
-}
-
-.groupDot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: var(--radius-full);
-  background: var(--accent);
 }
 
 .groupList {

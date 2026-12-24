@@ -37,7 +37,7 @@ export function JoinFilesApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop the pieces of a split file - video.mp4.001, .002 and so on, from the split tool here or from any splitter - and get the file back in one piece, the pieces put in order by their numbers whatever order they arrived in. Nothing is uploaded, and nothing is copied."
+      lead="Drop the pieces of a split file - video.mp4.001, .002 and so on, from the split tool here or from any splitter - and get the file back in one piece, the pieces put in order by their numbers whatever order they arrived in. Nothing is copied."
       queue={queue}
       action="Join the pieces"
       minFiles={2}

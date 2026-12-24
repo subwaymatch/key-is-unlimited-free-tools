@@ -24,7 +24,7 @@ export function nextHeadline(headline: string): string {
   return `Add another ${subject.replace(/s$/, "")}`;
 }
 
-/** The line under it, for a tool with settings: a file starts on them the moment it lands. */
-export function nextSubhead(invalid: string | null): string {
-  return invalid === null ? "Starts right away with the settings below" : "Fill in the settings below first";
+/** The line under it, for a tool with settings: a file starts on them the moment it lands, or waits for them. */
+export function nextSubhead(waits: boolean): string {
+  return waits ? "It waits below until you start it" : "Starts right away with the settings below";
 }

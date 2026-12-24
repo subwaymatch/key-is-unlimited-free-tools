@@ -111,7 +111,7 @@ export function MergeCsvApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop the CSV files of a year's monthly exports, a dozen survey batches, one file per region, and get one table back: headers matched by name so files whose columns are in a different order still line up, a column a later file adds appended, and the file each row came from noted if you like. Nothing is uploaded."
+      lead="Drop the CSV files of a year's monthly exports, a dozen survey batches, one file per region, and get one table back: headers matched by name so files whose columns are in a different order still line up, a column a later file adds appended, and the file each row came from noted if you like."
       queue={queue}
       settings={toolSettings}
       action="Merge the files"

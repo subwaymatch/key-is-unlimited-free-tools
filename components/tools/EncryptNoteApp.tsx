@@ -123,7 +123,7 @@ export function EncryptNoteApp() {
   return (
     <ToolFrame
       tool={tool}
-      lead="Write a note - a password, an address, a door code, something private - and lock it with a passphrase, then send it as a link, as text to paste into any message, or as a page that opens itself. Only someone with the passphrase can read it. Nothing is uploaded, and nothing is stored anywhere."
+      lead="Write a note - a password, an address, a door code, something private - and lock it with a passphrase, then send it as a link, as text to paste into any message, or as a page that opens itself. Only someone with the passphrase can read it. Nothing is stored anywhere."
       footer={
         <PlainFootnote note="The note is sealed with AES-256-GCM under a key made from the passphrase by PBKDF2 with SHA-256 and 600,000 rounds, all in this page. A link keeps the sealed note after the #, the part of an address a browser never sends to a server, so the note is not stored or seen anywhere, here included; the passphrase is never in the link. Send the passphrase another way - a call or a different app - so whoever sees one does not see both. There is no way to recover a note whose passphrase is lost." />
       }

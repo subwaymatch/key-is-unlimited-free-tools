@@ -174,7 +174,7 @@ export function SearchFilesApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop a folder's worth of files - code, logs, exports, a ZIP of them - and search them all at once for a word, a phrase or a regular expression, grep's way: every matching line with its file, line number and the lines around it. Nothing is uploaded."
+      lead="Drop a folder's worth of files - code, logs, exports, a ZIP of them - and search them all at once for a word, a phrase or a regular expression, grep's way: every matching line with its file, line number and the lines around it."
       queue={queue}
       settings={toolSettings}
       action="Search the files"

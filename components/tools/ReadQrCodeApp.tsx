@@ -76,7 +76,7 @@ export function ReadQrCodeApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a screenshot or a photo with a QR code in it and see what the code says before you open anything: links with their real destination, Wi-Fi passwords, contact cards, two-factor secrets. Several codes in one picture are all read. Nothing is uploaded."
+      lead="Drop a screenshot or a photo with a QR code in it and see what the code says before you open anything: links with their real destination, Wi-Fi passwords, contact cards, two-factor secrets. Several codes in one picture are all read."
       queue={queue}
       busyLabel="Reading"
       dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose pictures", headline: "Drop pictures with QR codes here", subhead: "Screenshots, photos and scans" }}

@@ -6,8 +6,11 @@
  * the name, the one-line description and a few extra words, takes one word
  * for another that means the same, skips the words that say nothing, and
  * reads "x to y" as a direction, since MP4 to MP3 and MP3 to MP4 are two
- * different tools.
+ * different tools. A word nobody here uses is taken for the nearest one that
+ * somebody does, and what is found comes back with the likeliest tool first,
+ * which is the one Enter opens.
  */
+import { CATEGORY_PAGES } from "./categories";
 import { CATEGORY_LABELS, type ToolMeta } from "./tools";
 
 /** Words a tool should be found by that are nowhere in its name or tagline. */
@@ -49,7 +52,7 @@ const EXTRA_WORDS: Readonly<Record<string, string>> = {
   "crop-image": "instagram aspect ratio",
   favicon: "ico icon",
   "merge-images": "collage join combine side by side",
-  "extract-colours": "palette picker hex",
+  "extract-colours": "color palette picker hex",
   "pad-image": "square instagram border background no crop",
   "adjust-image": "greyscale brightness contrast invert filter",
   "round-image": "circle avatar profile",
@@ -188,11 +191,11 @@ const SAME: readonly (readonly string[])[] = [
 ];
 
 /** One spelling for a format that has several. */
-const SPELLINGS: Readonly<Record<string, string>> = { jpeg: "jpg", jfif: "jpg", yml: "yaml", htm: "html", heif: "heic", mpeg4: "mp4", movie: "video", photo: "image", picture: "image" };
+const SPELLINGS: Readonly<Record<string, string>> = { jpeg: "jpg", jfif: "jpg", yml: "yaml", converter: "convert", converting: "convert", htm: "html", heif: "heic", mpeg4: "mp4", movie: "video", photo: "image", picture: "image" };
 
 /** Words that say nothing about which tool is meant. */
 const FILLER = new Set(
-  "a an and any app are as at by can change convert converter converting do file files for free from help how i in into is it make me my need of on one online or please quickly the this to tool tools turn two using want with without your".split(" "),
+  "a an and any app are as at best by can change convert converter converting creator do editor file files for free from help how i in into is it make maker me my need of on one online or please program quickly site software the this to tool tools turn two using want website with without your".split(" "),
 );
 
 const wordsOf = (text: string): string[] => text.toLowerCase().match(/[a-z0-9]+(?:[.'][a-z0-9]+)*/g) ?? [];
@@ -207,12 +210,23 @@ export interface SearchableTool {
   tool: ToolMeta;
   /** Every word it can be found by, each with a space in front. */
   text: string;
+  /** The words of its name, and the ones it was given by hand. */
+  name: ReadonlySet<string>;
+  extra: ReadonlySet<string>;
+  popular: boolean;
 }
 
 export function searchable(tool: ToolMeta): SearchableTool {
   const text = [tool.name, tool.tagline, tool.accepts, tool.slug, CATEGORY_LABELS[tool.category], EXTRA_WORDS[tool.slug] ?? ""].join(" ");
   const words = wordsOf(text);
-  return { tool, text: ` ${[...new Set([...words, ...words.map(plain)])].join(" ")} ` };
+  const setOf = (source: string) => new Set(wordsOf(source).flatMap((word) => [word, plain(word)]));
+  return {
+    tool,
+    text: ` ${[...new Set([...words, ...words.map(plain)])].join(" ")} `,
+    name: setOf(tool.name),
+    extra: setOf(EXTRA_WORDS[tool.slug] ?? ""),
+    popular: CATEGORY_PAGES[tool.category].popular.includes(tool.slug),
+  };
 }
 
 /** The word itself, then any that mean the same. */
@@ -232,32 +246,104 @@ function direction(words: readonly string[]): { from: string; to: string } | nul
   return at === -1 ? null : { from: plain(words[at - 1]), to: plain(words[at + 1]) };
 }
 
+/** How much a tool is about a word: its name says it, we said it for it, or it is only mentioned. */
+function weight(entry: SearchableTool, word: string): number {
+  const [typed, ...same] = variants(word);
+  const single = plain(typed);
+  if (entry.name.has(typed) || entry.name.has(single)) return 10;
+  if ([...entry.name].some((part) => part.startsWith(typed))) return 8;
+  if (entry.extra.has(typed) || entry.extra.has(single)) return 7;
+  if (same.some((variant) => entry.name.has(variant))) return 6;
+  if (entry.text.includes(` ${typed} `) || entry.text.includes(` ${single} `)) return 3;
+  return has(entry.text, word) ? 1 : 0;
+}
+
+/** The likeliest first. Between equals, the one more people come for, and then the shorter name. */
+function ranked(list: readonly SearchableTool[], words: readonly string[]): SearchableTool[] {
+  const score = new Map(list.map((entry) => [entry, words.reduce((sum, word) => sum + weight(entry, word), entry.popular ? 1.5 : 0) - entry.name.size / 100]));
+  return [...list].sort((a, b) => score.get(b)! - score.get(a)!);
+}
+
+/** How many letters added, dropped, changed or swapped with the next one it takes to get from one word to the other. */
+function slips(a: string, b: string): number {
+  let before: number[] = [];
+  let last = Array.from({ length: b.length + 1 }, (_, at) => at);
+  for (let i = 1; i <= a.length; i += 1) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      const same = a[i - 1] === b[j - 1];
+      row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (same ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+    }
+    before = last;
+    last = row;
+  }
+  return last[b.length];
+}
+
+/** Every word a search can find something by, with how many tools have it. */
+function vocabulary(tools: readonly SearchableTool[]): Map<string, number> {
+  const known = new Map<string, number>();
+  const add = (word: string) => known.set(word, (known.get(word) ?? 0) + 1);
+  for (const { text } of tools) for (const word of text.split(" ")) if (word) add(word);
+  for (const group of SAME) group.forEach(add);
+  for (const list of Object.values(CONVERSIONS)) for (const { from, to } of list) [...from, ...to].forEach(add);
+  return known;
+}
+
+const vocabularies = new WeakMap<readonly SearchableTool[], Map<string, number>>();
+
+/** The word meant by one that finds nothing: "comrpess" is compress. Null when it is fine, or past guessing. */
+function corrected(tools: readonly SearchableTool[], word: string): string | null {
+  if (word.length < 4 || !/^[a-z]+$/.test(word) || FILLER.has(word)) return null;
+  let known = vocabularies.get(tools);
+  if (!known) vocabularies.set(tools, (known = vocabulary(tools)));
+  let best: string | null = null;
+  let fewest = word.length >= 8 ? 2 : 1;
+  for (const [candidate, uses] of known) {
+    // It is a word here, or on its way to being one.
+    if (candidate.startsWith(word)) return null;
+    if (candidate.length < 4 || Math.abs(candidate.length - word.length) > fewest) continue;
+    const distance = slips(word, candidate);
+    if (distance < fewest || (distance === fewest && (best === null || uses > known.get(best)!))) {
+      best = candidate;
+      fewest = distance;
+    }
+  }
+  return best;
+}
+
 export interface SearchResult {
-  slugs: ReadonlySet<string>;
+  /** The tools found, the likeliest first. */
+  slugs: readonly string[];
   /** False when nothing has every word and these are the nearest there are. */
   exact: boolean;
+  /** The search as it was read, where a word of it was taken for a slip: "compress pdf". */
+  readAs: string | null;
 }
 
 /** The tools a search finds, or null when nothing has been typed that could be looked for. */
 export function searchTools(tools: readonly SearchableTool[], query: string): SearchResult | null {
-  const typed = wordsOf(query);
-  if (typed.length === 0) return null;
-  const found = (list: readonly SearchableTool[], exact = true): SearchResult => ({ slugs: new Set(list.map((entry) => entry.tool.slug)), exact });
+  const asTyped = wordsOf(query);
+  if (asTyped.length === 0) return null;
+  const typed = asTyped.map((word) => corrected(tools, word) ?? word);
+  const readAs = typed.some((word, at) => word !== asTyped[at]) ? typed.join(" ") : null;
+  const found = (list: readonly SearchableTool[], by: readonly string[], exact = true): SearchResult => ({ slugs: ranked(list, by).map((entry) => entry.tool.slug), exact, readAs: list.length > 0 ? readAs : null });
 
   const wanted = direction(typed);
   if (wanted) {
     const converts = tools.filter((entry) => CONVERSIONS[entry.tool.slug]?.some(({ from, to }) => from.some((format) => plain(format) === wanted.from) && to.some((format) => plain(format) === wanted.to)));
-    if (converts.length > 0) return found(converts);
+    if (converts.length > 0) return found(converts, [wanted.from, wanted.to]);
   }
 
   // The last word may still be being typed, and "fo" is not yet "for".
   const telling = typed.filter((word) => !FILLER.has(word));
   const words = telling.length > 0 ? telling : typed;
   const all = tools.filter((entry) => words.every((word) => has(entry.text, word)));
-  if (all.length > 0 || words.length === 1) return found(all);
+  if (all.length > 0 || words.length === 1) return found(all, words);
 
   const scored = tools.map((entry) => ({ entry, hits: words.filter((word) => has(entry.text, word)).length }));
   const most = Math.max(...scored.map(({ hits }) => hits));
-  if (most * 2 < words.length || most === 0) return found([]);
-  return found(scored.filter(({ hits }) => hits === most).map(({ entry }) => entry), false);
+  if (most * 2 < words.length || most === 0) return found([], words);
+  return found(scored.filter(({ hits }) => hits === most).map(({ entry }) => entry), words, false);
 }

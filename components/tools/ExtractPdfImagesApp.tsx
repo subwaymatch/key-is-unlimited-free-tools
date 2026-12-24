@@ -119,7 +119,7 @@ export function ExtractPdfImagesApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a PDF and get every picture placed in it as a file of its own, at the size it was stored, page by page: the photos in a report, the figures in a paper, the scans in a form. Nothing is uploaded."
+      lead="Drop a PDF and get every picture placed in it as a file of its own, at the size it was stored, page by page: the photos in a report, the figures in a paper, the scans in a form."
       queue={queue}
       settings={toolSettings}
       busyLabel="Looking"

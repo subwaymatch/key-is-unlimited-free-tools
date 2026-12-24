@@ -1,8 +1,8 @@
-import Link from "next/link";
 
 import { toolPath, type ToolMeta } from "@/lib/tools";
 
 import { IconTile } from "./IconTile";
+import { HoverLink } from "./ui/HoverLink";
 import styles from "./ToolCard.module.css";
 
 /**
@@ -14,10 +14,10 @@ import styles from "./ToolCard.module.css";
  */
 export function ToolCard({ tool }: { tool: ToolMeta }) {
   return (
-    <Link href={toolPath(tool)} className={styles.card}>
+    <HoverLink href={toolPath(tool)} className={styles.card}>
       <IconTile icon={tool.icon} className={styles.icon} />
       <span className={styles.name}>{tool.name}</span>
       <span className={styles.tagline}>{tool.tagline}</span>
-    </Link>
+    </HoverLink>
   );
 }

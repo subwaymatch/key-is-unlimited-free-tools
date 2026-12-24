@@ -37,7 +37,7 @@ export function ExtractAudioTracksApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop a film or a recording with several audio tracks - languages, a commentary, a music-only mix - and get each one out as its own file, copied without re-encoding and named by its language. Nothing is uploaded, however large the file."
+      lead="Drop a film or a recording with several audio tracks - languages, a commentary, a music-only mix - and get each one out as its own file, copied without re-encoding and named by its language. The file can be any size."
       queue={QUEUE}
       features={FEATURES}
       dropZone={{

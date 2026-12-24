@@ -139,7 +139,7 @@ export function MakeTransparentApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a logo on a white background, a scan, a sticker on a flat colour, and get it back with that colour see-through, as a PNG or WebP, as many at once as you like. Pick the colour, how close a match counts, and whether only the background around the edges goes or every pixel of that colour. Nothing is uploaded."
+      lead="Drop a logo on a white background, a scan, a sticker on a flat colour, and get it back with that colour see-through, as a PNG or WebP, as many at once as you like. Pick the colour, how close a match counts, and whether only the background around the edges goes or every pixel of that colour."
       queue={queue}
       settings={toolSettings}
       busyLabel="Keying"

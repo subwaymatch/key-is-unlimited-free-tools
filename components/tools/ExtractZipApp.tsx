@@ -57,7 +57,7 @@ export function ExtractZipApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a ZIP archive and see every file inside with its size, each one a click away, or all of them at once - on a phone, a locked-down laptop or anywhere else with nothing installed. Nothing is uploaded."
+      lead="Drop a ZIP archive and see every file inside with its size, each one a click away, or all of them at once - on a phone, a locked-down laptop or anywhere else with nothing installed."
       queue={queue}
       busyLabel="Unpacking"
       dropZone={{ accept: ".zip,application/zip,application/x-zip-compressed", inputLabel: "Choose ZIP files", headline: "Drop ZIP files here", subhead: "Unpacked as they land; every file inside is listed" }}

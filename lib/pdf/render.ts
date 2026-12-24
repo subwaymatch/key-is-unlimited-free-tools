@@ -21,6 +21,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { encodeCanvas, type ImageMime } from "../images/canvas";
 import { PlainError } from "../plainQueue";
 import { context2d, makeCanvas } from "../images/surface";
+import { lockedPdf } from "./locked";
 
 /** Must match package.json; scripts/copy-pdfjs-assets.mjs checks. */
 export const PDFJS_VERSION = "6.3.289";
@@ -65,7 +66,7 @@ export async function openPdf(bytes: Uint8Array): Promise<PDFDocumentProxy> {
     const name = error instanceof Error ? error.name : "";
     const message = error instanceof Error ? error.message : String(error);
     if (name === "PasswordException") {
-      throw new PlainError("This PDF is password-protected.", "Its pages cannot be read without the password. Open it in a viewer, print it to a new PDF, and use that.", { cause: error });
+      throw lockedPdf(error);
     }
     throw new PlainError("This file could not be read as a PDF.", message, { cause: error });
   }
@@ -155,6 +156,15 @@ export async function pageText(document: PDFDocumentProxy, index: number): Promi
   }
   page.cleanup();
   return text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/** Whether a page has text on it, or a field or a comment, which is reason enough not to call it blank. */
+export async function pageSaysSomething(document: PDFDocumentProxy, index: number): Promise<boolean> {
+  const page = await document.getPage(index + 1);
+  const { items } = await page.getTextContent();
+  if (items.some((item) => "str" in item && item.str.trim() !== "")) return true;
+  const annotations = (await page.getAnnotations()) as { subtype?: string }[];
+  return annotations.some((annotation) => annotation.subtype !== "Link");
 }
 
 /** PDF.js's operator codes, for reading a page's drawing instructions. */

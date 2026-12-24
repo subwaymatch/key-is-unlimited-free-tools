@@ -4,11 +4,12 @@ import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { useCallback, type ReactNode } from "react";
 
 import { formatBytes } from "@/lib/format-utils";
+import { useHandoff } from "@/lib/handoff";
 import { useCombineQueue, type CombineFile, type CombineOptions } from "@/lib/plainQueue";
 import type { ToolMeta } from "@/lib/tools";
 
 import { DropZone } from "./DropZone";
-import { OutputRow, PlainFootnote, type PlainSettings } from "./PlainToolApp";
+import { hideBroken, OutputRow, PlainFootnote, ToolJump, type PlainSettings } from "./PlainToolApp";
 import { ProgressBar } from "./ProgressBar";
 import { SettingsPanel, useSettingsPanel } from "./SettingsPanel";
 import { ToolFrame } from "./ToolFrame";
@@ -47,7 +48,7 @@ function FileRow({ entry, index, count, disabled, onMove, onRemove }: { entry: C
       </span>
       {entry.previewUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={entry.previewUrl} alt="" className={styles.thumb} />
+        <img src={entry.previewUrl} alt="" className={styles.thumb} onError={hideBroken} />
       ) : null}
       <div className={styles.identity}>
         <p className={styles.fileName} title={entry.file.name}>
@@ -60,6 +61,7 @@ function FileRow({ entry, index, count, disabled, onMove, onRemove }: { entry: C
             {entry.error.hint && <span className={styles.hint}> {entry.error.hint}</span>}
           </p>
         )}
+        {entry.status === "error" && entry.error?.tool && <ToolJump slug={entry.error.tool} files={() => [entry.file]} />}
       </div>
       <div className={styles.actions}>
         <Button onClick={() => onMove(-1)} disabled={disabled || index === 0} aria-label={`Move ${entry.file.name} up`} title="Earlier">
@@ -96,6 +98,8 @@ export function CombineApp<S>({ tool, lead, queue: options, settings, dropZone, 
     [addFiles, settle],
   );
 
+  useHandoff(tool.slug, handleFiles);
+
   const busy = status === "working";
   const ready = files.filter((entry) => entry.status === "ready");
   const reading = files.filter((entry) => entry.status === "reading").length;
@@ -104,7 +108,7 @@ export function CombineApp<S>({ tool, lead, queue: options, settings, dropZone, 
 
   return (
     <ToolFrame tool={tool} lead={lead} footer={<PlainFootnote note={note} />}>
-      <DropZone onFiles={handleFiles} onBlocked={panel.reveal} compact={files.length > 0} disabled={invalid !== null} warmsEngine={false} {...dropZone} />
+      <DropZone onFiles={handleFiles} compact={files.length > 0} warmsEngine={false} {...dropZone} />
 
       {settings && (
         <SettingsPanel panel={panel} title={settings.title} summary={settings.summary()} invalid={invalid}>
@@ -163,6 +167,11 @@ export function CombineApp<S>({ tool, lead, queue: options, settings, dropZone, 
             <div role="alert" className={styles.alert}>
               <p className={styles.alertMessage}>{error.message}</p>
               {error.hint && <p className={styles.alertHint}>{error.hint}</p>}
+              {error.tool && (
+                <p className={plainStyles.next}>
+                  <ToolJump slug={error.tool} files={() => []} />
+                </p>
+              )}
             </div>
           )}
 
@@ -183,7 +192,7 @@ export function CombineApp<S>({ tool, lead, queue: options, settings, dropZone, 
           )}
           <ul className={`${plainStyles.outputs} ${styles.outputs}`}>
             {outputs.map((output) => (
-              <OutputRow key={output.id} output={output} />
+              <OutputRow key={output.id} output={output} from={outputs.length === 1 ? (tool.variantOf ?? tool.slug) : undefined} />
             ))}
           </ul>
           {notes.map((entry) => (

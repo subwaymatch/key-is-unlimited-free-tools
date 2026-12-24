@@ -7,12 +7,14 @@ import { Button } from "./ui/Button";
 import { archiveName, downloadAllAsZip } from "@/lib/download";
 import { nextSubhead } from "@/lib/dropText";
 import { formatBytes } from "@/lib/format-utils";
+import { useHandoff } from "@/lib/handoff";
 import type { PerFileFields } from "@/lib/perFile";
 import type { ToolFeatures } from "@/lib/toolFeatures";
 import type { ToolMeta } from "@/lib/tools";
 import { useConversionQueue, type Job, type QueueOptions } from "@/lib/useConversionQueue";
 
 import { DropZone } from "./DropZone";
+import { HeldFiles, useHeldFiles } from "./HeldFiles";
 import { EngineBanner } from "./EngineBanner";
 import { FileCard } from "./FileCard";
 import { JobLists, useRevealNewest, type JobSummary } from "./JobLists";
@@ -165,8 +167,9 @@ export function ToolApp({
       ? "metadata removed"
       : "metadata kept";
 
-  const { settle } = panel;
-  const handleFiles = useCallback(
+  const { settle, reveal } = panel;
+  const { files: held, hold, release, take } = useHeldFiles(tool.slug);
+  const start = useCallback(
     (files: File[]) => {
       addFiles(files);
       settle();
@@ -174,6 +177,17 @@ export function ToolApp({
     },
     [addFiles, revealNext, settle],
   );
+  const waits = invalid !== null;
+  const handleFiles = useCallback(
+    (files: File[]) => {
+      if (waits) {
+        hold(files);
+        reveal();
+      } else start(take(files));
+    },
+    [hold, reveal, start, take, waits],
+  );
+  useHandoff(tool.slug, handleFiles);
 
   const hasJobs = jobs.length > 0;
   const finishedCount = jobs.filter(
@@ -218,11 +232,9 @@ export function ToolApp({
 
       <DropZone
         onFiles={handleFiles}
-        onBlocked={panel.reveal}
-        compact={hasJobs}
-        disabled={invalid !== null}
+        compact={hasJobs || held.length > 0}
         {...dropZone}
-        {...(hasJobs && hasPanel ? { subhead: nextSubhead(invalid) } : {})}
+        {...((hasJobs || held.length > 0) && hasPanel ? { subhead: nextSubhead(waits) } : {})}
       />
 
       {/*
@@ -275,6 +287,8 @@ export function ToolApp({
           )}
         </SettingsPanel>
       )}
+
+      <HeldFiles files={held} reason={invalid} onStart={() => start(take())} onRelease={release} />
 
       {hasJobs && (
         <section aria-label="Conversion queue" ref={filesRef}>

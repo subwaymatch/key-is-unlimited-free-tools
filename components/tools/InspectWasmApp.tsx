@@ -117,7 +117,7 @@ export function InspectWasmApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a .wasm file and see what it is: which toolchain built it, what it imports from its host and what it exports, its memory, where its size goes section by section, and its largest functions by name. Nothing is uploaded, and nothing in it is run."
+      lead="Drop a .wasm file and see what it is: which toolchain built it, what it imports from its host and what it exports, its memory, where its size goes section by section, and its largest functions by name. Nothing in it is run."
       queue={queue}
       busyLabel="Inspecting"
       dropZone={{ accept: ".wasm,application/wasm", inputLabel: "Choose .wasm files", headline: "Drop WebAssembly modules here", subhead: "Read, never run" }}

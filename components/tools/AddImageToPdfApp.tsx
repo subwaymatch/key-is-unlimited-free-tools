@@ -79,7 +79,7 @@ export function AddImageToPdfApp() {
     title: "Picture & placement",
     defaultOpen: true,
     perFile: perFileFields({ value: settings.pages === "ranges" ? settings.ranges : "", blank: "", set: (ranges) => setSettings((previous) => ({ ...previous, ranges })), cleared: "The page list was cleared for the next PDF." }),
-    invalid: () => (!picture ? "Choose a picture before adding a PDF." : pictureProblem ?? rangesProblem),
+    invalid: () => (!picture ? "Choose a picture." : pictureProblem ?? rangesProblem),
     summary: () => `${picture?.name ?? "no picture yet"}, ${CORNERS.find((entry) => entry.id === settings.corner)?.label.toLowerCase()}, ${PAGE_CHOICES.find((choice) => choice.id === settings.pages)?.label.toLowerCase()}`,
     render: () => (
       <>
@@ -128,11 +128,11 @@ export function AddImageToPdfApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Choose a picture - a logo, a scanned signature, a stamp - and drop PDFs: each comes back with it placed at the corner you chose on the pages you chose, at a size and opacity you set. A signature on the last page, a letterhead on the first, a logo on every one. Nothing is uploaded."
+      lead="Choose a picture - a logo, a scanned signature, a stamp - and drop PDFs: each comes back with it placed at the corner you chose on the pages you chose, at a size and opacity you set. A signature on the last page, a letterhead on the first, a logo on every one."
       queue={queue}
       settings={toolSettings}
       busyLabel="Stamping"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: picture ? `${picture.name} is placed on each as it lands` : "Choose the picture below before adding PDFs" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: picture ? `${picture.name} is placed on each as it lands` : "Choose the picture below" }}
       note="The picture is scaled to a share of the page's width as the page is shown, and placed with a small margin from the edges, on a page stored sideways as much as on an upright one. It is drawn over the page's content once, as an image the PDF carries, so it prints and shows in every viewer; it is not a form field and not an annotation, and cannot be moved afterwards. The pages themselves are copied untouched."
     />
   );

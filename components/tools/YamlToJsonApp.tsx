@@ -132,7 +132,7 @@ export function YamlToJsonApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a YAML file - a Kubernetes manifest, a CI workflow, a Compose or config file - and get the same data as JSON, or drop JSON and get YAML. Broken YAML gets the line and what is wrong. Nothing is uploaded."
+      lead="Drop a YAML file - a Kubernetes manifest, a CI workflow, a Compose or config file - and get the same data as JSON, or drop JSON and get YAML. Broken YAML gets the line and what is wrong."
       queue={queue}
       settings={toolSettings}
       busyLabel="Converting"

@@ -22,18 +22,22 @@ export interface PlainFailure {
   hint?: string;
   /** Whether running again could end differently. */
   retryable: boolean;
+  /** The slug of the tool that gets a file past this: Unlock PDF, for a locked one. */
+  tool?: string;
 }
 
 /** Thrown by a runner for conditions the card explains rather than dumps. */
 export class PlainError extends Error {
   readonly hint?: string;
   readonly retryable: boolean;
+  readonly tool?: string;
 
-  constructor(message: string, hint?: string, options?: { retryable?: boolean; cause?: unknown }) {
+  constructor(message: string, hint?: string, options?: { retryable?: boolean; cause?: unknown; tool?: string }) {
     super(message, { cause: options?.cause });
     this.name = "PlainError";
     this.hint = hint;
     this.retryable = options?.retryable ?? false;
+    this.tool = options?.tool;
   }
 }
 
@@ -57,7 +61,21 @@ export interface PlainOutput extends PlainOutputSpec {
   bytes: number;
 }
 
+/**
+ * Something only the visitor can say, asked on the file's own card: the
+ * password of this PDF, or which of these pages really are blank. The answer
+ * goes back to the runner, which starts again with it.
+ */
+export type PlainAsk =
+  | { kind: "password"; message: string; hint?: string; action: string }
+  | { kind: "pages"; message: string; hint?: string; pages: readonly { index: number; label: string; picture: Blob }[]; noun: string; verb: string };
+
+/** What a card shows of it: the pictures have addresses, for the page to draw. */
+export type ShownAsk = Extract<PlainAsk, { kind: "password" }> | (Extract<PlainAsk, { kind: "pages" }> & { urls: readonly string[] });
+
 export interface PlainResult {
+  /** The job stops here until the visitor answers; `outputs` are not looked at. */
+  ask?: PlainAsk;
   outputs: PlainOutputSpec[];
   /** Facts about the source worth showing: "3000x2000", the tags found. */
   facts?: string[];
@@ -72,9 +90,10 @@ export interface PlainResult {
 
 export type PlainReport = (phase: string, ratio: number | null) => void;
 
-export type PlainRunner<S> = (file: File, settings: S, report: PlainReport, signal: AbortSignal) => Promise<PlainResult>;
+/** `answer` is what the visitor said to the runner's `ask`: a password, or a list of page numbers. */
+export type PlainRunner<S> = (file: File, settings: S, report: PlainReport, signal: AbortSignal, answer?: unknown) => Promise<PlainResult>;
 
-export type PlainStatus = "queued" | "working" | "done" | "nothing" | "error";
+export type PlainStatus = "queued" | "working" | "asking" | "done" | "nothing" | "error";
 
 export interface PlainJob extends Batched {
   id: string;
@@ -86,6 +105,10 @@ export interface PlainJob extends Batched {
   notes: string[];
   outputs: PlainOutput[];
   error?: PlainFailure;
+  /** The question on the card, while the status is "asking". */
+  ask?: ShownAsk;
+  /** The visitor's answer, for the run it starts. */
+  answer?: unknown;
   /** Object URL of the source, for a thumbnail, when the tool asked for one. */
   previewUrl?: string;
   /** The settings this job runs with, captured when it was added or last rerun. */
@@ -161,14 +184,30 @@ function notify(store: PlainStore): void {
   for (const listener of store.listeners) listener();
 }
 
+function releaseAsk(job: PlainJob): void {
+  if (job.ask?.kind === "pages") for (const url of job.ask.urls) URL.revokeObjectURL(url);
+}
+
+function showAsk(ask: PlainAsk): ShownAsk {
+  return ask.kind === "password" ? ask : { ...ask, urls: ask.pages.map((page) => URL.createObjectURL(page.picture)) };
+}
+
+/** Back in the queue as if it had just been added, its old results released. */
+function requeued(job: PlainJob, changes: Partial<PlainJob> = {}): PlainJob {
+  for (const output of job.outputs) URL.revokeObjectURL(output.url);
+  releaseAsk(job);
+  return { ...job, status: "queued", phase: "Waiting", ratio: null, outputs: [], error: undefined, ask: undefined, answer: undefined, notes: [], extras: [], ...changes };
+}
+
 function releaseJob(job: PlainJob): void {
+  releaseAsk(job);
   for (const output of job.outputs) URL.revokeObjectURL(output.url);
   if (job.previewUrl) URL.revokeObjectURL(job.previewUrl);
 }
 
 /** What a thrown value means on a card. */
 export function toPlainFailure(error: unknown): PlainFailure {
-  if (error instanceof PlainError) return { message: error.message, hint: error.hint, retryable: error.retryable };
+  if (error instanceof PlainError) return { message: error.message, hint: error.hint, retryable: error.retryable, tool: error.tool };
   if (error instanceof Error) {
     // A slip in the code, or in a library's, over a file it did not expect: what
     // it was reading when it slipped is no use to anyone.
@@ -314,9 +353,12 @@ async function pump(store: PlainStore): Promise<void> {
             if (!controller.signal.aborted) patch({ phase, ratio });
           },
           controller.signal,
+          job.answer,
         );
         if (controller.signal.aborted) continue;
-        if (result.nothing) {
+        if (result.ask) {
+          patch({ status: "asking", phase: "Waiting for you", ratio: null, facts: result.facts ?? [], notes: result.notes ?? [], ask: showAsk(result.ask), answer: undefined });
+        } else if (result.nothing) {
           patch({
             status: "nothing",
             phase: "Nothing to do",
@@ -404,9 +446,18 @@ export function usePlainQueue<S>(options: PlainQueueOptions<S>) {
     (id: string) => {
       store.jobs = store.jobs.map((job) => {
         if (job.id !== id || job.status === "working" || job.status === "queued") return job;
-        for (const output of job.outputs) URL.revokeObjectURL(output.url);
-        return { ...job, status: "queued", phase: "Waiting", ratio: null, outputs: [], error: undefined, notes: [], extras: [] };
+        return requeued(job);
       });
+      notify(store);
+      void pump(store);
+    },
+    [store],
+  );
+
+  /** The visitor's answer to what a card asked: the job goes again, with it. */
+  const answerJob = useCallback(
+    (id: string, answer: unknown) => {
+      store.jobs = store.jobs.map((job) => (job.id === id && job.status === "asking" ? requeued(job, { answer, facts: job.facts }) : job));
       notify(store);
       void pump(store);
     },
@@ -429,8 +480,7 @@ export function usePlainQueue<S>(options: PlainQueueOptions<S>) {
       if (!needsRerun(job, settings)) return job;
       changed = true;
       if (job.status === "queued") return { ...job, settings };
-      for (const output of job.outputs) URL.revokeObjectURL(output.url);
-      return { ...job, settings, status: "queued", phase: "Waiting", ratio: null, outputs: [], error: undefined, notes: [], extras: [] };
+      return requeued(job, { settings });
     });
     if (!changed) return;
     notify(store);
@@ -449,7 +499,7 @@ export function usePlainQueue<S>(options: PlainQueueOptions<S>) {
   const clearFinished = useCallback(() => {
     const keep: PlainJob[] = [];
     for (const job of store.jobs) {
-      if (job.status === "queued" || job.status === "working") keep.push(job);
+      if (job.status === "queued" || job.status === "working" || job.status === "asking") keep.push(job);
       else releaseJob(job);
     }
     store.jobs = keep;
@@ -458,7 +508,7 @@ export function usePlainQueue<S>(options: PlainQueueOptions<S>) {
 
   const activeCount = jobs.filter((job) => job.status === "queued" || job.status === "working" || job.extras.length > 0).length;
 
-  return { jobs, addFiles, addExtra, removeJob, retryJob, rerunJobs, clearFinished, activeCount };
+  return { jobs, addFiles, addExtra, removeJob, retryJob, answerJob, rerunJobs, clearFinished, activeCount };
 }
 
 /* ---- Many files, one job ------------------------------------------------ */

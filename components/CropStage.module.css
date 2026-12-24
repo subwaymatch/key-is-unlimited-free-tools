@@ -1,0 +1,59 @@
+/* A picture with a crop box over it. */
+
+.stage {
+  position: relative;
+  width: 100%;
+  margin-top: 0.75rem;
+  touch-action: none;
+  user-select: none;
+}
+
+/* The picture and its shade end at its edge; the handles may stand a little outside it. */
+.picture {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.picture > :first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* What is outside the box is dimmed by the shadow of a shape the size of the box. */
+.shade {
+  position: absolute;
+  box-shadow: 0 0 0 1px #ffffff, 0 0 0 200vmax rgb(15 23 41 / 0.55);
+}
+
+.box {
+  position: absolute;
+  cursor: move;
+}
+
+.box:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.handle {
+  position: absolute;
+  width: 1.75rem;
+  height: 1.75rem;
+  transform: translate(-50%, -50%);
+}
+
+/* The mark is small, and the part that can be caught is a fingertip wide. */
+.handle::after {
+  content: "";
+  position: absolute;
+  inset: 0.4375rem;
+  border: 2px solid #ffffff;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+}

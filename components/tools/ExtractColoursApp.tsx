@@ -82,7 +82,7 @@ export function ExtractColoursApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a picture and get the colours it is made of, largest share first: a strip of swatches labelled with their hex codes, and the codes as text with CSS variables to paste. For a palette from a photo, a logo's exact colours, or a theme to match a picture. Nothing is uploaded."
+      lead="Drop a picture and get the colours it is made of, largest share first: a strip of swatches labelled with their hex codes, and the codes as text with CSS variables to paste. For a palette from a photo, a logo's exact colours, or a theme to match a picture."
       queue={queue}
       settings={toolSettings}
       busyLabel="Counting"

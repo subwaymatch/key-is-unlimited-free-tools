@@ -62,7 +62,7 @@ export function CreateZipApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop the files to pack, name the archive, and get one ZIP back. Each file is read in pieces and compressed as it goes; pictures, videos and other formats that are already compressed are stored as they are, which is faster and no larger. Nothing is uploaded."
+      lead="Drop the files to pack, name the archive, and get one ZIP back. Each file is read in pieces and compressed as it goes; pictures, videos and other formats that are already compressed are stored as they are, which is faster and no larger."
       queue={queue}
       settings={toolSettings}
       action="Create the ZIP"

@@ -95,7 +95,7 @@ export function AnalyzeLogApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a log file - an app's log, nginx or Apache access logs, syslog, JSON lines, even gzipped - and get a summary: the time it covers, errors and warnings by count, the messages that repeat most, and for web logs the status codes, top paths, 404s and bots. Nothing is uploaded."
+      lead="Drop a log file - an app's log, nginx or Apache access logs, syslog, JSON lines, even gzipped - and get a summary: the time it covers, errors and warnings by count, the messages that repeat most, and for web logs the status codes, top paths, 404s and bots."
       queue={queue}
       busyLabel="Reading"
       dropZone={{ accept: ACCEPT, inputLabel: "Choose log files", headline: "Drop log files here", subhead: ".log, .txt, .jsonl and .gz" }}

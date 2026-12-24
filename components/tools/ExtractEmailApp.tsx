@@ -44,7 +44,7 @@ export function ExtractEmailApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop an .eml file - a message saved from Gmail, Apple Mail, Thunderbird or Outlook on the web - and get its attachments as files, its text, and its HTML as a page that opens in any browser. Nothing is uploaded."
+      lead="Drop an .eml file - a message saved from Gmail, Apple Mail, Thunderbird or Outlook on the web - and get its attachments as files, its text, and its HTML as a page that opens in any browser."
       queue={queue}
       busyLabel="Opening"
       dropZone={{ accept: ".eml,message/rfc822,.mht,.txt", inputLabel: "Choose .eml files", headline: "Drop .eml files here", subhead: "Opened as they land" }}

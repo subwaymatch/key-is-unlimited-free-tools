@@ -124,7 +124,7 @@ export function AddSubtitlesApp() {
     title: "Subtitle file & track",
     defaultOpen: true,
     perFile: perFileFields({ value: source, blank: null, set: (next) => setSource(next), cleared: "The subtitle file was put away for the next video." }),
-    invalid: () => (source ? (languageInvalid ? "Type a three-letter language code, such as swe or vie, before adding a video." : null) : "Choose a subtitle file before adding a video."),
+    invalid: () => (source ? (languageInvalid ? "Type a three-letter language code, such as swe or vie." : null) : "Choose a subtitle file."),
     summary: () => (source ? `${source.name}, ${settings.language}${settings.title ? `, "${settings.title}"` : ""}, ${settings.makeDefault ? "on by default" : "off until chosen"}` : "no subtitle file yet"),
     render: () => (
       <>
@@ -202,11 +202,11 @@ export function AddSubtitlesApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Choose a subtitle file, drop a video, and get the video back with the subtitles inside it as a track: listed in the player's subtitle menu under its language, switchable on and off, with the picture and sound copied untouched so a two-hour film takes seconds. Nothing is uploaded."
+      lead="Choose a subtitle file, drop a video, and get the video back with the subtitles inside it as a track: listed in the player's subtitle menu under its language, switchable on and off, with the picture and sound copied untouched so a two-hour film takes seconds."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
-      dropZone={{ subhead: source ? `${source.name} will be added to each video you drop` : "Choose a subtitle file below before adding a video" }}
+      dropZone={{ subhead: source ? `${source.name} will be added to each video you drop` : "Choose a subtitle file below" }}
       note="Each container has its own kind of track: an MP4 or MOV gets MOV text, an MKV gets the SRT or ASS as it is, a WebM gets WebVTT, and a container with no place for text, such as AVI, comes back as an MKV. Text tracks the video already has ride along; an image-based one, the kind a disc rip carries, cannot travel with a text track and is left out with a note. The track can be switched off, which is the point; to make subtitles that cannot be, burn them in instead."
     />
   );

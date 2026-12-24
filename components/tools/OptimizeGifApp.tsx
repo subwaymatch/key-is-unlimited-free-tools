@@ -114,7 +114,7 @@ export function OptimizeGifApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop animated GIFs and get them back smaller, playing exactly as before: each frame is written as only the part that changed, repeated frames are merged, and the padding and comments GIF makers leave are dropped. Nothing is uploaded."
+      lead="Drop animated GIFs and get them back smaller, playing exactly as before: each frame is written as only the part that changed, repeated frames are merged, and the padding and comments GIF makers leave are dropped."
       queue={queue}
       settings={toolSettings}
       dropZone={{ accept: "image/gif,.gif", inputLabel: "Choose GIFs", headline: "Drop GIFs here", subhead: "Animated or still" }}

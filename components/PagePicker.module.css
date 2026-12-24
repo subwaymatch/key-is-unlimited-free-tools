@@ -1,0 +1,19 @@
+/* A document's pages under the file they belong to. */
+
+.picker {
+  margin-top: 0.875rem;
+}
+
+.hint {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--muted-foreground);
+}
+
+.failure {
+  margin-top: 0.875rem;
+  border-radius: var(--radius);
+  background: var(--destructive-soft);
+  padding: 0.625rem 0.875rem;
+  color: var(--destructive);
+}

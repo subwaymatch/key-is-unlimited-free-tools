@@ -443,6 +443,8 @@ async function main() {
   const downloadNamed = (scope, name) => download(scope.getByRole("link", { name: `Download ${name}` }));
   const pdfWidths = async (bytes) => (await PDFDocument.load(bytes)).getPages().map((entry) => Math.round(entry.getWidth()));
   const shot = (name) => page.screenshot({ path: join(FIXTURES, `verify-${name}.png`), fullPage: true });
+  // A tool that shows the file's pages first, or that needs something typed, waits for its button.
+  const start = async () => page.getByLabel("Files ready to start").getByRole("button").last().click();
   // Dropping a file folds the settings panel away; a later change has to open it again.
   const openSettings = async (title) => {
     const toggle = page.getByRole("button", { name: title });
@@ -464,6 +466,7 @@ async function main() {
     await open("extract-pdf-pages");
     await page.getByLabel("Pages and ranges").fill("5, 1");
     await drop(fixtures.numbered);
+    await start();
     const extractCard = cardFor("numbered.pdf");
     await extractCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
     check("reads the document", /5 pages/.test(await extractCard.innerText()));
@@ -475,14 +478,16 @@ async function main() {
     log("\nReorder PDF pages - reversed, then page 3 first:");
     await open("reorder-pdf-pages");
     await drop(fixtures.numbered);
+    await start();
     const reverseCard = cardFor("numbered.pdf");
     await reverseCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
     const reversed = await downloadNamed(reverseCard, "numbered-reversed.pdf");
     check("reverses the pages", JSON.stringify(await pdfWidths(reversed.bytes)) === "[340,330,400,310,300]", JSON.stringify(await pdfWidths(reversed.bytes)));
     await openSettings(/^New order/);
-    await page.getByRole("radio", { name: /^The order I type/ }).click();
+    await page.getByRole("radio", { name: /^The order I choose/ }).click();
     await page.getByLabel("Pages, in the order they should come").fill("3");
     await drop(fixtures.numbered);
+    await start();
     const typedCard = cardFor("numbered.pdf");
     await typedCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
     const reordered = await downloadNamed(typedCard, "numbered-reordered.pdf");
@@ -514,6 +519,7 @@ async function main() {
     await open("delete-pdf-pages");
     await page.getByLabel("Pages to remove").fill("2");
     await drop(fixtures.private);
+    await start();
     const deleteCard = cardFor("private.pdf");
     await deleteCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
     const without = await downloadNamed(deleteCard, "private-pages-removed.pdf");
@@ -525,6 +531,7 @@ async function main() {
     await open("extract-pdf-pages");
     await page.getByLabel("Pages and ranges").fill("1");
     await drop(fixtures.private);
+    await start();
     const aloneCard = cardFor("private.pdf");
     await aloneCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
     const alone = await everythingIn((await downloadNamed(aloneCard, "private-pages-1.pdf")).bytes);
@@ -780,10 +787,11 @@ async function main() {
     // The border is 40 pt in and the tool keeps 3 mm (8.5 pt) around it, so about 30 pt comes off each edge.
     check("trimming to the content shrinks the page to the drawn border", trimBox.width > 228 && trimBox.width < 252 && trimBox.height > 328 && trimBox.height < 352, `${trimBox.width.toFixed(1)}x${trimBox.height.toFixed(1)} from 300x400`);
     await openSettings(/^How to crop/);
-    await page.getByRole("radio", { name: /^By a measurement/ }).click();
+    await page.getByRole("radio", { name: /^To a box I choose/ }).click();
     await page.getByLabel("Top").fill("50");
     for (const side of ["Right", "Bottom", "Left"]) await page.getByLabel(side).fill("0");
     await drop(fixtures.numbered);
+    await start();
     const marginCard = cardFor("numbered.pdf");
     await marginCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
     const margined = await PDFDocument.load((await downloadNamed(marginCard, "numbered-cropped.pdf")).bytes);
@@ -967,6 +975,9 @@ async function main() {
     await open("remove-blank-pages");
     await drop(fixtures.blanks);
     const blanksCard = cardFor("blanks.pdf");
+    await blanksCard.getByRole("button", { name: "Remove 2 pages" }).waitFor({ timeout: 60_000 });
+    check("shows the pages it takes for blank before removing any", (await blanksCard.locator("[data-page] img").count()) === 2 && (await blanksCard.getByRole("link", { name: /^Download/ }).count()) === 0);
+    await blanksCard.getByRole("button", { name: "Remove 2 pages" }).click();
     await blanksCard.getByText("Done", { exact: true }).waitFor({ timeout: 120_000 });
     check("names pages 2 and 4", /2 blank pages removed: pages 2 and 4/.test(await blanksCard.innerText()), (await blanksCard.innerText()).slice(0, 300));
     const unblanked = await PDFDocument.load((await downloadNamed(blanksCard, "blanks-no-blank-pages.pdf")).bytes);

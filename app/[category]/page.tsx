@@ -1,6 +1,5 @@
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { CategoryArt } from "@/components/CategoryArt";
@@ -8,6 +7,7 @@ import { CategoryLinks } from "@/components/CategoryLinks";
 import { ToolCard } from "@/components/ToolCard";
 import { CATEGORY_PAGE_LIST, categoryJsonLd, categoryMetadata, categoryTools, type CategoryPage } from "@/lib/categories";
 
+import { HoverLink } from "@/components/ui/HoverLink";
 import styles from "./page.module.css";
 
 interface PageProps {
@@ -39,9 +39,9 @@ export default async function Page(props: PageProps) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(categoryJsonLd(page)) }} />
       <header className={styles.header}>
         <nav aria-label="Breadcrumb" className={styles.crumbs}>
-          <Link href="/" className={styles.crumb}>
+          <HoverLink href="/" className={styles.crumb}>
             All tools
-          </Link>
+          </HoverLink>
           <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className={styles.crumbSep} />
           <span aria-current="page">{page.name}</span>
         </nav>

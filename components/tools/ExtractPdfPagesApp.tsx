@@ -4,12 +4,13 @@ import { useMemo, useState } from "react";
 
 import { PDF_ACCEPT, pdfBlob, pdfName, rejectNonPdf } from "@/lib/pdf/files";
 import { describePdf, isIdentityOrder, loadPdf, pagesInOrder } from "@/lib/pdf/pages";
-import { describeRange, pageIndices, parsePageRanges, rangeSyntaxProblem } from "@/lib/pdf/ranges";
+import { describePicked, describeRange, pageIndices, parsePageRanges, rangeMarks, rangeSyntaxProblem, toggledRanges } from "@/lib/pdf/ranges";
 import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
 
+import { PagePicker } from "../PagePicker";
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
 import styles from "../Settings.module.css";
 
@@ -74,7 +75,7 @@ export function ExtractPdfPagesApp() {
     title: "Pages to extract",
     defaultOpen: true,
     perFile: perFileFields({ value: settings.ranges, blank: "", set: (ranges) => setSettings({ ranges }), cleared: "The page list was cleared for the next PDF." }),
-    invalid: () => (empty ? "Type the pages to extract before adding a PDF." : unreadable),
+    invalid: () => (empty ? "Choose the pages to extract, or type them here." : unreadable),
     summary: () => settings.ranges.trim() || "no pages yet",
     render: () => (
       <fieldset className={styles.fieldset}>
@@ -101,11 +102,23 @@ export function ExtractPdfPagesApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Type the pages you want - 1-3, 5, 8- - drop a PDF, and get a new document of just those pages, in the order you typed them. Nothing is re-drawn, and nothing is uploaded."
+      lead="Drop a PDF, click the pages you want or type them - 1-3, 5, 8- - and get a new document of just those pages, in the order you chose them. Nothing is re-drawn."
+      before={{
+        always: true,
+        action: () => (empty || unreadable ? "Extract pages" : `Extract ${describePicked(settings.ranges)}`),
+        render: (files) => (
+          <PagePicker
+            file={files[0]}
+            hint={`Click the pages to keep, in the order you want them.${files.length > 1 ? ` These are the pages of ${files[0].name}; the same numbers come out of the others.` : ""}`}
+            marks={(count) => rangeMarks(settings.ranges, count)}
+            onToggle={(index, count) => setSettings((previous) => ({ ranges: toggledRanges(previous.ranges, index, count, true) }))}
+          />
+        ),
+      }}
       queue={queue}
       settings={toolSettings}
       busyLabel="Extracting"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: unreadable ?? "The pages typed below come out of each as they land" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: "Then pick the pages to keep" }}
       note="The pages are copied with their fonts, images and links, and the document keeps its title and author; bookmarks do not carry over, since they belong to the document rather than to a page, and a link to a page you left out is dropped, so nothing of that page comes along. A range past the last page is cut there and the card says so. To take pages out instead, there is Delete PDF pages; to get every range as its own file, Split PDF."
     />
   );

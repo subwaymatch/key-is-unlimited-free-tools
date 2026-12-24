@@ -27,6 +27,22 @@ export interface CategoryPage {
   popular: readonly string[];
 }
 
+/** The tools at the top of the home page: the few that most visitors come for, whatever category they are in. */
+export const HOME_POPULAR: readonly string[] = [
+  "convert-image",
+  "merge-pdf",
+  "compress-pdf",
+  "convert-video",
+  "compress-video",
+  "extract-audio",
+  "compress-image",
+  "images-to-pdf",
+  "video-to-gif",
+  "split-pdf",
+  "trim-video",
+  "unlock-pdf",
+];
+
 export const CATEGORY_PAGES: Readonly<Record<ToolCategory, CategoryPage>> = {
   video: {
     category: "video",
@@ -65,7 +81,7 @@ export const CATEGORY_PAGES: Readonly<Record<ToolCategory, CategoryPage>> = {
     title: "Image tools: convert, compress, resize, crop",
     description: "Free image tools that run in your browser: convert to JPG or PNG, compress to a size, resize, crop and remove EXIF, in bulk. Nothing is uploaded.",
     intro:
-      "Convert WebP and AVIF pictures to JPG or PNG, and iPhone HEIC photos too in Safari, bring a picture under a size limit, resize or crop a whole folder at once, take the location out of photos before sharing them, or make a QR code. Drop in as many pictures as you like and download them together.",
+      "Convert HEIC photos from an iPhone and WebP or AVIF pictures to JPG or PNG, bring a picture under a size limit, resize or crop a whole folder at once, take the location out of photos before sharing them, or make a QR code. Drop in as many pictures as you like and download them together.",
     popular: ["compress-image", "convert-image", "resize-image", "crop-image", "pad-image", "create-qr-code"],
   },
   documents: {
@@ -128,7 +144,7 @@ export function categoryMetadata(page: CategoryPage): Metadata {
 }
 
 /** Where a page sits, for the trail a search result shows in place of its address. */
-function breadcrumbs(...trail: { name: string; path: string }[]): Record<string, unknown> {
+export function breadcrumbs(...trail: { name: string; path: string }[]): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",

@@ -74,7 +74,7 @@ export function ConvertGpsApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a GPX, KML, GeoJSON, TCX or CSV file and get it back in the others: a Strava ride for Google Earth, a My Maps export for a GPS watch, a track for a web map, every point in a spreadsheet. Distance, climb and time are on the card. Nothing is uploaded."
+      lead="Drop a GPX, KML, GeoJSON, TCX or CSV file and get it back in the others: a Strava ride for Google Earth, a My Maps export for a GPS watch, a track for a web map, every point in a spreadsheet. Distance, climb and time are on the card."
       queue={queue}
       settings={toolSettings}
       busyLabel="Converting"

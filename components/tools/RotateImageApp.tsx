@@ -70,7 +70,7 @@ export function RotateImageApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop pictures and get them back turned a quarter either way, upside down, mirrored or flipped, as many at once as you like, in the format they came in. A photo that only looks the right way up because of its orientation tag is written the right way up for good. Nothing is uploaded."
+      lead="Drop pictures and get them back turned a quarter either way, upside down, mirrored or flipped, as many at once as you like, in the format they came in. A photo that only looks the right way up because of its orientation tag is written the right way up for good."
       queue={queue}
       settings={toolSettings}
       busyLabel="Turning"

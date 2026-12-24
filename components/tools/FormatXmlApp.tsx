@@ -89,7 +89,7 @@ export function FormatXmlApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop an XML file - a config, a feed, a sitemap, an export, an SVG - and get it back indented so it can be read, or minified to one line, or told exactly where it breaks: the line, the column and what is wrong. Nothing is uploaded."
+      lead="Drop an XML file - a config, a feed, a sitemap, an export, an SVG - and get it back indented so it can be read, or minified to one line, or told exactly where it breaks: the line, the column and what is wrong."
       queue={queue}
       settings={toolSettings}
       busyLabel="Formatting"

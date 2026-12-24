@@ -71,7 +71,7 @@ export function FlattenPdfApp() {
   const toolSettings: PlainSettings = {
     title: "What to flatten",
     defaultOpen: true,
-    invalid: () => (chosen.length === 0 ? "Tick at least one of the two before adding a PDF." : null),
+    invalid: () => (chosen.length === 0 ? "Tick at least one of the two." : null),
     summary: () => chosen.map((choice) => (choice === "fields" ? "form fields" : "annotations")).join(" and ") || "nothing chosen",
     render: () => (
       <fieldset className={styles.fieldset}>
@@ -84,7 +84,7 @@ export function FlattenPdfApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a filled-in form and get it back as a plain PDF: what was typed and ticked is drawn into the pages so it shows the same in every viewer and cannot be edited, and comments, highlights and stamps can come off too. Nothing is uploaded."
+      lead="Drop a filled-in form and get it back as a plain PDF: what was typed and ticked is drawn into the pages so it shows the same in every viewer and cannot be edited, and comments, highlights and stamps can come off too."
       queue={queue}
       settings={toolSettings}
       busyLabel="Flattening"

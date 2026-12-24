@@ -120,7 +120,7 @@ export function FaviconApp() {
     <PlainToolApp
       tool={tool}
       settings={toolSettings}
-      lead="Drop a logo or any picture and get every icon a site needs: a favicon.ico with 16, 32 and 48 pixel entries, the 180 pixel icon iOS shows on the home screen, and the 192 and 512 pixel icons a web app manifest wants, with the lines to paste into your page. Nothing is uploaded."
+      lead="Drop a logo or any picture and get every icon a site needs: a favicon.ico with 16, 32 and 48 pixel entries, the 180 pixel icon iOS shows on the home screen, and the 192 and 512 pixel icons a web app manifest wants, with the lines to paste into your page."
       queue={queue}
       busyLabel="Drawing"
       dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose an image", headline: "Drop a picture here", subhead: "A square is best; anything else is cropped square from the middle" }}

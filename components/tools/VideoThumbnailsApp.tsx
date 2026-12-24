@@ -125,7 +125,7 @@ export function VideoThumbnailsApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop a video and get a contact sheet: a grid of frames spread evenly across it, one picture that shows what is in the file. Then pick any moment on the preview and take it as a JPEG or a lossless PNG. Nothing is uploaded, however large the file."
+      lead="Drop a video and get a contact sheet: a grid of frames spread evenly across it, one picture that shows what is in the file. Then pick any moment on the preview and take it as a JPEG or a lossless PNG. The file can be any size."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}

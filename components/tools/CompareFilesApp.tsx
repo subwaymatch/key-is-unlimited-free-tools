@@ -73,7 +73,7 @@ export function CompareFilesApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop two versions of a file and get the difference between them: a unified diff of the lines that changed, the form patch and every code host read, or for binary files whether they match and where they first differ. Nothing is uploaded."
+      lead="Drop two versions of a file and get the difference between them: a unified diff of the lines that changed, the form patch and every code host read, or for binary files whether they match and where they first differ."
       queue={queue}
       action="Compare the two files"
       minFiles={2}

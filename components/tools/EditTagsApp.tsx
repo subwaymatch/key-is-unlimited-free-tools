@@ -101,7 +101,7 @@ export function EditTagsApp() {
       set: (fields) => setTags((previous) => ({ ...previous, ...fields })),
       cleared: "The title and track number were cleared for the next file.",
     }),
-    invalid: () => (count === 0 && !cover ? "Fill in at least one tag, or choose a cover, before adding a file." : null),
+    invalid: () => (count === 0 && !cover ? "Fill in at least one tag, or choose a cover." : null),
     summary: () => `${count === 0 ? "no tags" : `${count} ${count === 1 ? "tag" : "tags"}`}${cover ? `, cover ${cover.name}` : ""}`,
     render: () => (
       <>
@@ -149,7 +149,7 @@ export function EditTagsApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Type the title, artist, album, year, genre, track number or comment, choose a cover picture if you like, then drop the file: the tags are written into it with the audio copied untouched, so a whole album is re-tagged in the time it takes to read it. Nothing is uploaded."
+      lead="Type the title, artist, album, year, genre, track number or comment, choose a cover picture if you like, then drop the file: the tags are written into it with the audio copied untouched, so a whole album is re-tagged in the time it takes to read it."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
@@ -158,7 +158,7 @@ export function EditTagsApp() {
         accept: MEDIA_ACCEPT,
         inputLabel: "Choose audio or video files",
         headline: "Drop audio files here",
-        subhead: count === 0 && !cover ? "Fill in a tag below before adding a file" : "The tags below will be written into each file you drop",
+        subhead: count === 0 && !cover ? "Fill in a tag below" : "The tags below will be written into each file you drop",
       }}
       note='The metadata switch under the tags is off here and decides what happens to the tags a file already has: off, they stay and these are written over them; on, the file is cleared first and only these remain. ffmpeg maps the names onto whatever the format uses - ID3 frames in an MP3, iTunes atoms in an M4A, Vorbis comments in a FLAC or an Ogg - and writes ID3v2.3 for an MP3, which Windows and older players read where 2.4 they do not. A file whose tags are already right needs nothing here.'
     />

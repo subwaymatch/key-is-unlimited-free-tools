@@ -32,7 +32,7 @@ export function EncryptFileApp() {
   const [shown, setShown] = useState(false);
 
   const tooShort = settings.passphrase.length > 0 && settings.passphrase.length < MIN_PASSPHRASE_LENGTH;
-  const invalid = settings.passphrase.length === 0 ? "Type a passphrase before adding a file." : tooShort ? `A passphrase needs at least ${MIN_PASSPHRASE_LENGTH} characters.` : null;
+  const invalid = settings.passphrase.length === 0 ? "Type a passphrase." : tooShort ? `A passphrase needs at least ${MIN_PASSPHRASE_LENGTH} characters.` : null;
 
   const matches = settings.confirm === settings.passphrase;
 
@@ -116,7 +116,7 @@ export function EncryptFileApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Type a passphrase and drop a file: it comes back encrypted, and can only be opened here, with the same passphrase. Drop an encrypted file with its passphrase and the original comes back. Any size, checked block by block, and nothing is uploaded."
+      lead="Type a passphrase and drop a file: it comes back encrypted, and can only be opened here, with the same passphrase. Drop an encrypted file with its passphrase and the original comes back. Any size, checked block by block."
       queue={queue}
       settings={toolSettings}
       busyLabel="Working"

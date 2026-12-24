@@ -134,7 +134,7 @@ export function ChangeAudioSpeedApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop a recording, or a video whose soundtrack is taken, and get it back faster or slower with the pitch kept: a lecture at 1.5x, an interview at half speed to transcribe, or any multiple you type. Written back in the file's own format. Nothing is uploaded."
+      lead="Drop a recording, or a video whose soundtrack is taken, and get it back faster or slower with the pitch kept: a lecture at 1.5x, an interview at half speed to transcribe, or any multiple you type. Written back in the file's own format."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
@@ -142,7 +142,7 @@ export function ChangeAudioSpeedApp() {
         accept: MEDIA_ACCEPT,
         inputLabel: "Choose audio or video files",
         headline: "Drop audio files here",
-        subhead: customInvalid ? "Choose a speed below before adding a file" : `Re-timing starts automatically at ${speed} - change it below`,
+        subhead: customInvalid ? "Choose a speed below" : `Re-timing starts automatically at ${speed} - change it below`,
       }}
       note="The re-timing is ffmpeg's atempo filter, which stretches or compresses the sound without changing its pitch, so voices stay voices. Between 0.75x and 1.5x the result is hard to tell from a recording made at that pace; past 2x speech gets harder to follow, and below half speed the artefacts show. To re-time a video's picture along with its sound, use the video speed tool."
     />

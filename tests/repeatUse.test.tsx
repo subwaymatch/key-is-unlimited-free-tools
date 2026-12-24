@@ -45,8 +45,8 @@ describe("the drop zone's words for the next file", () => {
   });
 
   it("says whether the settings are ready", () => {
-    expect(nextSubhead(null)).toMatch(/Starts right away/);
-    expect(nextSubhead("Type the pages.")).toMatch(/Fill in/);
+    expect(nextSubhead(false)).toMatch(/Starts right away/);
+    expect(nextSubhead(true)).toMatch(/waits below/);
   });
 });
 
@@ -128,13 +128,17 @@ describe("using one tool several times", () => {
     // Emptying the field is not a change of settings for the finished file.
     expect(screen.queryByText(/before the settings changed/)).toBeNull();
 
-    // A second file cannot go in on the first one's pages.
+    // A second file cannot go in on the first one's pages: it waits for its own.
     drop("two.pdf");
     expect(run).toHaveBeenCalledTimes(1);
+    const waiting = screen.getByLabelText("Files ready to start");
+    expect(within(waiting).getByText("two.pdf")).toBeTruthy();
+    expect(within(waiting).getByRole("button", { name: "Start" }).getAttribute("aria-disabled") ?? within(waiting).getByRole("button", { name: "Start" }).hasAttribute("disabled")).toBeTruthy();
     await waitFor(() => expect(screen.getByLabelText("Pages")).toBeTruthy());
 
     type("5");
-    drop("two.pdf");
+    fireEvent.click(within(waiting).getByRole("button", { name: "Start" }));
+    expect(screen.queryByLabelText("Files ready to start")).toBeNull();
     await waitFor(() => expect(screen.getByText("Without 5")).toBeTruthy());
     expect(run.mock.calls[1][1]).toEqual({ pages: "5" });
 

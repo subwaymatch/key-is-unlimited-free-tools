@@ -1,0 +1,32 @@
+/* The pictures waiting to be cropped, one at a time. */
+
+.pictures {
+  margin-top: 0.875rem;
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 0.5rem;
+}
+
+.which {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.hint,
+.size {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--muted-foreground);
+}
+
+.size {
+  margin-top: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}

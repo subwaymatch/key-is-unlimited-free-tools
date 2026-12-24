@@ -132,7 +132,7 @@ export function RenameFilesApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop files and get them back renamed by a pattern - numbered in order, dated, with IMG_ replaced by something you would type, in lower case - as a ZIP to unpack over the originals, with a list of what became what. A browser cannot rename files where they sit, so this is the next best thing. Nothing is uploaded."
+      lead="Drop files and get them back renamed by a pattern - numbered in order, dated, with IMG_ replaced by something you would type, in lower case - as a ZIP to unpack over the originals, with a list of what became what. A browser cannot rename files where they sit, so this is the next best thing."
       queue={queue}
       settings={toolSettings}
       action="Rename the files"

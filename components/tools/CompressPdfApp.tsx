@@ -89,7 +89,7 @@ export function CompressPdfApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a scanned or picture-heavy PDF and get it back several times smaller: every page is redrawn as a JPEG at screen, e-book or print resolution and put back on a page its own size. Nothing is uploaded."
+      lead="Drop a scanned or picture-heavy PDF and get it back several times smaller: every page is redrawn as a JPEG at screen, e-book or print resolution and put back on a page its own size."
       queue={queue}
       settings={toolSettings}
       busyLabel="Redrawing"

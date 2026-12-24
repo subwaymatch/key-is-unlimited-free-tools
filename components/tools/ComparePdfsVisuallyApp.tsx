@@ -116,7 +116,7 @@ export function ComparePdfsVisuallyApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop two versions of a PDF - a contract before and after, a drawing revision, a proof and its reprint - and see every change as it looks on the page: what was removed in red, what was added in green, page by page. Nothing is uploaded."
+      lead="Drop two versions of a PDF - a contract before and after, a drawing revision, a proof and its reprint - and see every change as it looks on the page: what was removed in red, what was added in green, page by page."
       queue={queue}
       settings={toolSettings}
       action="Compare the two PDFs"

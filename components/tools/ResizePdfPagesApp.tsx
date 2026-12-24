@@ -108,7 +108,7 @@ export function ResizePdfPagesApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a PDF and get every page on A4, Letter, A5, A3, Legal or Tabloid paper, scaled to fit and centred, so a document of odd or mixed page sizes prints as one. Nothing is uploaded."
+      lead="Drop a PDF and get every page on A4, Letter, A5, A3, Legal or Tabloid paper, scaled to fit and centred, so a document of odd or mixed page sizes prints as one."
       queue={queue}
       settings={toolSettings}
       busyLabel="Resizing"

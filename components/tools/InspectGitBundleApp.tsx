@@ -110,7 +110,7 @@ export function InspectGitBundleApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a git bundle - the single-file repository git bundle create makes - or a .pack file, and see what is in it without git: its branches and tags, every commit with author and message, and the files at the tip as a ZIP. Nothing is uploaded."
+      lead="Drop a git bundle - the single-file repository git bundle create makes - or a .pack file, and see what is in it without git: its branches and tags, every commit with author and message, and the files at the tip as a ZIP."
       queue={queue}
       busyLabel="Unpacking"
       dropZone={{ accept: ".bundle,.pack,.git,application/octet-stream", inputLabel: "Choose bundles", headline: "Drop git bundles or packfiles here", subhead: ".bundle and .pack" }}

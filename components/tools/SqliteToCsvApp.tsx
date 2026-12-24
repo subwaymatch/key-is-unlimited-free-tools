@@ -138,7 +138,7 @@ export function SqliteToCsvApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a SQLite database - an app's .db, .sqlite or .sqlite3 file, a browser's history, a phone backup's contacts - and get every table as a CSV, a JSON file or a sheet of one workbook, with no database software installed. Nothing is uploaded."
+      lead="Drop a SQLite database - an app's .db, .sqlite or .sqlite3 file, a browser's history, a phone backup's contacts - and get every table as a CSV, a JSON file or a sheet of one workbook, with no database software installed."
       queue={queue}
       settings={toolSettings}
       busyLabel="Reading"

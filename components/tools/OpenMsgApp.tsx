@@ -62,7 +62,7 @@ export function OpenMsgApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop an Outlook .msg file - what Outlook saves when a mail is dragged out of it - and read it without Outlook: its attachments as files, its text, its HTML as a page, and the whole message as an .eml that any mail program opens. Nothing is uploaded."
+      lead="Drop an Outlook .msg file - what Outlook saves when a mail is dragged out of it - and read it without Outlook: its attachments as files, its text, its HTML as a page, and the whole message as an .eml that any mail program opens."
       queue={queue}
       busyLabel="Opening"
       dropZone={{ accept: ".msg,application/vnd.ms-outlook", inputLabel: "Choose .msg files", headline: "Drop Outlook .msg files here", subhead: "Opened as they land" }}

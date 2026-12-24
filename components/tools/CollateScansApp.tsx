@@ -77,7 +77,7 @@ export function CollateScansApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="A single-sided scanner scans a double-sided stack as two files: the fronts, then the stack turned over for the backs, last page first. Drop the two here, fronts first, and get one PDF with the pages in reading order: front 1, back 1, front 2, back 2, and so on. Nothing is uploaded."
+      lead="A single-sided scanner scans a double-sided stack as two files: the fronts, then the stack turned over for the backs, last page first. Drop the two here, fronts first, and get one PDF with the pages in reading order: front 1, back 1, front 2, back 2, and so on."
       queue={queue}
       settings={toolSettings}
       action="Collate the two files"

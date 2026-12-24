@@ -181,8 +181,8 @@ export function SplitPartsApp({ slug }: SplitPartsAppProps) {
       tool={tool}
       lead={
         video
-          ? "Drop a long video and get it back in pieces: every ten minutes, every half hour, or into two, three or ten parts of the same length. Each piece is cut by stream copy, so a three-hour recording comes apart in the time it takes to read it. Nothing is uploaded."
-          : "Drop a long recording and get it back in pieces: every ten minutes, every half hour, or into two, three or ten parts of the same length. Each piece is copied without re-encoding, so a three-hour recording comes apart in the time it takes to read it. Nothing is uploaded."
+          ? "Drop a long video and get it back in pieces: every ten minutes, every half hour, or into two, three or ten parts of the same length. Each piece is cut by stream copy, so a three-hour recording comes apart in the time it takes to read it."
+          : "Drop a long recording and get it back in pieces: every ten minutes, every half hour, or into two, three or ten parts of the same length. Each piece is copied without re-encoding, so a three-hour recording comes apart in the time it takes to read it."
       }
       queue={queue}
       features={FEATURES}
@@ -191,7 +191,7 @@ export function SplitPartsApp({ slug }: SplitPartsAppProps) {
         accept: video ? VIDEO_ACCEPT : AUDIO_ACCEPT,
         inputLabel: video ? "Choose video files" : "Choose audio files",
         headline: video ? "Drop video files here" : "Drop audio files here",
-        subhead: customInvalid ? "Choose a length below before adding a file" : `Each file will be cut ${describeRule(rule)} - change it below`,
+        subhead: customInvalid ? "Choose a length below" : `Each file will be cut ${describeRule(rule)} - change it below`,
       }}
       note={
         video

@@ -12,6 +12,7 @@ import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
 
+import { CropPage } from "../CropPage";
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
 import { RadioCards } from "../ui/RadioCards";
 import styles from "../Settings.module.css";
@@ -133,7 +134,7 @@ export function CropPdfApp() {
             onValueChange={(mode) => setSettings((previous) => ({ ...previous, mode: mode as CropMode }))}
             options={[
               { value: "content", label: "To the content", blurb: "Each page measured and its white margins trimmed away: for reading on a small screen" },
-              { value: "margins", label: "By a measurement", blurb: "The same millimetres off each edge of every page" },
+              { value: "margins", label: "To a box I choose", blurb: "Dragged over the page, or typed as millimetres off each edge" },
             ]}
             columns={2}
           />
@@ -163,11 +164,26 @@ export function CropPdfApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a PDF and get its margins cropped away: trimmed to the content of each page, for reading a paper on a phone or an e-reader, or by the millimetres you type off each edge. Nothing is redrawn, and nothing is uploaded."
+      lead="Drop a PDF and get its margins cropped away: trimmed to the content of each page, for reading a paper on a phone or an e-reader, or to a box you drag over the page. Nothing is redrawn."
+      before={
+        settings.mode === "margins"
+          ? {
+              always: true,
+              action: () => "Crop the PDF",
+              render: (files) => (
+                <CropPage
+                  file={files[0]}
+                  margins={{ top: margins.top ?? 0, right: margins.right ?? 0, bottom: margins.bottom ?? 0, left: margins.left ?? 0 }}
+                  onChange={(next) => setSettings((previous) => ({ ...previous, top: String(next.top), right: String(next.right), bottom: String(next.bottom), left: String(next.left) }))}
+                />
+              ),
+            }
+          : undefined
+      }
       queue={queue}
       settings={toolSettings}
       busyLabel="Cropping"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: "Cropped as they land - choose how below" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: settings.mode === "content" ? "Cropped as they land - choose how below" : "Then drag the box over the page" }}
       note="Cropping sets each page's boxes, which is what a viewer's own crop does: the page shows the part inside and the rest is still in the file, so this hides a margin rather than redacting anything. Trimming to the content draws each page small and finds where the ink stops, so a scan's faint grey background is ignored but a page border or a header line counts as content. Every viewer honours the crop; a few printers print the whole media box, and the tool sets that too."
     />
   );

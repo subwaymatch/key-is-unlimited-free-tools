@@ -112,7 +112,7 @@ export function TrimGpsTrackApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a GPX, KML, GeoJSON or TCX track before sharing it and get it back with the start and the end cut off, so a run, a ride or a walk does not show where you live. Nothing is uploaded, which is rather the point."
+      lead="Drop a GPX, KML, GeoJSON or TCX track before sharing it and get it back with the start and the end cut off, so a run, a ride or a walk does not show where you live."
       queue={queue}
       settings={toolSettings}
       busyLabel="Trimming"

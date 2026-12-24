@@ -319,6 +319,30 @@
   color: var(--accent);
 }
 
+/* Links that take the file to another tool. */
+.next {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin-top: 0.375rem;
+}
+
+.jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: 500;
+  color: var(--link);
+}
+
+.jump:hover {
+  text-decoration: underline;
+}
+
 @media (max-width: 480px) {
   .header {
     flex-direction: column;

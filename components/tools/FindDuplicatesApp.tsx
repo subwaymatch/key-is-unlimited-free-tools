@@ -46,7 +46,7 @@ export function FindDuplicatesApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop a folder's worth of files - photos, downloads, documents - and see which are the same file twice: byte for byte, whatever they are called. Only files that share a size are hashed, so a thousand photos cost a moment. Nothing is uploaded."
+      lead="Drop a folder's worth of files - photos, downloads, documents - and see which are the same file twice: byte for byte, whatever they are called. Only files that share a size are hashed, so a thousand photos cost a moment."
       queue={queue}
       action="Find duplicates"
       minFiles={2}

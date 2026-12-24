@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { BURN_FONT_PATH } from "@/lib/engine/burn";
 import { describeFrame, describeYield, frameAtFormat, frameFormatIds, frameFormats, frameTimes, MAX_FRAMES, parseInterval } from "@/lib/engine/frames";
-import { DEFAULT_WATERMARK_SETTINGS, imageWatermarkFormat, imageWatermarkGraph, overlayPosition, textPosition, textWatermarkFilter, textWatermarkFormat } from "@/lib/engine/watermark";
+import { DEFAULT_WATERMARK_SETTINGS, imageWatermarkFormat, imageWatermarkGraph, overlayPosition, textPosition, textShare, textWatermarkFilter, textWatermarkFormat } from "@/lib/engine/watermark";
 
 import { context, joined, probe } from "./fixtures";
 
@@ -93,5 +93,14 @@ describe("frames every so many seconds", () => {
     expect(frameAtFormat(0, settings).blocker?.(probe({ durationSeconds: null }), context())?.message).toMatch(/length is unknown/);
     expect(frameAtFormat(5, settings).blocker?.(probe({ durationSeconds: 12 }), context())?.message).toBe("This file has no frame 6 at that interval.");
     expect(frameAtFormat(1, settings).blocker?.(probe({ durationSeconds: 12 }), context())).toBeNull();
+  });
+});
+
+describe("words drawn as a picture", () => {
+  it("are sized by the frame's height, as the words the font can draw are, and a logo by its width", () => {
+    const settings = { ...DEFAULT_WATERMARK_SETTINGS, size: 0.2 };
+    expect(imageWatermarkGraph(settings)).toContain("scale2ref=w='iw*0.2':h='ow/mdar'");
+    const height = textShare(settings) * 1.4;
+    expect(imageWatermarkGraph(settings, false, height)).toContain(`scale2ref=w='oh*mdar':h='ih*${height}'`);
   });
 });

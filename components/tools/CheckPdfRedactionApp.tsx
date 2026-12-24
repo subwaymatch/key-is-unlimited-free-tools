@@ -57,7 +57,7 @@ export function CheckPdfRedactionApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a redacted PDF - one you are about to send, or one you received - and find out whether its black boxes actually removed anything, or whether the text is still underneath, one copy and paste away. Nothing is uploaded."
+      lead="Drop a redacted PDF - one you are about to send, or one you received - and find out whether its black boxes actually removed anything, or whether the text is still underneath, one copy and paste away."
       queue={queue}
       busyLabel="Checking"
       dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop redacted PDFs here", subhead: "Checked as they land" }}

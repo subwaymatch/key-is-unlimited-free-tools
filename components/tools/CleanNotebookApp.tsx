@@ -76,7 +76,7 @@ export function CleanNotebookApp() {
   const toolSettings: PlainSettings = {
     title: "What to strip",
     defaultOpen: true,
-    invalid: () => (chosen.length === 0 ? "Tick at least one thing to strip before adding a notebook." : null),
+    invalid: () => (chosen.length === 0 ? "Tick at least one thing to strip." : null),
     summary: () => chosen.map((choice) => CHOICES.find((entry) => entry.value === choice)?.label.toLowerCase()).join(", ") || "nothing",
     render: () => (
       <fieldset className={styles.fieldset}>

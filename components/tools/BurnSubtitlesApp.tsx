@@ -297,7 +297,7 @@ export function BurnSubtitlesApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Choose a subtitle file, drop a video, and get the video back with the subtitles drawn into every frame: they show in any player, on any site, and cannot be switched off. A video that already carries a subtitle track can have that burned in instead. Nothing is uploaded, however large the file."
+      lead="Choose a subtitle file, drop a video, and get the video back with the subtitles drawn into every frame: they show in any player, on any site, and cannot be switched off. A video that already carries a subtitle track can have that burned in instead. The file can be any size."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}

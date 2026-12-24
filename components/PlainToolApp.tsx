@@ -1,16 +1,20 @@
 "use client";
 
-import { ChevronUp, Copy, Download, DownloadCloud, Plus, RotateCcw, X } from "lucide-react";
-import { useCallback, useState, type ReactNode } from "react";
+import { ArrowRight, ChevronUp, Copy, Download, DownloadCloud, Plus, RotateCcw, X } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useState, type ReactNode, type SyntheticEvent } from "react";
 
 import { archiveName, downloadAllAsZip } from "@/lib/download";
 import { nextSubhead } from "@/lib/dropText";
 import { formatBytes } from "@/lib/format-utils";
+import { handTo, nextTools, useHandoff } from "@/lib/handoff";
 import type { PerFileFields } from "@/lib/perFile";
 import { needsRerun, usePlainQueue, type PlainJob, type PlainOutput, type PlainQueueOptions } from "@/lib/plainQueue";
-import type { ToolMeta } from "@/lib/tools";
+import { requireTool, toolPath, type ToolMeta } from "@/lib/tools";
 
+import { AskPanel } from "./AskPanel";
 import { DropZone } from "./DropZone";
+import { HeldFiles, useHeldFiles } from "./HeldFiles";
 import { JobLists, useRevealNewest, type JobSummary } from "./JobLists";
 import { ProgressBar } from "./ProgressBar";
 import { RerunNotice } from "./RerunNotice";
@@ -25,14 +29,24 @@ export interface PlainSettings {
   title: string;
   summary: () => string;
   render: () => ReactNode;
-  /** Why the settings cannot start a job, or null when they can. Disables the drop zone. */
+  /** Why the settings cannot start a job, or null when they can. A file that arrives waits until they can. */
   invalid?: () => string | null;
   defaultOpen?: boolean;
   /** The fields that are about one file rather than a preference: emptied once a drop has used them. */
   perFile?: PerFileFields;
 }
 
-interface PlainToolAppProps<S> {
+/** What a tool shows between a file arriving and the work starting. */
+export interface BeforeStart {
+  /** Hold every file until the button is pressed, not only one whose settings are missing. */
+  always: boolean;
+  /** The button, for what is about to happen: "Remove 3 pages". */
+  action?: (files: readonly File[]) => string;
+  /** The pages or the picture, to look at and choose from. */
+  render?: (files: readonly File[]) => ReactNode;
+}
+
+export interface PlainToolAppProps<S> {
   tool: ToolMeta;
   lead: ReactNode;
   queue: PlainQueueOptions<S>;
@@ -42,6 +56,7 @@ interface PlainToolAppProps<S> {
   note?: ReactNode;
   /** Word for what a running file is doing: "Converting". */
   busyLabel?: string;
+  before?: BeforeStart;
 }
 
 /** The fine print every no-engine tool ends with. */
@@ -49,10 +64,7 @@ export function PlainFootnote({ note }: { note?: ReactNode }) {
   return (
     <>
       {note && <p>{note}</p>}
-      <p>
-        Your files never leave this device. This tool is plain JavaScript run by your browser: there is
-        no server behind it and nothing is uploaded.
-      </p>
+      <p>This tool is plain JavaScript run by your browser, with no server behind it.</p>
     </>
   );
 }
@@ -80,8 +92,9 @@ function copyText(text: string): void {
 const MAX_SHOWN_TEXT = 320;
 
 /** One finished output: a picture, a document, a file or a line of text. */
-export function OutputRow({ output }: { output: PlainOutput }) {
+export function OutputRow({ output, from }: { output: PlainOutput; from?: string }) {
   const extension = output.fileName.split(".").pop() ?? "";
+  const next = from === undefined ? [] : nextTools(output.kind, from);
   return (
     <li className={styles.row}>
       <div className={styles.rowLabel}>
@@ -116,13 +129,36 @@ export function OutputRow({ output }: { output: PlainOutput }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={output.url} alt="" className={styles.preview} />
       )}
+      {next.length > 0 && (
+        <p className={styles.next}>
+          <span className={styles.chipsLabel}>Use it in:</span>
+          {next.map((slug) => (
+            <ToolJump key={slug} slug={slug} files={() => [new File([output.blob], output.fileName, { type: output.blob.type })]} />
+          ))}
+        </p>
+      )}
     </li>
+  );
+}
+
+/** Takes away a thumbnail the browser cannot draw: a HEIC photo's, anywhere but Safari. */
+export function hideBroken(event: SyntheticEvent<HTMLImageElement>): void {
+  event.currentTarget.style.display = "none";
+}
+
+/** A link to another tool that takes these files along. */
+export function ToolJump({ slug, files, label }: { slug: string; files: () => File[]; label?: string }) {
+  return (
+    <Link href={toolPath(requireTool(slug))} prefetch={false} onClick={() => handTo(slug, files())} className={styles.jump}>
+      {label ?? requireTool(slug).name}
+      <ArrowRight aria-hidden="true" size={13} strokeWidth={2} />
+    </Link>
   );
 }
 
 /** A finished file on one line, or null while there is still something to watch. */
 function summarizeJob(job: PlainJob): JobSummary | null {
-  if (job.status === "queued" || job.status === "working" || job.extras.length > 0) return null;
+  if (job.status === "queued" || job.status === "working" || job.status === "asking" || job.extras.length > 0) return null;
   const [first] = job.outputs;
   const bytes = job.outputs.reduce((total, output) => total + output.bytes, 0);
   return {
@@ -145,22 +181,30 @@ function JobCard({
   job,
   busyLabel,
   alsoAs,
+  from,
   onRemove,
   onRetry,
+  onAnswer,
+  onAgain,
   onAddExtra,
   onCollapse,
 }: {
   job: PlainJob;
   busyLabel: string;
   alsoAs?: { label: string; options: readonly { id: string; label: string; blurb?: string }[] };
+  /** The tool this is, whose results can be taken on to another. */
+  from: string;
   onRemove: () => void;
   onRetry: () => void;
+  onAnswer: (answer: unknown) => void;
+  /** Back to choosing, for a tool that shows a file before it works on it. */
+  onAgain?: () => void;
   onAddExtra: (formatId: string) => void;
   /** Back to one line, for a file from an earlier drop. */
   onCollapse?: () => void;
 }) {
   const status =
-    job.status === "done" ? "Done" : job.status === "error" ? "Failed" : job.status === "nothing" ? "Nothing to do" : job.status === "working" ? busyLabel : "Waiting";
+    job.status === "done" ? "Done" : job.status === "error" ? "Failed" : job.status === "nothing" ? "Nothing to do" : job.status === "working" ? busyLabel : job.status === "asking" ? "Waiting for you" : "Waiting";
   const tone = job.status === "done" ? styles.statusDone : job.status === "error" ? styles.statusError : styles.statusIdle;
   const facts = job.facts.map((fact) => {
     const colon = fact.indexOf(": ");
@@ -175,7 +219,7 @@ function JobCard({
         <div className={styles.identity}>
           {job.previewUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={job.previewUrl} alt="" className={styles.thumb} />
+            <img src={job.previewUrl} alt="" className={styles.thumb} onError={hideBroken} />
           )}
           <div className={styles.names}>
             <p className={styles.fileName} title={job.file.name}>
@@ -190,6 +234,12 @@ function JobCard({
             <Button onClick={onRetry}>
               <RotateCcw aria-hidden="true" size={13} strokeWidth={2} />
               Retry
+            </Button>
+          )}
+          {onAgain && (job.status === "done" || job.status === "nothing") && (
+            <Button onClick={onAgain} aria-label={`Choose again for ${job.file.name}`}>
+              <RotateCcw aria-hidden="true" size={13} strokeWidth={2} />
+              Choose again
             </Button>
           )}
           <Button onClick={onRemove} aria-label={`Remove ${job.file.name}`} variant="ghost">
@@ -217,8 +267,15 @@ function JobCard({
         <div role={job.status === "error" ? "alert" : "status"} className={`${styles.alert} ${job.status === "nothing" ? styles.alertInfo : ""}`}>
           <p className={styles.alertMessage}>{job.error.message}</p>
           {job.error.hint && <p className={styles.alertHint}>{job.error.hint}</p>}
+          {job.error.tool && (
+            <p className={styles.next}>
+              <ToolJump slug={job.error.tool} files={() => [job.file]} />
+            </p>
+          )}
         </div>
       )}
+
+      {job.status === "asking" && job.ask && <AskPanel key={job.phase + job.ask.message} ask={job.ask} fileName={job.file.name} onAnswer={onAnswer} />}
 
       {labelledFacts.length > 0 && (
         <dl className={styles.facts}>
@@ -240,7 +297,7 @@ function JobCard({
       {job.outputs.length > 0 && (
         <ul className={styles.outputs}>
           {job.outputs.map((output) => (
-            <OutputRow key={output.id} output={output} />
+            <OutputRow key={output.id} output={output} from={job.outputs.length === 1 ? from : undefined} />
           ))}
         </ul>
       )}
@@ -267,16 +324,17 @@ function JobCard({
  * Everything a tool supplies is a function of one file and the settings;
  * the queue runs them one at a time and this shows the result.
  */
-export function PlainToolApp<S>({ tool, lead, queue: options, settings, dropZone, note, busyLabel = "Working" }: PlainToolAppProps<S>) {
-  const { jobs, addFiles, addExtra, removeJob, retryJob, rerunJobs, clearFinished, activeCount } = usePlainQueue(options);
+export function PlainToolApp<S>({ tool, lead, queue: options, settings, dropZone, note, busyLabel = "Working", before }: PlainToolAppProps<S>) {
+  const { jobs, addFiles, addExtra, removeJob, retryJob, answerJob, rerunJobs, clearFinished, activeCount } = usePlainQueue(options);
   const panel = useSettingsPanel(tool.slug, settings?.defaultOpen ?? false, settings?.perFile);
   const { ref: filesRef, revealNext } = useRevealNewest(jobs.length);
   const invalid = settings?.invalid?.() ?? null;
   // Fields emptied after a drop are not a change of mind about that drop.
   const outdated = invalid || panel.emptied ? 0 : jobs.filter((job) => needsRerun(job, options.settings)).length;
 
-  const { settle } = panel;
-  const handleFiles = useCallback(
+  const { settle, reveal } = panel;
+  const { files: held, hold, release, take } = useHeldFiles(tool.slug);
+  const start = useCallback(
     (files: File[]) => {
       addFiles(files);
       settle();
@@ -284,21 +342,37 @@ export function PlainToolApp<S>({ tool, lead, queue: options, settings, dropZone
     },
     [addFiles, revealNext, settle],
   );
+  const { reject } = options;
+  const waits = invalid !== null || (before?.always ?? false);
+  const handleFiles = useCallback(
+    (files: File[]) => {
+      if (!waits) {
+        start(take(files));
+        return;
+      }
+      // One this tool cannot open says so now, rather than after the settings have been filled in for it.
+      const refused = files.filter((file) => reject?.(file));
+      if (refused.length > 0) addFiles(refused);
+      if (refused.length === files.length) return;
+      hold(files.filter((file) => !refused.includes(file)));
+      if (invalid !== null && !before?.render) reveal();
+    },
+    [addFiles, before?.render, hold, invalid, reject, reveal, start, take, waits],
+  );
+  useHandoff(tool.slug, handleFiles);
 
   const [packing, setPacking] = useState(false);
-  const finished = jobs.filter((job) => job.status !== "queued" && job.status !== "working").length;
+  const finished = jobs.filter((job) => job.status !== "queued" && job.status !== "working" && job.status !== "asking").length;
   const completed = jobs.flatMap((job) => job.outputs.filter((output) => output.kind !== "text"));
 
   return (
     <ToolFrame tool={tool} lead={lead} footer={<PlainFootnote note={note} />}>
       <DropZone
         onFiles={handleFiles}
-        onBlocked={panel.reveal}
-        compact={jobs.length > 0}
-        disabled={invalid !== null}
+        compact={jobs.length > 0 || held.length > 0}
         warmsEngine={false}
         {...dropZone}
-        {...(settings && jobs.length > 0 ? { subhead: nextSubhead(invalid) } : {})}
+        {...(settings && jobs.length + held.length > 0 ? { subhead: nextSubhead(waits) } : {})}
       />
 
       {settings && (
@@ -312,6 +386,10 @@ export function PlainToolApp<S>({ tool, lead, queue: options, settings, dropZone
           {settings.render()}
         </SettingsPanel>
       )}
+
+      <HeldFiles files={held} reason={invalid} onStart={() => start(take())} onRelease={release} action={before?.action?.(held)}>
+        {held.length > 0 && before?.render?.(held)}
+      </HeldFiles>
 
       {jobs.length > 0 && (
         <section aria-label="Files" ref={filesRef}>
@@ -338,9 +416,19 @@ export function PlainToolApp<S>({ tool, lead, queue: options, settings, dropZone
               <JobCard
                 job={job}
                 busyLabel={busyLabel}
+                from={tool.variantOf ?? tool.slug}
                 alsoAs={options.alsoAs ? { label: options.alsoAs.label, options: options.alsoAs.options(options.settings, job) } : undefined}
                 onRemove={() => removeJob(job.id)}
                 onRetry={() => retryJob(job.id)}
+                onAnswer={(answer) => answerJob(job.id, answer)}
+                onAgain={
+                  before?.always
+                    ? () => {
+                        removeJob(job.id);
+                        hold([job.file]);
+                      }
+                    : undefined
+                }
                 onAddExtra={(formatId) => addExtra(job.id, formatId)}
                 onCollapse={onCollapse}
               />

@@ -3,13 +3,14 @@
 import { useMemo, useState } from "react";
 
 import { describeSize, fitLongestSide, IMAGE_ACCEPT, MIME_LABELS, QUALITY_PRESETS, rejectNonImage, sameFormatMime } from "@/lib/images/canvas";
-import { ASPECTS, centredCrop, drawCrop, isAlreadyShape } from "@/lib/images/edit";
+import { ASPECTS, drawCrop } from "@/lib/images/edit";
 import { pictureName, readPicture } from "@/lib/images/run";
 import { encodeCanvas, mayHaveTransparency } from "@/lib/images/canvas";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
 
+import { chosenCrop, CropPictures } from "../CropPictures";
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
 import { RadioCards } from "../ui/RadioCards";
 import styles from "../Settings.module.css";
@@ -31,15 +32,22 @@ const LONGEST_OPTIONS = [
 function isCropSettings(value: unknown): value is CropSettings {
   if (typeof value !== "object" || value === null) return false;
   const candidate = value as Partial<CropSettings>;
-  return ASPECTS.some((aspect) => aspect.id === candidate.aspect) && (candidate.longest === null || (typeof candidate.longest === "number" && candidate.longest > 0));
+  return SHAPE_OPTIONS.some((option) => option.value === candidate.aspect) && (candidate.longest === null || (typeof candidate.longest === "number" && candidate.longest > 0));
 }
 
-/** Pictures cropped to a shape, centred. */
-export function CropImageApp() {
-  const [settings, setSettings] = useState<CropSettings>({ aspect: "1:1", longest: null });
-  useStoredSettings(storageKey("settings", "crop-image"), settings, setSettings, isCropSettings);
+/** The shapes a box can keep to, or none of them. */
+const FREE = "free";
+const SHAPE_OPTIONS = [{ value: FREE, label: "Any shape", blurb: "Drag the box to whatever you want to keep" }, ...ASPECTS.map((entry) => ({ value: entry.id, label: entry.label, blurb: entry.blurb }))];
 
-  const aspect = ASPECTS.find((entry) => entry.id === settings.aspect) ?? ASPECTS[0];
+function ratioOf(shape: string): number | null {
+  const aspect = ASPECTS.find((entry) => entry.id === shape);
+  return aspect ? aspect.width / aspect.height : null;
+}
+
+/** Pictures cropped to a box dragged over them. */
+export function CropImageApp() {
+  const [settings, setSettings] = useState<CropSettings>({ aspect: FREE, longest: null });
+  useStoredSettings(storageKey("settings", "crop-image"), settings, setSettings, isCropSettings);
 
   const queue = useMemo<PlainQueueOptions<CropSettings>>(
     () => ({
@@ -48,15 +56,15 @@ export function CropImageApp() {
       reject: rejectNonImage,
       preview: true,
       run: async (file, current, report) => {
-        const shape = ASPECTS.find((entry) => entry.id === current.aspect) ?? ASPECTS[0];
+        const shape = ASPECTS.find((entry) => entry.id === current.aspect);
         report("Decoding...", null);
         const image = await readPicture(file);
         try {
           const source = { width: image.width, height: image.height };
-          const rect = centredCrop(source, shape);
+          const rect = chosenCrop(file, current.aspect, ratioOf(current.aspect), source);
           const size = current.longest ? fitLongestSide(rect, current.longest) : { width: rect.width, height: rect.height };
-          if (isAlreadyShape(source, shape) && size.width === rect.width) {
-            return { facts: [describeSize(source)], outputs: [], nothing: { message: `This picture is already ${shape.label.toLowerCase()}.`, hint: `It is ${describeSize(source)}.` } };
+          if (rect.width === source.width && rect.height === source.height && size.width === rect.width) {
+            return { facts: [describeSize(source)], outputs: [], nothing: { message: shape ? `This picture is already ${shape.label.toLowerCase()}.` : "The box takes in the whole picture.", hint: `It is ${describeSize(source)}, and nothing would be cut off.` } };
           }
           const mime = sameFormatMime(file);
           report(`Cropping to ${describeSize(rect)}...`, null);
@@ -64,7 +72,7 @@ export function CropImageApp() {
           const blob = await encodeCanvas(canvas, mime, mime === "image/png" ? undefined : QUALITY_PRESETS[0].quality);
           return {
             facts: [describeSize(source)],
-            outputs: [{ label: `${shape.label} ${MIME_LABELS[mime]}`, fileName: pictureName(file, mime, `-${shape.id.replace(":", "x")}`), blob, kind: "image", note: `${describeSize(size)} from ${describeSize(source)}` }],
+            outputs: [{ label: `${shape?.label ?? "Cropped"} ${MIME_LABELS[mime]}`, fileName: pictureName(file, mime, shape ? `-${shape.id.replace(":", "x")}` : "-cropped"), blob, kind: "image", note: `${describeSize(size)} from ${describeSize(source)}` }],
           };
         } finally {
           image.close();
@@ -77,13 +85,12 @@ export function CropImageApp() {
   const toolSettings: PlainSettings = {
     title: "Shape & size",
     defaultOpen: true,
-    summary: () => `${aspect.label}${settings.longest ? `, longest side ${settings.longest} px` : ""}`,
+    summary: () => `${SHAPE_OPTIONS.find((option) => option.value === settings.aspect)?.label}${settings.longest ? `, longest side ${settings.longest} px` : ""}`,
     render: () => (
       <>
         <fieldset className={styles.fieldset}>
           <legend className={styles.legend}>Shape</legend>
-          <p className={styles.intro}>The largest piece of that shape, taken from the middle of the picture.</p>
-          <RadioCards aria-label="Shape" value={settings.aspect} onValueChange={(aspect) => setSettings((previous) => ({ ...previous, aspect }))} options={ASPECTS.map((entry) => ({ value: entry.id, label: entry.label, blurb: entry.blurb }))} />
+          <RadioCards aria-label="Shape" value={settings.aspect} onValueChange={(aspect) => setSettings((previous) => ({ ...previous, aspect }))} options={SHAPE_OPTIONS} />
         </fieldset>
         <fieldset className={styles.fieldset}>
           <legend className={styles.legend}>Then</legend>
@@ -96,12 +103,17 @@ export function CropImageApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop pictures and get them back cropped to a shape - square for a profile, 4:5 or 9:16 for a feed or a story, 16:9 for a thumbnail, 3:2 for a print - taken from the middle of each, as many at once as you like, in the format they came in. Nothing is uploaded."
+      lead="Drop a picture and drag a box over the part to keep, in any shape or a fixed one - square for a profile, 4:5 or 9:16 for a feed or a story, 16:9 for a thumbnail, 3:2 for a print. Several pictures go through together, each in the format it came in."
+      before={{
+        always: true,
+        action: (files) => (files.length === 1 ? "Crop the picture" : `Crop ${files.length} pictures`),
+        render: (files) => <CropPictures files={files} shape={settings.aspect} ratio={ratioOf(settings.aspect)} />,
+      }}
       queue={queue}
       settings={toolSettings}
       busyLabel="Cropping"
-      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: `Cropped ${aspect.label.toLowerCase()} as they land - change it below` }}
-      note="The crop is centred, which is right for most photos and wrong for the one where the subject stands at the edge; that one wants an editor. JPEG and WebP are written at high quality, PNG losslessly; what comes out carries none of the source's metadata."
+      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: "Then drag a box over the part to keep" }}
+      note="JPEG and WebP are written at high quality, PNG losslessly; what comes out carries none of the source's metadata."
     />
   );
 }

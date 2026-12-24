@@ -391,7 +391,7 @@ export function ConvertSubtitlesApp() {
   return (
     <ToolFrame
       tool={tool}
-      lead="Drop an SRT, WebVTT, ASS or SSA file and get it back in any of the others, or as a plain transcript. Shift every cue by a fixed amount when the subtitles are early or late, or stretch them when they drift because they were made for a different frame rate. Plain text in, plain text out: nothing is uploaded, and nothing is downloaded either."
+      lead="Drop an SRT, WebVTT, ASS or SSA file and get it back in any of the others, or as a plain transcript. Shift every cue by a fixed amount when the subtitles are early or late, or stretch them when they drift because they were made for a different frame rate. Plain text in, plain text out."
       footer={
         <>
           <p>
@@ -402,14 +402,13 @@ export function ConvertSubtitlesApp() {
             are rewritten. Files that are not UTF-8 are read as Windows-1252, which is what most
             older subtitle files are, and always written back as UTF-8.
           </p>
-          <p>Your files never leave this device. The conversion is a few lines of JavaScript, run in your browser.</p>
+          <p>The conversion is a few lines of JavaScript, run in your browser.</p>
         </>
       }
     >
       <DropZone
         onFiles={addFiles}
         compact={entries.length > 0}
-        disabled={invalid !== null}
         warmsEngine={false}
         accept={ACCEPT}
         inputLabel="Choose subtitle files"

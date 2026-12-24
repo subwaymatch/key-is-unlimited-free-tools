@@ -119,7 +119,7 @@ export function SplitCsvApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a CSV too large for an import form, a spreadsheet or an email, and get it back as numbered files of 1,000, 10,000, 100,000 or any number of rows, each with the header at the top so it opens and imports on its own. Nothing is uploaded."
+      lead="Drop a CSV too large for an import form, a spreadsheet or an email, and get it back as numbered files of 1,000, 10,000, 100,000 or any number of rows, each with the header at the top so it opens and imports on its own."
       queue={queue}
       settings={toolSettings}
       busyLabel="Splitting"

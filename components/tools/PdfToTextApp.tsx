@@ -52,7 +52,7 @@ export function PdfToTextApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a PDF and get its text back as a plain text file, page by page, in reading order as far as the document allows: for quoting, searching, or feeding to something that wants words rather than pages. Nothing is uploaded."
+      lead="Drop a PDF and get its text back as a plain text file, page by page, in reading order as far as the document allows: for quoting, searching, or feeding to something that wants words rather than pages."
       queue={queue}
       busyLabel="Reading"
       dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: "Read as they land; the text file is a click away" }}

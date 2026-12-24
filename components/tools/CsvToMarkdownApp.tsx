@@ -74,7 +74,7 @@ export function CsvToMarkdownApp() {
 
   const toolSettings: PlainSettings = {
     title: "Output",
-    invalid: () => (settings.outputs.length === 0 ? "Tick at least one output before adding a file." : null),
+    invalid: () => (settings.outputs.length === 0 ? "Tick at least one output." : null),
     summary: () => `${settings.outputs.map((entry) => OUTPUTS.find((option) => option.value === entry)?.label).join(" and ") || "nothing"}, ${settings.header ? "first row is the header" : "made-up headers"}`,
     render: () => (
       <>
@@ -102,7 +102,7 @@ export function CsvToMarkdownApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a CSV and get it back as a Markdown table, ready to paste into a README, an issue, a pull request or a wiki, columns padded so it reads as a table in the source too, numbers aligned right; or as a plain HTML table for a page. Nothing is uploaded."
+      lead="Drop a CSV and get it back as a Markdown table, ready to paste into a README, an issue, a pull request or a wiki, columns padded so it reads as a table in the source too, numbers aligned right; or as a plain HTML table for a page."
       queue={queue}
       settings={toolSettings}
       busyLabel="Writing"

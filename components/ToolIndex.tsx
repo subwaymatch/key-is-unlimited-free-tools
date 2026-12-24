@@ -1,14 +1,15 @@
 "use client";
 
 import { ArrowRight, Search, X } from "lucide-react";
-import Link from "next/link";
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { allOfCategory, CATEGORY_PAGES, categoryPath } from "@/lib/categories";
+import { allOfCategory, CATEGORY_PAGES, categoryPath, HOME_POPULAR } from "@/lib/categories";
 import {
   CATEGORY_BLURBS,
   CATEGORY_LABELS,
   liveToolsByCategory,
+  requireTool,
+  toolPath,
   type ToolCategory,
   type ToolMeta,
 } from "@/lib/tools";
@@ -16,6 +17,8 @@ import { searchable, searchTools } from "@/lib/toolSearch";
 
 import { CategoryArt } from "./CategoryArt";
 import { ToolCard } from "./ToolCard";
+import { ToolIcon } from "./ToolIcon";
+import { HoverLink } from "./ui/HoverLink";
 import styles from "./ToolIndex.module.css";
 
 interface ToolIndexProps {
@@ -29,7 +32,7 @@ interface ToolIndexProps {
  * The index of every live tool, with a search box over it.
  *
  * A hundred tools is more than anyone scans. Typing filters them as the
- * letters land, hides the categories left empty, and says how many are left;
+ * letters land into one list, the likeliest first, and Enter opens that one;
  * the section links jump to a category when nothing is typed. The list is in
  * the server-rendered HTML in full, so a crawler and a visitor without
  * JavaScript get the whole catalogue either way. On a phone the stylesheet
@@ -46,11 +49,18 @@ export function ToolIndex({ hero, note }: ToolIndexProps) {
   const results = useMemo(() => searchTools(everyTool, deferred), [everyTool, deferred]);
   const searching = results !== null;
 
-  const visible = groups.map((group) => ({
-    category: group.category,
-    tools: results ? group.tools.filter((tool) => results.slugs.has(tool.slug)) : group.tools,
-  }));
-  const shown = visible.reduce((sum, group) => sum + group.tools.length, 0);
+  const shown = results?.slugs.length ?? total;
+
+  /** Opens the likeliest tool for what is in the box now, which the list may be a moment behind. */
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const openFirst = () => {
+    const slug = searchTools(everyTool, query)?.slugs[0];
+    if (!slug) return;
+    const path = toolPath(requireTool(slug));
+    const link = listRef.current?.querySelector<HTMLAnchorElement>(`a[href="${path}"]`);
+    if (link) link.click();
+    else window.location.assign(path);
+  };
 
   /*
    * "/" focuses the search from anywhere on the page, the way it does on
@@ -77,7 +87,14 @@ export function ToolIndex({ hero, note }: ToolIndexProps) {
         <div className={styles.heroInner}>
           {hero}
 
-          <div className={styles.search}>
+          <form
+            role="search"
+            className={styles.search}
+            onSubmit={(event) => {
+              event.preventDefault();
+              openFirst();
+            }}
+          >
             <label htmlFor={searchId} className="visually-hidden">
               Search tools
             </label>
@@ -110,34 +127,56 @@ export function ToolIndex({ hero, note }: ToolIndexProps) {
                 /
               </kbd>
             )}
-          </div>
+          </form>
 
           <p role="status" aria-live="polite" className={styles.count}>
             {searching
               ? shown === 0
                 ? "No tool matches that."
-                : results.exact
-                  ? `${shown} of ${total} ${shown === 1 ? "tools matches" : "tools match"}.`
-                  : `No tool matches every word. ${shown === 1 ? "This is" : `These ${shown} are`} the closest.`
+                : `${
+                    results.readAs
+                      ? `Showing ${shown} for "${results.readAs}".`
+                      : results.exact
+                        ? `${shown} of ${total} ${shown === 1 ? "tools matches" : "tools match"}.`
+                        : `No tool matches every word. ${shown === 1 ? "This is" : `These ${shown} are`} the closest.`
+                  } Enter opens the first.`
               : note}
           </p>
         </div>
       </section>
 
-      <nav aria-label="Categories" className={styles.chips}>
-        {visible.map((group) => (
-          <a
-            key={group.category}
-            href={`#${group.category}`}
-            className={styles.chip}
-            data-empty={group.tools.length === 0 ? "" : undefined}
-          >
-            <span className={styles.chipDot} aria-hidden="true" />
-            {CATEGORY_LABELS[group.category]}
-            <span className={styles.chipCount}>{group.tools.length}</span>
-          </a>
-        ))}
-      </nav>
+      {!searching && (
+        <>
+          <nav aria-label="Categories" className={styles.chips}>
+            {groups.map((group) => (
+              <a key={group.category} href={`#${group.category}`} className={styles.chip}>
+                <CategoryArt category={group.category} className={styles.chipArt} />
+                {CATEGORY_LABELS[group.category]}
+                <span className={styles.chipCount}>{group.tools.length}</span>
+              </a>
+            ))}
+          </nav>
+
+          <section className={styles.popular} aria-labelledby="popular-title">
+            <h2 id="popular-title" className={styles.popularTitle}>
+              Popular
+            </h2>
+            <ul className={styles.popularList}>
+              {HOME_POPULAR.map((slug) => {
+                const tool = requireTool(slug);
+                return (
+                  <li key={slug}>
+                    <HoverLink href={toolPath(tool)} className={styles.popularLink}>
+                      <ToolIcon name={tool.icon} className={styles.popularIcon} />
+                      {tool.name}
+                    </HoverLink>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </>
+      )}
 
       {shown === 0 && (
         <div className={styles.empty}>
@@ -152,11 +191,17 @@ export function ToolIndex({ hero, note }: ToolIndexProps) {
         </div>
       )}
 
-      {visible.map(
-        (group) =>
-          group.tools.length > 0 && (
-            <CategorySection key={group.category} category={group.category} tools={group.tools} searching={searching} />
-          ),
+      {/* What was searched for comes in one list, the likeliest first; the catalogue comes by category. */}
+      {results ? (
+        <ul ref={listRef} aria-label="Tools found" className={`${styles.grid} ${styles.found}`}>
+          {results.slugs.map((slug) => (
+            <li key={slug}>
+              <ToolCard tool={requireTool(slug)} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        groups.map((group) => <CategorySection key={group.category} category={group.category} tools={group.tools} />)
       )}
     </>
   );
@@ -165,35 +210,34 @@ export function ToolIndex({ hero, note }: ToolIndexProps) {
 interface CategorySectionProps {
   category: ToolCategory;
   tools: ToolMeta[];
-  searching: boolean;
 }
 
-function CategorySection({ category, tools, searching }: CategorySectionProps) {
+function CategorySection({ category, tools }: CategorySectionProps) {
   const { popular } = CATEGORY_PAGES[category];
   return (
     <section id={category} className={styles.group} aria-labelledby={`${category}-title`}>
       <header className={styles.groupHead}>
         <CategoryArt category={category} className={styles.art} />
         <h2 id={`${category}-title`} className={styles.groupTitle}>
-          <Link href={categoryPath(category)} className={styles.groupLink}>
+          <HoverLink href={categoryPath(category)} className={styles.groupLink}>
             {CATEGORY_LABELS[category]}
-          </Link>
+          </HoverLink>
           <span className={styles.groupCount}>{tools.length}</span>
         </h2>
         <p className={styles.groupBlurb}>{CATEGORY_BLURBS[category]}</p>
       </header>
       <ul className={styles.grid}>
         {tools.map((tool) => (
-          <li key={tool.slug} className={searching || popular.includes(tool.slug) ? undefined : styles.rest}>
+          <li key={tool.slug} className={popular.includes(tool.slug) ? undefined : styles.rest}>
             <ToolCard tool={tool} />
           </li>
         ))}
       </ul>
-      {!searching && tools.length > popular.length && (
-        <Link href={categoryPath(category)} className={styles.all}>
+      {tools.length > popular.length && (
+        <HoverLink href={categoryPath(category)} className={styles.all}>
           {allOfCategory(category)}
           <ArrowRight aria-hidden="true" size={14} strokeWidth={2} />
-        </Link>
+        </HoverLink>
       )}
     </section>
   );

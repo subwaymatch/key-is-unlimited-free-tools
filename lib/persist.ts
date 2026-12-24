@@ -14,7 +14,7 @@
  * `useStoredSettings` applies stored values in an effect instead, which costs
  * one extra render and no correctness.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const PREFIX = "key.is";
 
@@ -45,6 +45,61 @@ export function writeStored(key: string, value: unknown): void {
   }
 }
 
+/* ---- Back to the defaults ----------------------------------------------- */
+
+/** One remembered setting on the page that is showing. */
+interface LiveSetting {
+  /** Whether it is something other than what the page came with. */
+  changed: () => boolean;
+  reset: () => void;
+}
+
+const live = new Map<string, LiveSetting>();
+const watchers = new Set<() => void>();
+let anyChanged = false;
+
+function settingsMoved(): void {
+  const now = [...live.values()].some((setting) => setting.changed());
+  if (now === anyChanged) return;
+  anyChanged = now;
+  for (const watcher of watchers) watcher();
+}
+
+function watchSettings(watcher: () => void): () => void {
+  watchers.add(watcher);
+  return () => watchers.delete(watcher);
+}
+
+/**
+ * Whether the settings on this page have been changed, today or on an earlier
+ * visit, and a way to put them back. A page keeps them from visit to visit,
+ * and a file starts on them the moment it lands, so there has to be a way out
+ * of a 20 KB target somebody set last month.
+ */
+export function useResetSettings(): { changed: boolean; reset: () => void } {
+  const changed = useSyncExternalStore(watchSettings, () => anyChanged, () => false);
+  return { changed, reset: () => live.forEach((setting) => setting.reset()) };
+}
+
+/** Offers one setting to the page's "Reset to defaults", for as long as the page is showing. */
+export function useResettable<T>(key: string, value: T, defaults: T, apply: (value: T) => void): void {
+  const latest = useRef({ value, defaults, apply });
+  latest.current = { value, defaults, apply };
+  useEffect(() => {
+    live.set(key, { changed: () => !sameStored(latest.current.value, latest.current.defaults), reset: () => latest.current.apply(latest.current.defaults) });
+    return () => {
+      live.delete(key);
+      settingsMoved();
+    };
+  }, [key]);
+  useEffect(settingsMoved, [key, value]);
+}
+
+/** Whether two values would be stored as the same thing. */
+function sameStored(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 /**
  * Applies a stored value once on mount, then writes every later change back.
  *
@@ -60,6 +115,9 @@ export function useStoredSettings<T>(
   const applied = useRef(false);
   const applyRef = useRef(apply);
   applyRef.current = apply;
+  /** What the page came with, before anything stored was put in its place. */
+  const [defaults] = useState(value);
+  useResettable(key, value, defaults, apply);
 
   useEffect(() => {
     if (applied.current) return;

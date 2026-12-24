@@ -121,7 +121,7 @@ export function EpubToTextApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop an EPUB and get the book as one text file, chapter after chapter in reading order, with a blank line between paragraphs, or as Markdown with its headings, lists and emphasis kept. Nothing is uploaded."
+      lead="Drop an EPUB and get the book as one text file, chapter after chapter in reading order, with a blank line between paragraphs, or as Markdown with its headings, lists and emphasis kept."
       queue={queue}
       settings={toolSettings}
       busyLabel="Reading"

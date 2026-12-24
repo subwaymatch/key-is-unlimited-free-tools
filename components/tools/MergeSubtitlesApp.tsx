@@ -168,7 +168,7 @@ export function MergeSubtitlesApp() {
 
   const readyEntries = entries.filter((entry) => entry.status === "ready");
   const invalid = !secondary
-    ? "Choose the second language's subtitle file before adding the first."
+    ? "Choose the second language's subtitle file."
     : settings.targets.length === 0
       ? "Choose at least one output format below."
       : null;
@@ -190,7 +190,7 @@ export function MergeSubtitlesApp() {
   return (
     <ToolFrame
       tool={tool}
-      lead="Choose the subtitle file for the second language, drop the file for the first, and get one file with both: the second language at the top of the picture and the first at the bottom, or the two folded into one cue for players that show a single line. For learning a language, or for a room that speaks two. Nothing is uploaded, and nothing is downloaded either."
+      lead="Choose the subtitle file for the second language, drop the file for the first, and get one file with both: the second language at the top of the picture and the first at the bottom, or the two folded into one cue for players that show a single line. For learning a language, or for a room that speaks two."
       footer={
         <>
           <p>
@@ -199,19 +199,18 @@ export function MergeSubtitlesApp() {
             combined one, so lines that merely touch stay apart. A second-language cue with no
             first-language cue to sit under is kept on its own.
           </p>
-          <p>Your files never leave this device. The merge is a few lines of JavaScript, run in your browser.</p>
+          <p>The merge is a few lines of JavaScript, run in your browser.</p>
         </>
       }
     >
       <DropZone
         onFiles={addFiles}
         compact={entries.length > 0}
-        disabled={invalid !== null}
         warmsEngine={false}
         accept={ACCEPT}
         inputLabel="Choose the first language's subtitle files"
         headline="Drop the first language's subtitle file here"
-        subhead={secondary ? `It will be merged with ${secondary.name}` : "Choose the second language's file in the panel first"}
+        subhead={secondary ? `It will be merged with ${secondary.name}` : "It waits here until the second language's file is chosen below"}
       />
 
       <div className={toolStyles.settings}>

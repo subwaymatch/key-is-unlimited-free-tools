@@ -109,7 +109,7 @@ export function MarkdownToHtmlApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a README, notes or docs written in Markdown and get a web page back: headings, lists, tables, task lists, code blocks and links laid out to read and print, or just the HTML to paste somewhere else. Nothing is uploaded."
+      lead="Drop a README, notes or docs written in Markdown and get a web page back: headings, lists, tables, task lists, code blocks and links laid out to read and print, or just the HTML to paste somewhere else."
       queue={queue}
       settings={toolSettings}
       busyLabel="Rendering"

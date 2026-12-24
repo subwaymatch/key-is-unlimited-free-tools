@@ -72,7 +72,7 @@ export function CleanCsvApp() {
   const toolSettings: PlainSettings = {
     title: "What to clean",
     defaultOpen: true,
-    invalid: () => (chosen.length === 0 ? "Tick at least one step before adding a file." : null),
+    invalid: () => (chosen.length === 0 ? "Tick at least one step." : null),
     summary: () => `${chosen.map((step) => STEPS.find((entry) => entry.value === step)?.label.toLowerCase()).join(", ")}; ${settings.header ? "first row is the header" : "no header"}`,
     render: () => (
       <>
@@ -100,7 +100,7 @@ export function CleanCsvApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a CSV and get it back tidied: cells trimmed of stray spaces, duplicate rows removed, empty rows and empty columns dropped, every row the same width, written back with the delimiter it came with. Nothing is uploaded."
+      lead="Drop a CSV and get it back tidied: cells trimmed of stray spaces, duplicate rows removed, empty rows and empty columns dropped, every row the same width, written back with the delimiter it came with."
       queue={queue}
       settings={toolSettings}
       busyLabel="Cleaning"

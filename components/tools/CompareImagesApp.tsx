@@ -111,7 +111,7 @@ export function CompareImagesApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop two versions of a picture - two screenshots, a design and its render, a photo before and after an edit - and get back a picture of where they differ, with every changed pixel in red over a faded copy of the first, and a count. Nothing is uploaded."
+      lead="Drop two versions of a picture - two screenshots, a design and its render, a photo before and after an edit - and get back a picture of where they differ, with every changed pixel in red over a faded copy of the first, and a count."
       queue={queue}
       settings={toolSettings}
       action="Compare the two pictures"

@@ -103,7 +103,7 @@ export function AudioToVideoApp() {
   const toolSettings: ToolSettings = {
     title: "Backdrop & size",
     defaultOpen: true,
-    invalid: () => (needsImage ? "Choose a picture, or another backdrop, before adding a file." : null),
+    invalid: () => (needsImage ? "Choose a picture, or another backdrop." : null),
     summary: () =>
       `${settings.backdrop === "image" ? (image ? image.name : "no picture yet") : settings.backdrop === "colour" ? (BACKDROP_COLOURS.find((colour) => colour.id === settings.colour)?.label.toLowerCase() ?? settings.colour) : "waveform"}, ${size.label}`,
     render: () => (
@@ -155,7 +155,7 @@ export function AudioToVideoApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop an MP3, a WAV, an M4A or any audio file and get it back as an MP4 for YouTube or a feed: the sound under a plain colour, a picture you choose, or a waveform drawn as it plays. An MP4 holds AAC, MP3, AC-3, E-AC-3 and ALAC, and those are copied across untouched; anything else - WAV, FLAC, Ogg, Opus - is made AAC, and the card says which happened. Nothing is uploaded."
+      lead="Drop an MP3, a WAV, an M4A or any audio file and get it back as an MP4 for YouTube or a feed: the sound under a plain colour, a picture you choose, or a waveform drawn as it plays. An MP4 holds AAC, MP3, AC-3, E-AC-3 and ALAC, and those are copied across untouched; anything else - WAV, FLAC, Ogg, Opus - is made AAC, and the card says which happened."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
@@ -163,7 +163,7 @@ export function AudioToVideoApp() {
         accept: MEDIA_ACCEPT,
         inputLabel: "Choose audio files",
         headline: "Drop audio files here",
-        subhead: needsImage ? "Choose a picture below before adding a file" : `Each file becomes a ${size.label} MP4 - change the backdrop below`,
+        subhead: needsImage ? "Choose a picture below" : `Each file becomes a ${size.label} MP4 - change the backdrop below`,
       }}
       note={`A still backdrop is written at ${STILL_FPS} frames a second, which every player and every upload form accepts and which keeps an hour of podcast to a few minutes of encoding and a few tens of megabytes; the waveform runs at ${WAVEFORM_FPS} and costs about real time. MP3 and AAC go into the MP4 as they are; WAV, FLAC, Opus and the rest are encoded to AAC at 192 kbps.`}
     />

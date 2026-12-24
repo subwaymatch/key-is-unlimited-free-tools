@@ -195,6 +195,8 @@ export interface ToolMeta {
    * structured data states. Defaults to "ffmpeg", which most tools are.
    */
   engine?: "ffmpeg" | "browser";
+  /** On a page for one conversion ("HEIC to JPG"), the tool it is a page of. */
+  variantOf?: string;
 }
 
 export const CATEGORY_LABELS: Record<ToolCategory, string> = {
@@ -645,9 +647,9 @@ export const TOOLS: readonly ToolMeta[] = [
   {
     slug: "convert-image",
     name: "Convert image",
-    tagline: "JPEG, PNG, WebP, GIF, BMP and AVIF to JPEG, PNG or WebP, in bulk. HEIC in Safari.",
+    tagline: "HEIC, WebP, PNG, AVIF, GIF and BMP pictures to JPEG, PNG or WebP, in bulk.",
     description:
-      "Convert pictures between JPEG, PNG and WebP entirely in your browser, from any format it can open, including HEIC and AVIF where it can, at a quality you choose. Metadata is left behind. Nothing is uploaded.",
+      "Convert pictures between JPEG, PNG and WebP entirely in your browser, from any format it can open and from HEIC, the format of iPhone photos, at a quality you choose. Metadata is left behind. Nothing is uploaded.",
     category: "images",
     icon: "picture",
     accepts: "Image files",
@@ -741,9 +743,9 @@ export const TOOLS: readonly ToolMeta[] = [
   {
     slug: "delete-pdf-pages",
     name: "Delete PDF pages",
-    tagline: "Take pages out of a PDF by number or range.",
+    tagline: "Click the pages to take out of a PDF, or type their numbers.",
     description:
-      "Delete pages from a PDF entirely in your browser: type the pages or ranges to remove, the way a print dialog takes them, and get the document back without them. Nothing is uploaded.",
+      "Delete pages from a PDF entirely in your browser: click the pages to remove, or type them the way a print dialog takes them, and get the document back without them. Nothing is uploaded.",
     category: "documents",
     icon: "deletepages",
     accepts: "PDF files",
@@ -834,9 +836,9 @@ export const TOOLS: readonly ToolMeta[] = [
   {
     slug: "crop-image",
     name: "Crop image",
-    tagline: "Square, 4:5, 16:9, 9:16 and the rest, centred, in bulk.",
+    tagline: "A box dragged over the part to keep, any shape or square, 4:5, 16:9 and 9:16, in bulk.",
     description:
-      "Crop pictures to a shape entirely in your browser: square for a profile, 4:5 and 9:16 for a feed or a story, 16:9 for a thumbnail, 3:2 and 4:3 for a print, centred on the picture, as many at once as you like. Nothing is uploaded.",
+      "Crop pictures entirely in your browser: drag a box over the part to keep, in any shape or a fixed one - square for a profile, 4:5 and 9:16 for a feed or a story, 16:9 for a thumbnail, 3:2 and 4:3 for a print - as many at once as you like. Nothing is uploaded.",
     category: "images",
     icon: "crop",
     accepts: "Image files",
@@ -966,9 +968,9 @@ export const TOOLS: readonly ToolMeta[] = [
   {
     slug: "reorder-pdf-pages",
     name: "Reorder PDF pages",
-    tagline: "Reverse a PDF, or put its pages in the order you type.",
+    tagline: "Reverse a PDF, or click its pages into the order you want.",
     description:
-      "Reorder the pages of a PDF entirely in your browser: reverse them, for a scan that went through backwards, or type the order you want, with the pages you do not name following in their own. Nothing is re-drawn, and nothing is uploaded.",
+      "Reorder the pages of a PDF entirely in your browser: reverse them, for a scan that went through backwards, or click or type the order you want, with the pages you do not name following in their own. Nothing is re-drawn, and nothing is uploaded.",
     category: "documents",
     icon: "reorder",
     accepts: "PDF files",
@@ -1170,9 +1172,9 @@ export const TOOLS: readonly ToolMeta[] = [
   {
     slug: "crop-pdf",
     name: "Crop PDF margins",
-    tagline: "White margins trimmed to the content, or millimetres off each edge.",
+    tagline: "White margins trimmed to the content, or a box dragged over the page.",
     description:
-      "Crop the margins of a PDF entirely in your browser: each page trimmed to its own content, for reading a paper on a phone or an e-reader, or the millimetres you type taken off each edge of every page. Nothing is redrawn, and nothing is uploaded.",
+      "Crop the margins of a PDF entirely in your browser: each page trimmed to its own content, for reading a paper on a phone or an e-reader, or cropped to a box you drag or type in millimetres. Nothing is redrawn, and nothing is uploaded.",
     category: "documents",
     icon: "crop",
     accepts: "PDF files",
@@ -1338,9 +1340,9 @@ export const TOOLS: readonly ToolMeta[] = [
   {
     slug: "remove-blank-pages",
     name: "Remove blank pages from PDF",
-    tagline: "The empty pages a scanner adds, found by measuring their ink and taken out.",
+    tagline: "The empty pages a scanner adds, found by their ink, shown to you and taken out.",
     description:
-      "Remove the blank pages from a scanned PDF entirely in your browser: every page is drawn and its ink measured, so the backs of single-sided sheets and the separator pages go, at a sensitivity you choose, and the card names the pages removed. Nothing is uploaded.",
+      "Remove the blank pages from a scanned PDF entirely in your browser: every page is drawn and its ink measured, so the backs of single-sided sheets and the separator pages go, at a sensitivity you choose and after you have seen them. Nothing is uploaded.",
     category: "documents",
     icon: "blankpages",
     accepts: "PDF files",
@@ -2149,6 +2151,37 @@ export function liveToolsByCategory(): { category: ToolCategory; tools: ToolMeta
   })).filter((group) => group.tools.length > 0);
 }
 
+/**
+ * Tools that undo each other or do one job between them, which their names do
+ * not always say: whoever locks a PDF is the one who will want it unlocked.
+ */
+const GOES_WITH: readonly (readonly string[])[] = [
+  ["protect-pdf", "unlock-pdf"],
+  ["merge-pdf", "split-pdf"],
+  ["extract-pdf-pages", "delete-pdf-pages", "reorder-pdf-pages"],
+  ["images-to-pdf", "pdf-to-images"],
+  ["redact-pdf", "check-pdf-redaction"],
+  ["remove-blank-pages", "collate-scans"],
+  ["create-zip", "extract-zip"],
+  ["create-tar", "extract-tar"],
+  ["split-file", "join-files"],
+  ["encrypt-file", "secure-package", "encrypt-note"],
+  ["csv-to-excel", "excel-to-csv"],
+  ["convert-csv", "json-to-csv"],
+  ["excel-to-json", "json-to-excel"],
+  ["create-qr-code", "read-qr-code"],
+  ["split-image", "merge-images"],
+  ["crop-image", "resize-image", "pad-image"],
+  ["video-to-gif", "gif-to-video"],
+  ["merge-videos", "split-video"],
+  ["add-audio", "remove-audio"],
+  ["extract-subtitles", "add-subtitles", "burn-subtitles"],
+  ["extract-audio", "convert-audio", "trim-audio"],
+  ["merge-audio", "split-audio"],
+];
+
+const goesWith = (slug: string): readonly string[] => GOES_WITH.find((group) => group.includes(slug)) ?? [];
+
 /** Words in a slug that nearly every tool of a category shares, so they say nothing about nearness. */
 const COMMON_WORDS = new Set(["to", "and", "add", "file", "files", "image", "images", "video", "audio", "pdf", "csv", "text", "pages"]);
 
@@ -2161,7 +2194,7 @@ function tellingWords(slug: string): string[] {
  *
  * Someone who just finished one job is the visitor most likely to have another,
  * and the likeliest next job is a neighbouring one: first the tools that do
- * the same kind of thing, then the ones listed after this one, going round to
+ * the same kind of thing or undo it, then the ones listed after this one, going round to
  * the start of the category at its end. Always taking the first six, as this
  * used to, showed the same six under every tool and left most of the
  * catalogue with no link from any other tool.
@@ -2172,7 +2205,8 @@ export function relatedTools(slug: string, limit = 6): ToolMeta[] {
   if (!current) return live.slice(0, limit);
 
   const words = tellingWords(slug);
-  const shared = (tool: ToolMeta): number => tellingWords(tool.slug).filter((word) => words.includes(word)).length;
+  const partners = goesWith(slug);
+  const shared = (tool: ToolMeta): number => (partners.includes(tool.slug) ? 10 : 0) + tellingWords(tool.slug).filter((word) => words.includes(word)).length;
   const nearest = (tools: ToolMeta[]): ToolMeta[] => [...tools].sort((a, b) => shared(b) - shared(a));
 
   const siblings = live.filter((tool) => tool.category === current.category);

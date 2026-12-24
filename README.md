@@ -69,7 +69,7 @@ The live tools, each on its own route:
 | `/pdf-to-images` | Every page of a PDF as a JPEG or PNG at 72, 150 or 300 dpi | PDF.js drawing each page to a canvas, the canvas encoded |
 | `/compress-pdf` | A scanned PDF made smaller by redrawing every page as a picture | PDF.js drawing at a chosen dpi, the JPEGs rebuilt into a PDF by pdf-lib at the page's own size |
 | `/pdf-to-text` | The text of a PDF as a text file, a page at a time | PDF.js reading the text layer in order, with line breaks where the text moves down |
-| `/watermark-pdf` | A word across every page, diagonal and faint, or a footer line | Helvetica drawn by pdf-lib with a rotation and an opacity |
+| `/watermark-pdf` | A word across every page, diagonal and faint, or a footer line | Helvetica drawn by pdf-lib with a rotation and an opacity; other scripts drawn by the browser as a picture |
 | `/pdf-metadata` | What a PDF says about itself, cleared or rewritten | pdf-lib reading the Info dictionary and the XMP stream, and dropping both from the file or writing new values |
 | `/find-duplicates` | The files in a drop that are the same file, and how much space the copies take | Sizes first, then SHA-256 of the files sharing a size, grouped |
 | `/extract-pdf-pages` | The pages named, in the order named, as a new PDF | Print-dialog ranges parsed and the pages copied out in that order by pdf-lib |
@@ -104,7 +104,7 @@ The live tools, each on its own route:
 | `/split-image` | A picture cut into a grid of numbered tiles, square if asked | Every edge on a whole pixel, the crop for square tiles centred; one canvas per tile |
 | `/compare-images` | Where two pictures differ, pixel by pixel | Both drawn at their own size, every channel compared against a tolerance; the first faded, the changes red |
 | `/make-transparent` | One colour keyed out to a PNG or WebP | A flood fill from the edges, or every pixel, within a distance on every channel; the pixels just past it faded |
-| `/remove-blank-pages` | A scan's empty pages found and removed | Each page drawn at 50 dpi by PDF.js and its dark pixels counted; pdf-lib removes the ones under the threshold |
+| `/remove-blank-pages` | A scan's empty pages found and removed | Each page drawn at 50 dpi by PDF.js and its dark pixels counted; the ones under the threshold shown before pdf-lib removes them |
 | `/collate-scans` | Fronts and backs from two scanner passes interleaved | The second file's pages read from its end, one after each of the first's, copied by pdf-lib |
 | `/split-pdf-by-size` | A PDF in pieces that each fit under a size | The longest run of pages that saves under the limit, found by writing candidates in a bisection |
 | `/add-image-to-pdf` | A logo, a signature or a stamp on chosen pages | The picture embedded once and drawn on each page, placed on the page as shown and turned with its `/Rotate` |
@@ -201,7 +201,8 @@ worker into `public/ffmpeg/<version>/` and checks that the versions and core che
 `lib/engine/constants.ts` still match what is installed (see
 [The class worker](#the-class-worker) below), and `scripts/copy-pdfjs-assets.mjs`, which does the
 same for PDF.js's worker and data files into `public/pdfjs/<version>/` against the version pinned
-in `lib/pdf/render.ts`.
+in `lib/pdf/render.ts`. `scripts/copy-libheif.mjs` does it a third time for libheif, which opens
+HEIC photos, into `public/libheif/<version>/` against the version in `lib/images/heic.ts`.
 
 ```bash
 npm test             # unit tests: parsers, format catalogues, core loader, conversion queue
@@ -303,6 +304,7 @@ lib/pdf/
 lib/zip/archive.ts   ZIPs written and read through fflate, streamed
 public/fonts/        DejaVu Sans, the one font the burn-in and watermark tools have, with its licence
 public/pdfjs/        PDF.js's worker, fonts, CMaps and decoders, copied in at build time (gitignored)
+public/libheif/      libheif as WebAssembly and its licence, copied in at build time (gitignored)
 lib/engine/
   types.ts           the engine contract, and the OutputFormat shape every tool's catalogue uses
   ffmpegEngine.ts    ffmpeg.wasm implementation - mount, probe, run a plan (one pass or two), scan, merge
@@ -728,7 +730,9 @@ and `scale2ref` sizes it against the video's own width, so the same setting give
 proportion on a phone clip and a 4K one, then `colorchannelmixer=aa=` sets its opacity and
 `overlay` puts it at a corner or the centre with the margin in the same fraction. A line of text
 is `drawtext` in DejaVu Sans, the font the burn-in tool already ships, read from a text file
-written into the core so a quote or a colon in the caption cannot break the filter. Either way
+written into the core so a quote or a colon in the caption cannot break the filter. Words in a script
+that font lacks, such as Korean or Arabic, are drawn by the browser in the visitor's own fonts and
+laid over the video as a picture of the same height. Either way
 the picture is encoded once and the sound copied. The image tool does the same on the canvas.
 
 Frames are one seek-and-grab per frame rather than one `fps` run: `-ss` before the input jumps
@@ -757,7 +761,11 @@ page for a job per file; `CombineApp` is the page for many files into one thing,
 order and one result.
 
 The image tools are the canvas. Every browser decodes JPEG, PNG, WebP, GIF and BMP, most decode
-AVIF and Safari decodes HEIC; `createImageBitmap` with `imageOrientation: "from-image"` gives the
+AVIF and Safari alone decodes HEIC, the format iPhones save photos in; everywhere else a HEIC goes
+to libheif, compiled to WebAssembly (`lib/images/heic.ts`). It is 1.5 MB, fetched from the site
+itself the first time a HEIC is dropped and never before, and it runs in a worker of its own, so the
+page keeps moving while a 12-megapixel photo is decoded. libheif is LGPL-3.0: it is served as the
+unmodified files of its npm package, with its licence beside them. `createImageBitmap` with `imageOrientation: "from-image"` gives the
 picture the right way up, the picture is drawn in halves down to the size asked for so every step
 averages the pixels it drops, and `toBlob` or `convertToBlob` writes JPEG, PNG or WebP (Safari
 writes no WebP, and the panel says so). What comes out carries no metadata and no colour profile.
@@ -789,10 +797,12 @@ PDFs go through pdf-lib, chosen for its MIT licence where Ghostscript and MuPDF 
 across; splitting copies each range out as its own document, with the ranges parsed the way a print
 dialog takes them ("1-3, 5, 8-"); rotating sets the page's rotation rather than re-drawing;
 removing takes the page out of the file (see below); numbering draws Helvetica, which every viewer
-carries, at the position asked. Pictures become pages with an upright JPEG or PNG embedded as it is
-and anything else drawn again by the browser. A password-protected PDF is refused with a reason.
+carries, at the position asked. Pictures become pages with an upright JPEG or PNG embedded with its
+pixels untouched and its metadata taken out, and anything else drawn again by the browser. A
+password-protected PDF is refused with a reason and a link to Unlock PDF, which takes the file along.
 Stamping a word across the page and rewriting the Info dictionary are pdf-lib too: the stamp is
-Helvetica drawn with a rotation and an opacity, and clearing metadata empties the Info dictionary
+Helvetica drawn with a rotation and an opacity, or, in a script Helvetica has no letters for, the
+words drawn once by the browser and placed as a picture on every page; clearing metadata empties the Info dictionary
 and drops every XMP stream, the catalog's and those inside pictures, with the document ID and
 applications' private data.
 
@@ -1210,8 +1220,34 @@ Most settings carry over to the next file, and a file starts the moment it lands
 are about one file: the pages to delete, a title, the checksum a page printed. A tool names those
 with `perFile` (`lib/perFile.ts`), and they are emptied once a drop has taken them, with a button
 that puts the last entry back. Emptying them is not a change of settings, so it never offers a
-rerun. Where such a field is required the drop zone waits for it, and a click or a drop goes to
-the field instead of doing nothing.
+rerun.
+
+Settings that are remembered can also be wrong a month later. A panel whose settings are not the
+ones the page comes with offers "Reset to defaults" at its foot (`useResetSettings` in
+`lib/persist.ts`).
+
+### Files that wait, and questions on a card
+
+A tool takes a file whenever it is dropped. When something has to be filled in first - a password, a
+list of pages - the file is held (`components/HeldFiles.tsx`), with a line saying what it waits for
+and a button that starts it. The tools where the choice is made by eye hold every file, and show it:
+`before` on `PlainToolApp` names the button and draws what there is to look at. `PagePicker` draws the
+pages of a PDF as they scroll into view, and a click on one writes its number into the field that can
+also be typed in, so the two never disagree; `CropStage` is a box to drag over a picture or over the
+first page of a PDF, with the arithmetic in `lib/images/cropBox.ts`.
+
+A tool can also find out only from the file that it has to ask. A run that returns `ask` instead of
+outputs puts the question on that file's card and is called again with the answer as its fifth
+argument (`lib/plainQueue.ts`). Unlock PDF asks for a password that way, and again after a wrong one;
+Remove blank pages shows the pages it takes for blank and removes the ones left marked. A page with
+text that can be selected, a form field or a comment on it is never taken for blank.
+
+### From one tool to the next
+
+A finished PDF or picture offers the tools it is most often taken to next, and a file refused for a
+reason another tool can fix (`tool` on `PlainError`) links there. Either way the file goes along:
+`lib/handoff.ts` keeps it in the page's memory while the link is followed, and the next page takes it
+as if it had been dropped. Files can be pasted on any tool page as well as dropped.
 
 The tools that make one file of many keep the last result when the list changes, and say that it
 is from before the change. A new run replaces it when it succeeds; one that fails or is cancelled
@@ -1226,8 +1262,8 @@ instead of carrying the catalogue around. Every page used to hold the whole list
 menu, in the footer and in the page's own data, which came to a third of a megabyte of HTML.
 
 The header is sticky: the mark and wordmark, an "All tools" menu on Base UI's Navigation Menu, and
-the promise in three words at the far end. The menu shows all seven categories without scrolling,
-each with its most wanted tools and a link to its page; on a phone, the seven links alone. It is
+the promise in three words at the far end. The menu opens on a search box (`components/MenuSearch.tsx`)
+over all seven categories, shown without scrolling, each with its most wanted tools and a link to its page; on a phone, the seven links alone. It is
 rendered when it opens. The footer carries the same links as plain anchors in the HTML, and a tool
 or category being looked at is marked `aria-current="page"` in the menu.
 
@@ -1236,11 +1272,17 @@ anywhere on the page. `lib/toolSearch.ts` does the finding: a word matches the s
 a tool's name, tagline, slug or category, or in a short list of other names for the job; "combine"
 finds what "merge" does, and words such as "how to" and "online" are passed over. "X to Y" is read
 as a direction, so "mp4 to mp3" and "mp3 to mp4" find different tools. When nothing has every word,
-the nearest are shown and called that. The list is in the server-rendered HTML in full, so a crawler
+the nearest are shown and called that. A word that is in nothing at all is taken for a slip of the
+finger and read as the nearest one that is ("comrpess"), and the page says what it was read as. The
+results come in one list with the likeliest first, and Enter opens that one. The list is in the server-rendered HTML in full, so a crawler
 and a visitor without JavaScript get the whole catalogue either way; on a phone the stylesheet shows
 the most wanted of each category and a link to the rest until something is typed. Under the search, a
-row of chips jumps to each category, and every tool page opens with a breadcrumb through its
-category's page and ends with six neighbouring tools.
+row of chips jumps to each category and a short row holds the most wanted tools, and every tool page
+opens with a breadcrumb through its category's page and ends with six neighbouring tools, the one that
+undoes it first (`relatedTools`).
+
+Links are fetched ahead when a pointer or the focus reaches them (`components/ui/HoverLink.tsx`), not
+when they scroll into view, which on a page of 158 links fetched dozens of pages nobody had asked for.
 
 ### Being found
 
@@ -1252,11 +1294,17 @@ picture, for every kind of page, and `tests/seo.test.ts` holds them to what fits
 title with the site's name, 160 for a description, no two alike. A title claims only what works in
 every browser.
 
+Most people search for two formats, not for a tool, so the commonest conversions have pages of their
+own: `/heic-to-jpg`, `/mp4-to-mp3`, `/pdf-to-jpg` and ten more, listed in `lib/conversions.ts`. Each is
+the tool that does it, set to that conversion and remembering its settings apart, under its own name,
+with a few questions answered about that pair. They are linked from the tool and from each other. A
+pair gets a page only when there is something to say about it; the rest are redirects.
+
 `app/og/[file]/route.tsx` draws a 1200 by 630 picture for each page while the site is built, and they
 are served as plain PNGs; it sets them in Inter from `@fontsource/inter`, because the renderer cannot
 read the WOFF2 that `next/font` fetches. `app/robots.ts` names the sitemap; Cloudflare's managed
 `robots.txt`, if it is on for the zone, is put in front of it. `public/_redirects` sends the other
-names people guess (`/unzip`, `/pdf-to-jpg`, `/combine-pdf`) to the tool. Structured data describes the
+names people guess (`/unzip`, `/pdf-to-png`, `/combine-pdf`) to the tool. Structured data describes the
 site, each category as a list, and each tool as a free web application with the trail to it.
 
 ### Styling
@@ -1458,6 +1506,7 @@ node scripts/verify-video-tools.mjs                         # the video tools an
 node scripts/verify-plain-tools.mjs                         # the PDF, data, file and image tools of the fourth, fifth and sixth batches, no ffmpeg needed
 node scripts/verify-plain-tools-2.mjs                       # the seventh batch: PDF passwords and forms, e-mail, e-books, SQLite, CSV, XML, GPS, HAR, certificates, secrets, SVG, passport photos
 node scripts/verify-plain-tools-3.mjs                       # the eighth batch: text formats, QR codes, developer inspectors, 3D, redaction, pictures, GPS merging, passwords, encryption and site preview
+node scripts/verify-workflows.mjs                           # what the tools share: files that wait, questions on a card, pages and crops by eye, HEIC, paste, search, reset, a phone
 node scripts/verify-large-file.mjs                          # >2 GiB input
 ```
 
@@ -1709,15 +1758,15 @@ calling large-file support universal.
   track, such as AVI, comes back as an MKV.
 - A still backdrop under audio is written at 5 frames a second. Every player and upload form
   tested accepts it; a site that insists on 24 or more wants the waveform, which runs at 25.
-- Which picture formats can be opened is the browser's decision: HEIC opens in Safari and nowhere
-  else, TIFF in Safari only, and Safari writes no WebP. A picture that comes out of the canvas
+- Which picture formats can be opened is the browser's decision, HEIC aside: TIFF opens in Safari
+  only, and Safari writes no WebP. A picture that comes out of the canvas
   carries no colour profile, so a photo in a wide-gamut profile is converted to sRGB.
 - Metadata removal without re-encoding covers JPEG, PNG and WebP. HEIC, AVIF and GIF are pointed
   at the converter, which writes no metadata at all.
 - PDFs and ZIPs are worked on in memory, since pdf-lib and fflate build their output there; a
   multi-gigabyte one needs that much room in the browser. The ZIPs written are classic ZIP, up to
-  4 GB per file and in all; ZIP64 is read but not written. Password-protected PDFs and ZIPs are
-  refused.
+  4 GB per file and in all; ZIP64 is read but not written. Password-protected ZIPs are refused,
+  and a password-protected PDF has to go through Unlock PDF first.
   "Download all" writes one of these archives rather than firing a download per file, which is
   what made Chrome ask whether the site may save several at once.
 - Merging or splitting PDFs copies pages, not documents: bookmarks and form fields do not carry
@@ -1728,8 +1777,11 @@ calling large-file support universal.
   a PDF library with an object-level optimiser, which none of the permissively licensed ones has.
 - Text extraction reads the text layer PDF.js finds. A scanned PDF has none and comes back empty
   per page; turning the picture into text is OCR, which is not built.
-- A watermark's text and a PDF stamp are set in DejaVu Sans and Helvetica respectively, which
-  cover Latin, Greek and Cyrillic; other scripts need a font the site does not ship.
+- A watermark's text and a PDF stamp are set in DejaVu Sans and Helvetica respectively. A script they
+  lack is drawn as a picture in a font of the visitor's own device, so on a PDF it can be seen but not
+  searched, and a script the device has no font for cannot be drawn.
+- Subtitles burned into a video have DejaVu Sans alone: Latin, Greek and Cyrillic. The page says so
+  when a file has lines in another script.
 - Frames are grabbed at most 64 at a time, and each is a seek from the start of the file, so a
   frame a second over a long video takes a while; the card says how many were skipped.
 - Joining audio files by copy needs the same codec, sample rate and channel layout; anything else

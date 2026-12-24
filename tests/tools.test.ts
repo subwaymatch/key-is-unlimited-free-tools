@@ -131,6 +131,12 @@ describe("requireTool", () => {
 });
 
 describe("relatedTools", () => {
+  it("puts a tool next to the one that undoes it", () => {
+    for (const [tool, other] of [["protect-pdf", "unlock-pdf"], ["unlock-pdf", "protect-pdf"], ["split-pdf", "merge-pdf"], ["create-zip", "extract-zip"], ["excel-to-csv", "csv-to-excel"]]) {
+      expect(relatedTools(tool)[0].slug, tool).toBe(other);
+    }
+  });
+
   it("never includes the tool being shown", () => {
     for (const tool of liveTools()) {
       expect(relatedTools(tool.slug).map((related) => related.slug)).not.toContain(tool.slug);

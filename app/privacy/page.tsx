@@ -100,13 +100,27 @@ export default function Page() {
         <h2 className={styles.heading}>Metadata in your outputs</h2>
         <p>
           Files carry more than picture and sound. A clip from a phone records the time it was
-          taken, the model of the phone and often the GPS position of where you were standing. By
-          default every tool here removes that from the file it produces; the &quot;Output
-          options&quot; panel on each tool turns it back on if you want the tags kept. The{" "}
-          <Link href="/remove-metadata" className={styles.link}>
-            metadata remover
+          taken, the model of the phone and often the GPS position of where you were standing. The
+          video, audio and picture tools leave that out of the files they make unless you ask for
+          it: the video and audio tools have a switch for it in their settings, and the tag
+          editor, whose job is tags, keeps the ones a file has.
+        </p>
+        <p>
+          The PDF tools that rearrange a document - split, merge, rotate, reorder, delete and the
+          rest - are different. They keep its title, its author and the program that made it,
+          because those are usually part of the document.{" "}
+          <Link href="/pdf-metadata" className={styles.link}>
+            Edit PDF metadata
           </Link>{" "}
-          does the same thing to a file you already have.
+          shows what a PDF says about itself and clears it. For files you already have there are a{" "}
+          <Link href="/remove-metadata" className={styles.link}>
+            remover for video and audio
+          </Link>{" "}
+          and one{" "}
+          <Link href="/remove-image-metadata" className={styles.link}>
+            for photos
+          </Link>
+          .
         </p>
       </section>
 

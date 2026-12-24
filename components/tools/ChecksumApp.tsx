@@ -82,7 +82,7 @@ export function ChecksumApp() {
     title: "Algorithms & the hash to check",
     defaultOpen: true,
     perFile: perFileFields({ value: settings.expected, blank: "", set: (expected) => setSettings((previous) => ({ ...previous, expected })), cleared: "The checksum to compare with was cleared for the next file." }),
-    invalid: () => (settings.algorithms.length === 0 ? "Tick at least one algorithm before adding a file." : null),
+    invalid: () => (settings.algorithms.length === 0 ? "Tick at least one algorithm." : null),
     summary: () => `${settings.algorithms.map((id) => HASH_ALGORITHMS.find((entry) => entry.id === id)?.label ?? id).join(", ") || "none"}${settings.expected.trim() ? ", compared" : ""}`,
     render: () => (
       <>
@@ -116,7 +116,7 @@ export function ChecksumApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop any file - an installer, a disk image, a backup - and get its SHA-256, SHA-1, MD5 or CRC-32, then check it against the one the download page printed. The file is read from disk in pieces, so a 40 GB image is hashed with the memory flat. Nothing is uploaded."
+      lead="Drop any file - an installer, a disk image, a backup - and get its SHA-256, SHA-1, MD5 or CRC-32, then check it against the one the download page printed. The file is read from disk in pieces, so a 40 GB image is hashed with the memory flat."
       queue={queue}
       settings={toolSettings}
       busyLabel="Hashing"

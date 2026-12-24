@@ -108,7 +108,7 @@ export function AudioWaveformApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop an audio file, or a video, and get its waveform as a PNG on a transparent background, ready for a podcast page, a cover or a post; or a spectrogram, which shows what is in the sound and where. Nothing is uploaded."
+      lead="Drop an audio file, or a video, and get its waveform as a PNG on a transparent background, ready for a podcast page, a cover or a post; or a spectrogram, which shows what is in the sound and where."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}

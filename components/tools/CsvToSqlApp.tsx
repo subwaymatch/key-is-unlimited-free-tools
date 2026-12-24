@@ -109,7 +109,7 @@ export function CsvToSqlApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a CSV and get the SQL that loads it: a CREATE TABLE with a type worked out for every column and INSERT statements for the rows, with names quoted and text escaped the way PostgreSQL, MySQL, SQLite or standard SQL want. Nothing is uploaded."
+      lead="Drop a CSV and get the SQL that loads it: a CREATE TABLE with a type worked out for every column and INSERT statements for the rows, with names quoted and text escaped the way PostgreSQL, MySQL, SQLite or standard SQL want."
       queue={queue}
       settings={toolSettings}
       busyLabel="Writing"

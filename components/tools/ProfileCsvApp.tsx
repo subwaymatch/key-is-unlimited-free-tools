@@ -113,7 +113,7 @@ export function ProfileCsvApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a CSV and see what is in it before you trust it: every column's type, how many cells are empty, the range of the numbers, how many distinct values there are and which come up most, in one pass over a file of any size. Nothing is uploaded."
+      lead="Drop a CSV and see what is in it before you trust it: every column's type, how many cells are empty, the range of the numbers, how many distinct values there are and which come up most, in one pass over a file of any size."
       queue={queue}
       settings={toolSettings}
       busyLabel="Profiling"

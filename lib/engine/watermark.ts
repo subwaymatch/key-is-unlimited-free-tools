@@ -27,6 +27,8 @@ export interface WatermarkImage {
   bytes: Uint8Array;
   mimeType: string;
   key: string;
+  /** The height it is drawn at, as a share of the frame's, in place of a share of its width. */
+  ofHeight?: number;
 }
 
 export interface WatermarkSettings {
@@ -104,12 +106,16 @@ export function textPosition(position: WatermarkPosition, margin: number): { x: 
  * video), while main_w, main_h and mdar are the picture being scaled. A
  * width written as main_w*0.2 is a fifth of the logo's own width - a
  * 16-pixel mark on a 4K frame - which is what the browser run measured.
+ *
+ * A line of text drawn as a picture is sized by the frame's height instead,
+ * the way drawtext sizes one: a long line is wide, not small.
  */
-export function imageWatermarkGraph(settings: WatermarkSettings, odd = false): string {
+export function imageWatermarkGraph(settings: WatermarkSettings, odd = false, ofHeight?: number): string {
   const { x, y } = overlayPosition(settings.position, settings.margin);
+  const scaled = ofHeight === undefined ? `w='iw*${settings.size}':h='ow/mdar'` : `w='oh*mdar':h='ih*${ofHeight}'`;
   return (
     `[1:v]format=rgba,colorchannelmixer=aa=${settings.opacity}[mark];` +
-    `[mark][0:v:0]scale2ref=w='iw*${settings.size}':h='ow/mdar'[scaled][base];` +
+    `[mark][0:v:0]scale2ref=${scaled}[scaled][base];` +
     `[base][scaled]overlay=x='${x}':y='${y}':format=auto${odd ? `,${EVEN_FRAME}` : ""}[v]`
   );
 }
@@ -122,7 +128,7 @@ export function imageWatermarkGraph(settings: WatermarkSettings, odd = false): s
 export function textWatermarkFilter(settings: WatermarkSettings): string {
   const { x, y } = textPosition(settings.position, settings.margin);
   return (
-    `drawtext=fontfile=${BURN_FONT_PATH}:textfile=${WATERMARK_TEXT_PATH}:expansion=none:fontsize=h*${settings.size / 4}` +
+    `drawtext=fontfile=${BURN_FONT_PATH}:textfile=${WATERMARK_TEXT_PATH}:expansion=none:fontsize=h*${textShare(settings)}` +
     `:fontcolor=white@${settings.opacity}:borderw=2:bordercolor=black@${settings.opacity}:x='${x}':y='${y}'`
   );
 }
@@ -140,7 +146,7 @@ export function imageWatermarkFormat(image: WatermarkImage, settings: WatermarkS
     plan(probe, context) {
       const container = pictureContainer(probe, context);
       return {
-        args: ["-i", path, "-filter_complex", imageWatermarkGraph(settings, hasOddSide(probe.video)), "-map", "[v]", "-map", "0:a:0?", "-sn", "-dn", ...H264_ENCODE, "-crf", "20", ...pictureAudioArgs(probe, container), ...containerArgs(container)],
+        args: ["-i", path, "-filter_complex", imageWatermarkGraph(settings, hasOddSide(probe.video), image.ofHeight), "-map", "[v]", "-map", "0:a:0?", "-sn", "-dn", ...H264_ENCODE, "-crf", "20", ...pictureAudioArgs(probe, container), ...containerArgs(container)],
         scratchFiles,
         ...container,
         mode: "encode",
@@ -153,6 +159,11 @@ export function imageWatermarkFormat(image: WatermarkImage, settings: WatermarkS
       return sizeBlocker(estimateEncodedBytes(probe, context, 160), "The watermarked video");
     },
   };
+}
+
+/** The font size of a line of text, as a share of the frame's height. */
+export function textShare(settings: WatermarkSettings): number {
+  return settings.size / 4;
 }
 
 /** A line of text drawn on every frame. */
