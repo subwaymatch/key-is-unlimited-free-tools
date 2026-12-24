@@ -10,6 +10,7 @@ import { pictureForPdf } from "@/lib/pdf/pictures";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { CombineOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
+import { conversionTool, type ConversionPageProps } from "@/lib/variant";
 
 import { CombineApp } from "../CombineApp";
 import type { PlainSettings } from "../PlainToolApp";
@@ -31,13 +32,14 @@ function isPdfSettings(value: unknown): value is ImagesToPdfSettings {
 }
 
 /** Pictures into one PDF, a page each. */
-export function ImagesToPdfApp() {
+export function ImagesToPdfApp({ page }: { page?: ConversionPageProps }) {
+  const key = page?.slug ?? "images-to-pdf";
   const [settings, setSettings] = useState<ImagesToPdfSettings>({ page: "a4", margin: 36 });
-  useStoredSettings(storageKey("settings", "images-to-pdf"), settings, setSettings, isPdfSettings);
+  useStoredSettings(storageKey("settings", key), settings, setSettings, isPdfSettings);
 
   const queue = useMemo<CombineOptions<ImagesToPdfSettings>>(
     () => ({
-      key: "images-to-pdf",
+      key,
       settings,
       reject: rejectNonImage,
       inspect: async (file) => {
@@ -60,7 +62,7 @@ export function ImagesToPdfApp() {
         return { outputs: [{ label: `PDF, ${pages.length} ${pages.length === 1 ? "page" : "pages"}`, fileName: `${name}.pdf`, blob: new Blob([bytes as BlobPart], { type: "application/pdf" }), kind: "pdf" }] };
       },
     }),
-    [settings],
+    [key, settings],
   );
 
   const toolSettings: PlainSettings = {
@@ -76,8 +78,8 @@ export function ImagesToPdfApp() {
 
   return (
     <CombineApp
-      tool={tool}
-      lead="Drop photos or scans, put them in order, and get one PDF with a page for each: on A4 or Letter turned to suit the picture, or on pages the pictures' own size. JPEGs and PNGs go in exactly as they are. Nothing is uploaded."
+      tool={conversionTool(tool, page)}
+      lead={page?.lead ?? "Drop photos or scans, put them in order, and get one PDF with a page for each: on A4 or Letter turned to suit the picture, or on pages the pictures' own size. JPEGs and PNGs go in exactly as they are."}
       queue={queue}
       settings={toolSettings}
       action="Make the PDF"
@@ -85,7 +87,7 @@ export function ImagesToPdfApp() {
       busyLabel="Writing"
       summary={(files) => (files.length > 0 ? `${files.length} ${files.length === 1 ? "picture" : "pictures"}, one page each, in the order above.` : null)}
       dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: "Pages follow the order below; add them all, then arrange them" }}
-      note="An upright JPEG or PNG is embedded byte for byte, with its metadata; a photo stored on its side, or any other format, is drawn again by the browser as a JPEG, upright and without metadata. A page the picture's own size is the picture at 72 pixels an inch, so a 4000-pixel photo makes a page 56 inches wide; viewers show it fine, printers want A4 or Letter."
+      note="An upright JPEG or PNG goes in with its picture untouched and its metadata - the place, the date, the camera - left out; a photo stored on its side, or any other format, is drawn again by the browser as a JPEG, upright and without metadata. A page the picture's own size is the picture at 72 pixels an inch, so a 4000-pixel photo makes a page 56 inches wide; viewers show it fine, printers want A4 or Letter."
     />
   );
 }

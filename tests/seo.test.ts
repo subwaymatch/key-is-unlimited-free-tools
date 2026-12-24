@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { CATEGORY_PAGE_LIST, categoryJsonLd, categoryMetadata, categoryTools, popularTools, toolBreadcrumbs } from "@/lib/categories";
+import { CONVERSIONS, conversionJsonLd, conversionMetadata, conversionsOf } from "@/lib/conversions";
 import { HOME_DESCRIPTION, HOME_TITLE, MAX_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { liveTools, relatedTools, toolMetadata, toolPath } from "@/lib/tools";
 import { TOOL_TITLES } from "@/lib/toolTitles";
@@ -17,6 +18,7 @@ const pages = [
   { path: "/", title: HOME_TITLE, description: HOME_DESCRIPTION },
   ...CATEGORY_PAGE_LIST.map((page) => ({ path: `/${page.slug}`, title: page.title, description: String(categoryMetadata(page).description) })),
   ...liveTools().map((tool) => ({ path: toolPath(tool), title: String(toolMetadata(tool.slug).title), description: String(toolMetadata(tool.slug).description) })),
+  ...CONVERSIONS.map(({ slug }) => ({ path: `/${slug}`, title: String(conversionMetadata(slug).title), description: String(conversionMetadata(slug).description) })),
 ];
 
 describe("what a search result shows", () => {
@@ -68,6 +70,29 @@ describe("the category pages", () => {
     expect(collection.mainEntity.itemListElement).toHaveLength(categoryTools("video").length);
     const trail = toolBreadcrumbs("merge-pdf") as { itemListElement: { item: string }[] };
     expect(trail.itemListElement.map(({ item }) => item)).toEqual([SITE_URL, `${SITE_URL}/pdf-tools`, `${SITE_URL}/merge-pdf`]);
+  });
+});
+
+describe("the pages for one conversion", () => {
+  it("each have a page of their own, a live tool behind it, and something to say", () => {
+    const live = new Set(liveTools().map((tool) => tool.slug));
+    for (const { slug, tool, about, lead } of CONVERSIONS) {
+      expect(live, slug).toContain(tool);
+      expect(live, slug).not.toContain(slug);
+      const source = readFileSync(resolve("app", slug, "page.tsx"), "utf8");
+      expect(source, slug).toContain(`requireConversion("${slug}")`);
+      expect(about.length, slug).toBeGreaterThanOrEqual(2);
+      expect(lead.length, slug).toBeGreaterThan(60);
+    }
+    const answers = CONVERSIONS.flatMap((entry) => entry.about.map(({ answer }) => answer));
+    expect(new Set(answers).size).toBe(answers.length);
+  });
+
+  it("are linked from their tool, and lead back through its category", () => {
+    expect(conversionsOf("convert-image").map(({ slug }) => slug)).toContain("heic-to-jpg");
+    const [application, trail] = conversionJsonLd("heic-to-jpg") as [{ name: string; url: string }, { itemListElement: { item: string }[] }];
+    expect(application).toMatchObject({ name: "HEIC to JPG", url: `${SITE_URL}/heic-to-jpg` });
+    expect(trail.itemListElement.map(({ item }) => item)).toEqual([SITE_URL, `${SITE_URL}/image-tools`, `${SITE_URL}/heic-to-jpg`]);
   });
 });
 

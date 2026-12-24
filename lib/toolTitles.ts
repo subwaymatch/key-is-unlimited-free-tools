@@ -4,9 +4,8 @@
  * The name on the page is short because the page explains it. In a list of
  * results the title has to say it alone, in the words people type: the
  * formats, the size they need, the other name the job goes by. Only what the
- * tool does in every browser: HEIC opens in Safari alone, so the converter's
- * title leaves it out. And short enough not to be cut, which tests/seo.test.ts
- * holds them to.
+ * tool does in every browser, and short enough not to be cut, which
+ * tests/seo.test.ts holds them to.
  */
 export const TOOL_TITLES: Readonly<Record<string, string>> = {
   // Video
@@ -53,7 +52,7 @@ export const TOOL_TITLES: Readonly<Record<string, string>> = {
   "merge-subtitles": "Merge two SRT files into dual subtitles",
   "add-subtitles": "Add an SRT subtitle track to MP4 or MKV",
   // Images
-  "convert-image": "Convert WebP to JPG, PNG to JPG and more",
+  "convert-image": "Convert HEIC, WebP or PNG to JPG, in bulk",
   "compress-image": "Compress image to 200 KB or any size",
   "resize-image": "Resize images in bulk, in pixels or percent",
   "remove-image-metadata": "Remove EXIF and GPS data from photos",

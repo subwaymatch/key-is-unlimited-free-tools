@@ -16,15 +16,13 @@
 /audio       /extract-audio     301
 /mp3         /extract-audio     301
 
-# The names people search for, where the tool goes by another.
-/mp4-to-mp3           /extract-audio             301
+# The names people search for, where the tool goes by another. The commonest
+# conversions are pages of their own (lib/conversions.ts) and must not be here:
+# a redirect is answered before the page is looked for.
 /video-to-mp3         /extract-audio             301
 /mov-to-mp3           /extract-audio             301
 /video-to-audio       /extract-audio             301
-/mov-to-mp4           /convert-video             301
-/mkv-to-mp4           /convert-video             301
 /avi-to-mp4           /convert-video             301
-/webm-to-mp4          /convert-video             301
 /video-converter      /convert-video             301
 /mp4-to-gif           /video-to-gif              301
 /gif-maker            /video-to-gif              301
@@ -35,8 +33,6 @@
 /combine-videos       /merge-videos              301
 /cut-video            /trim-video                301
 /video-trimmer        /trim-video                301
-/wav-to-mp3           /convert-audio             301
-/m4a-to-mp3           /convert-audio             301
 /flac-to-mp3          /convert-audio             301
 /audio-converter      /convert-audio             301
 /mp3-to-mp4           /audio-to-video            301
@@ -45,11 +41,6 @@
 /srt-to-vtt           /convert-subtitles         301
 /vtt-to-srt           /convert-subtitles         301
 /ass-to-srt           /convert-subtitles         301
-/heic-to-jpg          /convert-image             301
-/webp-to-jpg          /convert-image             301
-/webp-to-png          /convert-image             301
-/png-to-jpg           /convert-image             301
-/jpg-to-png           /convert-image             301
 /image-converter      /convert-image             301
 /image-compressor     /compress-image            301
 /compress-jpg         /compress-image            301
@@ -63,10 +54,8 @@
 /qr-code-reader       /read-qr-code              301
 /favicon-generator    /favicon                   301
 /image-to-pdf         /images-to-pdf             301
-/jpg-to-pdf           /images-to-pdf             301
 /png-to-pdf           /images-to-pdf             301
 /pdf-to-image         /pdf-to-images             301
-/pdf-to-jpg           /pdf-to-images             301
 /pdf-to-png           /pdf-to-images             301
 /merge-pdfs           /merge-pdf                 301
 /combine-pdf          /merge-pdf                 301

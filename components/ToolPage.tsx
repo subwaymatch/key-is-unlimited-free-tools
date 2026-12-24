@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { toolBreadcrumbs } from "@/lib/categories";
 import { toolJsonLd } from "@/lib/tools";
 
+import { ConversionLinks } from "./ConversionPage";
 import { RelatedTools } from "./RelatedTools";
 import styles from "./ToolPage.module.css";
 
@@ -37,6 +38,7 @@ export function ToolPage({ slug, children }: ToolPageProps) {
       />
       {children}
       <div className={styles.below}>
+        <ConversionLinks tool={slug} />
         <RelatedTools slug={slug} />
       </div>
     </>

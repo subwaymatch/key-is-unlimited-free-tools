@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { CATEGORY_PAGE_LIST } from "@/lib/categories";
+import { CONVERSIONS } from "@/lib/conversions";
 import { SITE_URL } from "@/lib/site";
 import { liveToolsInDisplayOrder, toolPath } from "@/lib/tools";
 
@@ -23,6 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.8,
     })),
+    ...CONVERSIONS.map(({ slug }) => ({ url: `${SITE_URL}/${slug}`, changeFrequency: "monthly" as const, priority: 0.8 })),
     { url: `${SITE_URL}/privacy`, changeFrequency: "yearly" as const, priority: 0.3 },
   ];
 }
