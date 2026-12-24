@@ -1,21 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <!--
-  The key.is mark: a K whose upper arm is a key. The ring is the bow, the arm
-  is the shaft and the leg is the bit, in a blue of its own.
+  The key.is mark: a K built from three blocks. The stem is a key's tag, with
+  the hole it hangs from; the arm and the leg are one shape and its mirror
+  image. Each has a blue of its own.
 
-  The stem runs from 4 to 16 and the letter from 4 to 60, so all of its edges
-  land on whole pixels at 16, 32 and 48. The key lies on the diagonal
-  x + y = 64 with the leg square to it, and the leg is cut flat on the
-  baseline, the way the letters beside it are.
+  The stem runs from 8 to 28, the blocks from 32 to 60 and the letter from 4
+  to 60 down the page, so the straight edges land on whole pixels at 16, 32
+  and 48 and the gap beside the stem is one clean pixel in a browser tab.
 
   components/Logo.tsx draws the same shapes inline, in the page's colours, and
   scripts/build-icons.mjs makes the bitmap icons from this file.
 -->
 <style>
-.key { fill: #1C5FB8 }
-.bit { fill: #2F8EE0 }
-@media (prefers-color-scheme: dark) { .key { fill: #5EC2FF } }
+.stem { fill: #1C5FB8 }
+.arm { fill: #5EC2FF }
+.leg { fill: #2F8EE0 }
+@media (prefers-color-scheme: dark) { .stem { fill: #5EC2FF } .arm { fill: #A9DEFF } }
 </style>
-<path class="bit" d="M26 38L34.5 29.5L59.4 54.4A2 2 0 0 1 60 55.8V58A2 2 0 0 1 58 60H48.8A2 2 0 0 1 47.4 59.4Z"/>
-<path class="key" d="M6 4H14A2 2 0 0 1 16 6V39.9L32.7 23.2A14.25 14.25 0 1 1 40.8 31.3L16 56.1V58A2 2 0 0 1 14 60H6A2 2 0 0 1 4 58V6A2 2 0 0 1 6 4ZM46 12.25A5.75 5.75 0 1 0 46 23.75A5.75 5.75 0 1 0 46 12.25Z"/>
+<path class="stem" d="M8 14A10 10 0 0 1 28 14V55A5 5 0 0 1 23 60H13A5 5 0 0 1 8 55ZM18 9A5 5 0 1 0 18 19A5 5 0 1 0 18 9Z"/>
+<path class="arm" d="M32 30V9A5 5 0 0 1 37 4H55A5 5 0 0 1 60 9C60 21 49 30 32 30Z"/>
+<path class="leg" d="M32 34C49 34 60 43 60 55A5 5 0 0 1 55 60H37A5 5 0 0 1 32 55Z"/>
 </svg>

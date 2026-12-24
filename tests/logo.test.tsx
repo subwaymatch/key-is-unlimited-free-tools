@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { LOGO_BIT, LOGO_KEY } from "@/components/Logo";
+import { LOGO_ARM, LOGO_LEG, LOGO_STEM } from "@/components/Logo";
 import { ICO_SIZES } from "@/lib/images/edit";
 
 const file = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url));
@@ -10,7 +10,7 @@ const file = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 describe("the mark", () => {
   it("is the same drawing in the page and in the file the icons are made from", () => {
     const paths = [...file("public/logo.svg").toString().matchAll(/<path class="(\w+)" d="([^"]+)"/g)].map(([, name, d]) => [name, d]);
-    expect(paths).toEqual([["bit", LOGO_BIT], ["key", LOGO_KEY]]);
+    expect(paths).toEqual([["stem", LOGO_STEM], ["arm", LOGO_ARM], ["leg", LOGO_LEG]]);
   });
 
   it("has every icon at the size it is announced as", () => {

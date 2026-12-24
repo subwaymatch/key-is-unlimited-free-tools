@@ -1242,12 +1242,12 @@ of its own, used only on the icon a tool carries, so a page of a hundred tools c
 colour, and the index's category headings carry a small isometric illustration in the same three
 blues (`public/illustrations/`).
 
-The mark is a K whose upper arm is a key: the ring is the bow, the arm the shaft and the leg the
-bit. `public/logo.svg` is the drawing, with its edges on whole pixels at 16, 32 and 48.
-`components/Logo.tsx` draws the same shapes inline so the header and the navy footer can each give
-it colours that show, and `node scripts/build-icons.mjs` makes `app/favicon.ico` and the home
-screen icons in `public/icons/` from the file. The icons are committed, since making them takes a
-browser; run the script after changing the mark.
+The mark is a K built from three blocks, one in each blue: the stem is a key's tag with the hole it
+hangs from, and the arm and the leg mirror each other. `public/logo.svg` is the drawing, with its
+edges on whole pixels at 16, 32 and 48. `components/Logo.tsx` draws the same shapes inline so the
+header and the navy footer can each give it colours that show, and `node scripts/build-icons.mjs`
+makes `app/favicon.ico` and the home screen icons in `public/icons/` from the file. The icons are
+committed, since making them takes a browser; run the script after changing the mark.
 
 The type is Inter, self-hosted by `next/font`, with the letter-spacing tightened a touch at body
 size and more at the two display sizes. Seven sizes cover the whole site; nothing sets a font

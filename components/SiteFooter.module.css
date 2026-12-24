@@ -40,10 +40,11 @@
 
 /* The footer is navy in light mode too, where the mark's deep blue would sink into it. */
 .mark {
-  --logo-key: var(--brand-100);
+  --logo-stem: var(--brand-100);
+  --logo-arm: var(--brand-50);
   display: block;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 1.421875rem;
+  height: 1.53125rem;
 }
 
 .promise {
