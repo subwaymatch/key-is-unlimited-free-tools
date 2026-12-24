@@ -39,5 +39,10 @@
   // which publishes production at a second, public workers.dev origin. Every
   // page already declares https://key.is as its canonical URL, so that is
   // survivable, but it is a real cost and worth confirming it is necessary.
-  "preview_urls": true
+  "preview_urls": true,
+
+  // Pull request builds run `wrangler preview`, which since it left private
+  // beta refuses to start without this block. Empty is valid: assets and the
+  // compatibility date are read from the top level.
+  "previews": {}
 }
