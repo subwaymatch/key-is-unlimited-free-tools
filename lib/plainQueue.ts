@@ -14,6 +14,8 @@
  */
 import { useCallback, useSyncExternalStore } from "react";
 
+import { nextBatch, type Batched } from "./batches";
+
 export interface PlainFailure {
   message: string;
   hint?: string;
@@ -73,7 +75,7 @@ export type PlainRunner<S> = (file: File, settings: S, report: PlainReport, sign
 
 export type PlainStatus = "queued" | "working" | "done" | "nothing" | "error";
 
-export interface PlainJob {
+export interface PlainJob extends Batched {
   id: string;
   file: File;
   status: PlainStatus;
@@ -349,10 +351,12 @@ export function usePlainQueue<S>(options: PlainQueueOptions<S>) {
   const addFiles = useCallback(
     (files: File[]) => {
       const { reject, preview, settings } = store.options;
+      const batch = nextBatch(store.jobs);
       const added: PlainJob[] = files.map((file) => {
         const rejection = reject?.(file) ?? null;
         const base: PlainJob = {
           id: nextId("job"),
+          batch,
           file,
           status: rejection ? "error" : "queued",
           phase: rejection ? "Failed" : "Waiting",
@@ -486,6 +490,8 @@ export interface CombineState {
   phase: string;
   ratio: number | null;
   outputs: PlainOutput[];
+  /** The outputs are from before the list changed: kept until a new run replaces them. */
+  stale: boolean;
   notes: string[];
   error: PlainFailure | null;
 }
@@ -499,7 +505,7 @@ interface CombineStore {
 
 const combineStores = new Map<string, CombineStore>();
 
-const IDLE: CombineState = { files: [], status: "idle", phase: "", ratio: null, outputs: [], notes: [], error: null };
+const IDLE: CombineState = { files: [], status: "idle", phase: "", ratio: null, outputs: [], stale: false, notes: [], error: null };
 
 function getCombineStore(options: CombineOptions<unknown>): CombineStore {
   let store = combineStores.get(options.key);
@@ -515,10 +521,19 @@ function patchCombine(store: CombineStore, changes: Partial<CombineState>): void
   for (const listener of store.listeners) listener();
 }
 
-/** The outputs released and forgotten: the list they described has changed. */
-function withoutOutputs(store: CombineStore): Partial<CombineState> {
+function releaseOutputs(store: CombineStore): void {
   for (const output of store.state.outputs) URL.revokeObjectURL(output.url);
-  return { outputs: [], status: "idle", error: null, notes: [], phase: "", ratio: null };
+}
+
+/**
+ * The list is not the one the outputs were made from any more.
+ *
+ * They are marked rather than dropped: adding one more PDF to a finished
+ * merge used to take the merged file off the page without a word, whether
+ * or not it had been saved.
+ */
+function listChanged(store: CombineStore): Partial<CombineState> {
+  return { status: "idle", error: null, phase: "", ratio: null, stale: store.state.outputs.length > 0 };
 }
 
 export function useCombineQueue<S>(options: CombineOptions<S>) {
@@ -548,7 +563,7 @@ export function useCombineQueue<S>(options: CombineOptions<S>) {
           error: rejection ? { ...rejection, retryable: false } : undefined,
         };
       });
-      patchCombine(store, { ...withoutOutputs(store), files: [...store.state.files, ...added] });
+      patchCombine(store, { ...listChanged(store), files: [...store.state.files, ...added] });
       if (!inspect) return;
       for (const entry of added) {
         if (entry.status !== "reading") continue;
@@ -580,7 +595,7 @@ export function useCombineQueue<S>(options: CombineOptions<S>) {
     (id: string) => {
       const entry = store.state.files.find((candidate) => candidate.id === id);
       if (entry?.previewUrl) URL.revokeObjectURL(entry.previewUrl);
-      patchCombine(store, { ...withoutOutputs(store), files: store.state.files.filter((candidate) => candidate.id !== id) });
+      patchCombine(store, { ...listChanged(store), files: store.state.files.filter((candidate) => candidate.id !== id) });
     },
     [store],
   );
@@ -592,7 +607,7 @@ export function useCombineQueue<S>(options: CombineOptions<S>) {
       const target = index + direction;
       if (index < 0 || target < 0 || target >= files.length) return;
       [files[index], files[target]] = [files[target], files[index]];
-      patchCombine(store, { ...withoutOutputs(store), files });
+      patchCombine(store, { ...listChanged(store), files });
     },
     [store],
   );
@@ -601,15 +616,19 @@ export function useCombineQueue<S>(options: CombineOptions<S>) {
     store.active?.abort();
     store.active = null;
     for (const entry of store.state.files) if (entry.previewUrl) URL.revokeObjectURL(entry.previewUrl);
-    patchCombine(store, { ...withoutOutputs(store), files: [] });
+    releaseOutputs(store);
+    patchCombine(store, IDLE);
   }, [store]);
 
   const run = useCallback(async () => {
     if (store.state.status === "working") return;
     const ready = store.state.files.filter((entry) => entry.status === "ready");
+    const list = () => store.state.files.map((entry) => entry.id).join("|");
+    const started = list();
     const controller = new AbortController();
     store.active = controller;
-    patchCombine(store, { ...withoutOutputs(store), status: "working", phase: "Working..." });
+    // What the last run made stays until this one has something to put in its place.
+    patchCombine(store, { status: "working", phase: "Working...", ratio: null, error: null });
     try {
       const result = await store.options.run(
         ready.map((entry) => entry.file),
@@ -623,7 +642,8 @@ export function useCombineQueue<S>(options: CombineOptions<S>) {
       if (result.nothing) {
         patchCombine(store, { status: "error", phase: "Nothing to do", ratio: null, error: { message: result.nothing.message, hint: result.nothing.hint, retryable: false } });
       } else {
-        patchCombine(store, { status: "done", phase: "Done", ratio: 1, outputs: materializeOutputs(result.outputs), notes: result.notes ?? [] });
+        releaseOutputs(store);
+        patchCombine(store, { status: "done", phase: "Done", ratio: 1, outputs: materializeOutputs(result.outputs), stale: list() !== started, notes: result.notes ?? [] });
       }
     } catch (error) {
       if (controller.signal.aborted) return;

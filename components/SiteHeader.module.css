@@ -1,13 +1,12 @@
 /*
  * Sticky, and translucent over whatever scrolls under it. The blur is what
- * lets the bar stay light without a hard edge: the page shows through faintly,
- * and the hairline underneath does the separating.
+ * lets the bar go without an edge: the page shows through faintly, and that
+ * is all the separating it needs.
  */
 .header {
   position: sticky;
   top: 0;
   z-index: 10;
-  border-bottom: 1px solid var(--border);
   background: color-mix(in srgb, var(--background) 82%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(160%);
   backdrop-filter: blur(14px) saturate(160%);
@@ -33,7 +32,7 @@
   padding: 0.25rem 0.375rem 0.25rem 0.25rem;
   margin-left: -0.25rem;
   font-size: var(--text-md);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: var(--tracking-tight);
   transition: background-color 150ms;
 }
@@ -42,16 +41,10 @@
   background: var(--surface-2);
 }
 
-/*
- * The mark sits a touch above the text's baseline: the drawing's weight is
- * in its lower half, where the widest plate is, so centring it on the cap
- * height leaves it looking low.
- */
 .mark {
   display: block;
-  width: 1.75rem;
-  height: 1.75rem;
-  margin-top: -0.125rem;
+  width: 1.21875rem;
+  height: 1.3125rem;
 }
 
 .name {
@@ -72,29 +65,24 @@
   margin: 0;
 }
 
-/* The one control in the header: a quiet pill that reads as a menu. */
+/* The one control in the header: text that reads as a menu. */
 .trigger {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  border: 1px solid var(--border);
   border-radius: var(--radius-full);
-  background: var(--surface);
   padding: 0.375rem 0.625rem 0.375rem 0.75rem;
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
   font-weight: 550;
   color: var(--foreground);
-  box-shadow: var(--shadow-sm);
   transition:
     color 150ms,
-    background-color 150ms,
-    border-color 150ms;
+    background-color 150ms;
 }
 
 .trigger:hover,
 .trigger[data-popup-open] {
-  border-color: var(--border-strong);
   background: var(--surface-2);
 }
 
@@ -108,32 +96,6 @@
   transform: rotate(180deg);
 }
 
-/*
- * The name of the tool in use, beside the menu rather than in a row of
- * links: the menu says where you can go, this says where you are.
- */
-.crumb {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.crumbIcon {
-  flex: none;
-  color: var(--subtle);
-}
-
-.current {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-sm);
-  font-weight: 550;
-  color: var(--muted-foreground);
-}
-
 .spacer {
   flex: 1 1 0;
 }
@@ -143,9 +105,6 @@
   flex: none;
   align-items: center;
   gap: 0.375rem;
-  border-radius: var(--radius-full);
-  background: var(--success-soft);
-  padding: 0.3125rem 0.75rem 0.3125rem 0.625rem;
   font-size: var(--text-xs);
   line-height: var(--leading-xs);
   font-weight: 600;
@@ -236,7 +195,7 @@
   padding-inline: 0.5rem;
   font-size: var(--text-xs);
   line-height: var(--leading-xs);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--subtle);

@@ -163,7 +163,7 @@ export function AudioToVideoApp() {
         accept: MEDIA_ACCEPT,
         inputLabel: "Choose audio files",
         headline: "Drop audio files here",
-        subhead: needsImage ? "Choose a picture above before adding a file" : `Each file becomes a ${size.label} MP4 - change the backdrop below`,
+        subhead: needsImage ? "Choose a picture below before adding a file" : `Each file becomes a ${size.label} MP4 - change the backdrop below`,
       }}
       note={`A still backdrop is written at ${STILL_FPS} frames a second, which every player and every upload form accepts and which keeps an hour of podcast to a few minutes of encoding and a few tens of megabytes; the waveform runs at ${WAVEFORM_FPS} and costs about real time. MP3 and AAC go into the MP4 as they are; WAV, FLAC, Opus and the rest are encoded to AAC at 192 kbps.`}
     />

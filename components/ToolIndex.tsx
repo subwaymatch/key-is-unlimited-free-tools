@@ -15,7 +15,7 @@ import { ToolCard } from "./ToolCard";
 import styles from "./ToolIndex.module.css";
 
 interface ToolIndexProps {
-  /** The hero's words, rendered above the search so they share its ground. */
+  /** The hero's words, rendered above the search. */
   hero: ReactNode;
   /** The fine print under the search. */
   note?: ReactNode;
@@ -42,7 +42,7 @@ function matches(text: string, words: string[]): boolean {
 /**
  * The index of every live tool, with a search box over it.
  *
- * A hundred cards is more than anyone scans. Typing filters them as the
+ * A hundred tools is more than anyone scans. Typing filters them as the
  * letters land, hides the categories left empty, and says how many are left;
  * the section links jump to a category when nothing is typed. The list is in
  * the server-rendered HTML in full, so a crawler and a visitor without
@@ -90,8 +90,7 @@ export function ToolIndex({ hero, note }: ToolIndexProps) {
 
   return (
     <>
-      <section className={styles.hero}>
-        <div className={styles.heroGlow} aria-hidden="true" />
+      <section>
         <div className={styles.heroInner}>
           {hero}
 
@@ -202,7 +201,7 @@ function CategorySection({ category, tools }: { category: ToolCategory; tools: T
       <ul className={styles.grid}>
         {tools.map((tool) => (
           <li key={tool.slug}>
-            <ToolCard tool={tool} showAccepts />
+            <ToolCard tool={tool} />
           </li>
         ))}
       </ul>

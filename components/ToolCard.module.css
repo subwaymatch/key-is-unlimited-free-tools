@@ -1,49 +1,28 @@
+/*
+ * A tool in a list: its icon, and its name and tagline beside it. No box at
+ * rest - a hundred boxes is a wall - and a fill under the pointer, which
+ * reaches past the text so the text itself lines up with the page.
+ */
 .card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1.375rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-content: start;
   height: 100%;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  padding: 1rem;
-  box-shadow: var(--shadow-sm);
-  transition:
-    border-color 150ms,
-    box-shadow 150ms,
-    transform 150ms;
+  margin-inline: -0.75rem;
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  transition: background-color 120ms;
 }
 
 .card:hover {
-  border-color: color-mix(in srgb, var(--brand-500) 55%, var(--border));
-  box-shadow: var(--shadow);
-  transform: translateY(-1px);
+  background: var(--surface-2);
 }
 
-.head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-}
-
-/* Appears on hover, so a resting grid of cards is not a grid of arrows. */
-.arrow {
-  flex: none;
-  margin-top: 0.125rem;
-  color: var(--accent);
-  opacity: 0;
-  transform: translate(-2px, 2px);
-  transition:
-    opacity 150ms,
-    transform 150ms;
-}
-
-.card:hover .arrow,
-.card:focus-visible .arrow {
-  opacity: 1;
-  transform: none;
+/* Beside both lines, level with the first. */
+.icon {
+  grid-row: 1 / span 2;
+  margin-top: 0.0625rem;
 }
 
 .name {
@@ -53,17 +32,9 @@
 }
 
 .tagline {
+  grid-column: 2;
   margin-top: 0.25rem;
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
   color: var(--muted-foreground);
-}
-
-.accepts {
-  margin-top: auto;
-  padding-top: 0.75rem;
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-  font-weight: 500;
-  color: var(--subtle);
 }

@@ -87,7 +87,7 @@ export function EditEpubMetadataApp() {
         <PlainFootnote note="Only the details changed are rewritten in the book's package file; chapters, pictures, fonts and styles are copied across byte for byte. Series are written both the way calibre writes them and the way EPUB 3 does, which between them Apple Books, Kobo, KOReader and calibre read. The archive is rebuilt with its mimetype entry first and uncompressed, as the EPUB standard requires. A book with DRM can be edited, but its locked chapters stay locked." />
       }
     >
-      <DropZone onFiles={(files) => void open(files[0])} compact={loaded !== null} warmsEngine={false} accept=".epub,application/epub+zip" inputLabel="Choose an EPUB" headline="Drop an EPUB here" subhead="Its details open below to edit" />
+      <DropZone onFiles={(files) => void open(files[0])} compact={loaded !== null} again="Open another EPUB in place of this one" warmsEngine={false} accept=".epub,application/epub+zip" inputLabel="Choose an EPUB" headline="Drop an EPUB here" subhead="Its details open below to edit" />
       {error && (
         <p className={styles.error} role="alert">
           {error}

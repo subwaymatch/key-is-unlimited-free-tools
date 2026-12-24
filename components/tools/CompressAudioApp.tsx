@@ -157,7 +157,7 @@ export function CompressAudioApp() {
         accept: MEDIA_ACCEPT,
         inputLabel: "Choose audio or video files",
         headline: "Drop audio files here",
-        subhead: customInvalid ? "Choose a size above before adding a file" : `Compression starts automatically (${summary}) - change it above`,
+        subhead: customInvalid ? "Choose a size below before adding a file" : `Compression starts automatically (${summary}) - change it below`,
       }}
       note="Opus plays in every browser and messaging app and in most players from the last decade; MP3 plays in everything ever made. A voice preset folds the sides to mono, since a spoken recording gains nothing from stereo and the file halves. A file already under a target size is left alone and its card offers the presets."
     />

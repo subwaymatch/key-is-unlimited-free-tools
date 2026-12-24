@@ -74,7 +74,7 @@ export function AdjustImageApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Adjusting"
-      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: `${chosen.label} as they land - change it above` }}
+      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: `${chosen.label} as they land - change it below` }}
       note="Each adjustment is one pass over the pixels: grey by how bright each is, sepia by the usual mix, a negative by inverting, brightness by a fifth, contrast about the middle grey. One fixed step each, the same for every picture, which is what a batch wants; anything finer wants an editor. Transparent parts stay transparent. What comes out carries none of the source's metadata."
     />
   );

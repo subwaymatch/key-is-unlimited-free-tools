@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { PDF_ACCEPT, pdfBlob, pdfName, rejectNonPdf } from "@/lib/pdf/files";
 import { describePdf, isIdentityOrder, loadPdf, pagesInOrder } from "@/lib/pdf/pages";
 import { describeRange, pageIndices, parsePageRanges, rangeSyntaxProblem } from "@/lib/pdf/ranges";
+import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -72,6 +73,7 @@ export function ExtractPdfPagesApp() {
   const toolSettings: PlainSettings = {
     title: "Pages to extract",
     defaultOpen: true,
+    perFile: perFileFields({ value: settings.ranges, blank: "", set: (ranges) => setSettings({ ranges }), cleared: "The page list was cleared for the next PDF." }),
     invalid: () => (empty ? "Type the pages to extract before adding a PDF." : unreadable),
     summary: () => settings.ranges.trim() || "no pages yet",
     render: () => (
@@ -84,7 +86,8 @@ export function ExtractPdfPagesApp() {
             type="text"
             value={settings.ranges}
             placeholder="1-3, 5, 8-"
-            aria-invalid={empty || unreadable !== null}
+            data-needed={empty || undefined}
+            aria-invalid={!empty && unreadable !== null}
             onChange={(event) => setSettings({ ranges: event.target.value })}
             className={styles.input}
             style={{ width: "20rem" }}
@@ -102,8 +105,8 @@ export function ExtractPdfPagesApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Extracting"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: unreadable ?? "The pages typed above come out of each as they land" }}
-      note="The pages are copied with their fonts, images and links, and the document keeps its title and author; bookmarks do not carry over, since they belong to the document rather than to a page. A range past the last page is cut there and the card says so. To take pages out instead, there is Delete PDF pages; to get every range as its own file, Split PDF."
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: unreadable ?? "The pages typed below come out of each as they land" }}
+      note="The pages are copied with their fonts, images and links, and the document keeps its title and author; bookmarks do not carry over, since they belong to the document rather than to a page, and a link to a page you left out is dropped, so nothing of that page comes along. A range past the last page is cut there and the card says so. To take pages out instead, there is Delete PDF pages; to get every range as its own file, Split PDF."
     />
   );
 }

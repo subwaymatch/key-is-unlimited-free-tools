@@ -128,7 +128,7 @@ export function SortCsvApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Sorting"
-      dropZone={{ accept: CSV_ACCEPT, inputLabel: "Choose CSV files", headline: "Drop CSV or TSV files here", subhead: `Sorted by column ${settings.column.trim() || "?"} as they land - change it above` }}
+      dropZone={{ accept: CSV_ACCEPT, inputLabel: "Choose CSV files", headline: "Drop CSV or TSV files here", subhead: `Sorted by column ${settings.column.trim() || "?"} as they land - change it below` }}
       note="Rows that compare equal keep the order they came in, so sorting by one column and then another sorts by both. Text is compared the way a person reads it, with item2 before item10 and without regard to case; dates written year first sort as dates. The table is written back with the file's own delimiter and in UTF-8, and is held in memory whole, so a few hundred megabytes is the practical limit."
     />
   );

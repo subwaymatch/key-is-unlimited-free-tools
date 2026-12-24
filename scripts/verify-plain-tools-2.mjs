@@ -298,7 +298,8 @@ async function main() {
 
   const open = async (slug) => page.goto(`http://127.0.0.1:${PORT}/${slug}`, { waitUntil: "networkidle" });
   const drop = async (paths) => page.locator('input[type="file"][multiple]').setInputFiles(paths);
-  const cardFor = (name, index = 0) => page.locator("li", { hasText: name }).nth(index);
+  // The latest drop is at the top of the page, so the first match is the newest file of that name.
+  const cardFor = (name) => page.locator("li", { hasText: name }).first();
   const done = async (card) => card.getByText("Done", { exact: true }).waitFor({ timeout: 60_000 });
   const download = async (locator) => {
     const [event] = await Promise.all([page.waitForEvent("download"), locator.click()]);
@@ -361,7 +362,7 @@ async function main() {
     await openSettings(/^Password/);
     await page.getByLabel("Password", { exact: true }).fill("wrong");
     await drop(protectedPdf.path);
-    const wrongCard = cardFor("plain-protected.pdf", 1);
+    const wrongCard = cardFor("plain-protected.pdf");
     await wrongCard.getByText("Failed", { exact: true }).waitFor({ timeout: 30_000 });
     check("a wrong password is refused", /That password does not open this PDF/.test(await wrongCard.innerText()));
     await shot("unlock-pdf");
@@ -580,7 +581,7 @@ async function main() {
     await openSettings(/^Photo size/);
     await page.getByRole("radio", { name: /^A4 paper/ }).click();
     await drop(fixtures.portrait);
-    const a4Card = cardFor("portrait.png", 1);
+    const a4Card = cardFor("portrait.png");
     await done(a4Card);
     const a4 = await PDFDocument.load((await downloadNamed(a4Card, "portrait-passport-a4.pdf")).bytes);
     const a4Size = a4.getPage(0).getSize();

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { formatBytes } from "@/lib/format-utils";
 import { digestStream, HASH_ALGORITHMS, matchDigest, type HashAlgorithm } from "@/lib/hash/digest";
 import { fileChunks } from "@/lib/images/run";
+import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -80,6 +81,7 @@ export function ChecksumApp() {
   const toolSettings: PlainSettings = {
     title: "Algorithms & the hash to check",
     defaultOpen: true,
+    perFile: perFileFields({ value: settings.expected, blank: "", set: (expected) => setSettings((previous) => ({ ...previous, expected })), cleared: "The checksum to compare with was cleared for the next file." }),
     invalid: () => (settings.algorithms.length === 0 ? "Tick at least one algorithm before adding a file." : null),
     summary: () => `${settings.algorithms.map((id) => HASH_ALGORITHMS.find((entry) => entry.id === id)?.label ?? id).join(", ") || "none"}${settings.expected.trim() ? ", compared" : ""}`,
     render: () => (

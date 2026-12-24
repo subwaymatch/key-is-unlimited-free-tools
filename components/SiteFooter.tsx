@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PROMISE, PROMISE_QUALIFIER, SITE_NAME } from "@/lib/site";
 import { CATEGORY_LABELS, liveToolsByCategory, toolPath } from "@/lib/tools";
 
+import { Logo } from "./Logo";
 import styles from "./SiteFooter.module.css";
 
 /*
@@ -12,8 +13,7 @@ import styles from "./SiteFooter.module.css";
  * fails to open, or a crawler ignores JavaScript entirely, the whole catalogue
  * is still reachable from every page.
  *
- * Navy in both colour schemes: the page ends on something solid, and the mark
- * was drawn to sit on a dark ground.
+ * Navy in both colour schemes, so the page ends on something solid.
  */
 export function SiteFooter() {
   const groups = liveToolsByCategory();
@@ -25,8 +25,7 @@ export function SiteFooter() {
         <div className={styles.top}>
           <div className={styles.brand}>
             <Link href="/" className={styles.wordmark}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.svg" alt="" width={32} height={32} className={styles.mark} />
+              <Logo className={styles.mark} />
               {SITE_NAME}
             </Link>
             <p className={styles.promise}>{PROMISE}</p>

@@ -1,43 +1,48 @@
 /*
  * Design tokens.
  *
- * The palette is drawn from the mark: three blues, #5EC2FF on the top faces,
- * #2F8EE0 on the left faces and #1C5FB8 on the right. The deepest one is the
- * colour of every primary action and every link in light mode, because it is
- * the one of the three that reads at 6:1 on white; the lightest one takes
- * that job in dark mode for the same reason. The rest of the page is a cool
- * grey scale tinted towards the same blue, so a card on the page and a tag on
- * a card are all the same material at different depths.
+ * The palette is three blues. The deepest one is the colour of every primary
+ * action and every link in light mode, because it is the one of the three
+ * that reads at 6:1 on white; the lightest one takes that job in dark mode for
+ * the same reason. The mark and the category pictures use all three. The rest of the page is a cool
+ * grey scale tinted towards the same blue.
  *
- * Surfaces sit on a tinted page: the page is #f5f7fb, cards are white with a
- * hairline and a soft shadow, and the sunken areas inside a card (a panel, a
- * log, a tag) are one step below white again. That gives three depths with
- * no rule heavier than a pixel.
+ * The page is white and so is everything on it. Things are told apart by
+ * space and by one hairline between items of a list, not by boxes: a fill
+ * means something is under the pointer, chosen, or a value set into the page
+ * (a log, a tag), and the drop zone is the one thing on a page with an edge
+ * all the way round. Only what floats over the page has a shadow.
  *
- * Every category of tool has a hue of its own, used only on the icon tile a
- * tool carries, so a page of a hundred cards can be scanned by colour.
+ * Every category of tool has a hue of its own, used only on the icon a tool
+ * carries, so a page of a hundred of them can be scanned by colour.
  *
  * Component styling lives in CSS modules next to each component; this file is
  * the palette, the type scale, the reset, and the handful of rules that have
  * to be global.
  */
 :root {
+  --brand-50: #a9deff;
   --brand-100: #5ec2ff;
   --brand-500: #2f8ee0;
   --brand-700: #1c5fb8;
 
-  --background: #f5f7fb;
+  /* The three blocks of the mark. */
+  --logo-stem: var(--brand-700);
+  --logo-arm: var(--brand-100);
+  --logo-leg: var(--brand-500);
+
+  --background: #ffffff;
   --surface: #ffffff;
-  --surface-2: #eef2f7;
+  --surface-2: #f4f6f9;
   --surface-3: #e3e8ef;
   --foreground: #0f1729;
   --muted-foreground: #4b5565;
   /*
-   * The quietest text on the page, and it still has to be readable: 5.2:1 on
-   * white and 4.7:1 on the page colour, both over the 4.5:1 WCAG AA asks for.
+   * The quietest text on the page, and it still has to be readable: 5.4:1 on
+   * white and 5:1 on the sunken fill, both over the 4.5:1 WCAG AA asks for.
    */
   --subtle: #5f6b7d;
-  --border: #e3e8ef;
+  --border: #eceff3;
   --border-strong: #cdd5df;
   --input: #cdd5df;
   --ring: var(--brand-500);
@@ -46,7 +51,6 @@
   --accent-hover: #174f9c;
   --accent-foreground: #ffffff;
   --accent-soft: #e8f2fc;
-  --accent-soft-border: #b9dcf8;
   --link: var(--brand-700);
 
   --primary: var(--accent);
@@ -56,9 +60,8 @@
   --secondary-hover: var(--surface-2);
   --secondary-foreground: var(--foreground);
 
-  --destructive: #d92d20;
+  --destructive: #c4281c;
   --destructive-soft: #fef3f2;
-  --destructive-border: #fecdca;
   --success: #15803d;
   --success-soft: #e9f7ee;
   --warning: #b54708;
@@ -71,21 +74,14 @@
   --footer-heading: #ffffff;
   --footer-border: #223149;
 
-  /* Category hues, on the icon tile a tool carries. */
+  /* Category hues, on the icon a tool carries. */
   --cat-video: var(--brand-700);
-  --cat-video-soft: #e8f2fc;
   --cat-audio: #6d3ae0;
-  --cat-audio-soft: #f0ebfd;
   --cat-subtitles: #0f766e;
-  --cat-subtitles-soft: #e4f5f2;
   --cat-images: #c81e6e;
-  --cat-images-soft: #fce8f1;
   --cat-documents: #c2410c;
-  --cat-documents-soft: #fdeee4;
   --cat-files: #475569;
-  --cat-files-soft: #eef2f7;
   --cat-data: #15803d;
-  --cat-data-soft: #e9f7ee;
 
   /* The waveform canvas reads these at draw time. */
   --waveform-selected: var(--brand-500);
@@ -168,15 +164,15 @@
     --accent-hover: #82d1ff;
     --accent-foreground: #071527;
     --accent-soft: #10243a;
-    --accent-soft-border: #1c4a75;
     --link: var(--brand-100);
+    --logo-stem: var(--brand-100);
+    --logo-arm: var(--brand-50);
 
     --secondary: #182236;
     --secondary-hover: #1f2b42;
 
     --destructive: #f97066;
     --destructive-soft: #2a1412;
-    --destructive-border: #5a2420;
     --success: #4ade80;
     --success-soft: #10271a;
     --warning: #fdb022;
@@ -186,19 +182,12 @@
     --footer-border: #16203a;
 
     --cat-video: #7cccff;
-    --cat-video-soft: #10243a;
     --cat-audio: #b49cff;
-    --cat-audio-soft: #221a3e;
     --cat-subtitles: #5fd3c6;
-    --cat-subtitles-soft: #0f2b28;
     --cat-images: #ff8ac2;
-    --cat-images-soft: #3a1528;
     --cat-documents: #ffa26b;
-    --cat-documents-soft: #3a1e10;
     --cat-files: #b4c0d3;
-    --cat-files-soft: #1f2b42;
     --cat-data: #6ee7a0;
-    --cat-data-soft: #10271a;
 
     --waveform-muted: #2f3d55;
 
@@ -259,6 +248,14 @@ h2,
 h3 {
   font-size: inherit;
   font-weight: inherit;
+}
+
+/* 600 is the heaviest weight on the site; the browser's own bold is 700. */
+b,
+strong,
+th,
+optgroup {
+  font-weight: 600;
 }
 
 ul,

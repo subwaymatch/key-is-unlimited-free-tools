@@ -6,6 +6,7 @@ import { describeDelimiter } from "@/lib/data/csv";
 import { DEFAULT_SQL_OPTIONS, SQL_DIALECTS, sqlIdentifier, sqlStatements, type SqlDialect } from "@/lib/data/export";
 import { countRows, CSV_ACCEPT, readCsvRows, rejectNonCsv } from "@/lib/data/readCsv";
 import { fileStem } from "@/lib/mediaTypes";
+import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -57,6 +58,7 @@ export function CsvToSqlApp() {
 
   const toolSettings: PlainSettings = {
     title: "Table & dialect",
+    perFile: perFileFields({ value: settings.table, blank: "", set: (table) => setSettings((previous) => ({ ...previous, table })), cleared: "The table name was cleared for the next file." }),
     summary: () => `${settings.table.trim() ? sqlIdentifier(settings.table) : "named after the file"}, ${SQL_DIALECTS.find((dialect) => dialect.id === settings.dialect)?.label}, ${settings.createTable ? "with CREATE TABLE" : "INSERTs only"}`,
     render: () => (
       <>

@@ -114,7 +114,7 @@ export function PassportPhotoApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Laying out"
-      dropZone={{ accept: "image/*,.jpg,.jpeg,.png,.webp,.heic", inputLabel: "Choose a photo", headline: "Drop a portrait here", subhead: "Laid out as it lands - choose the size above" }}
+      dropZone={{ accept: "image/*,.jpg,.jpeg,.png,.webp,.heic", inputLabel: "Choose a photo", headline: "Drop a portrait here", subhead: "Laid out as it lands - choose the size below" }}
       note="Everything is drawn at 300 dpi, the resolution photo printers and passport offices expect, and the JPEG says so, so it prints at its true size. On paper, print the PDF at 100% or Actual size; Fit to page shrinks every photo. The layout packs in as many as the sheet holds: eight 35 x 45 mm photos or six 2 x 2 in photos on a 4 x 6 print. This lays photos out; it does not check that a photo meets a country's rules."
     />
   );

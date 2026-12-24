@@ -10,6 +10,7 @@ import {
   MAX_BURN_TRACKS,
   type BurnSource,
 } from "@/lib/engine/burn";
+import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import {
   coverageWarning,
@@ -100,6 +101,8 @@ interface LoadedSubtitles {
 export function BurnSubtitlesApp() {
   const [settings, setSettings] = useState<BurnSettings>(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState<LoadedSubtitles | null>(null);
+  // The file put away after the last drop: the cards can still burn it, into a clip or another video.
+  const [lastLoaded, setLastLoaded] = useState<LoadedSubtitles | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [font, setFont] = useState<Uint8Array | null>(null);
   const [fontError, setFontError] = useState<string | null>(null);
@@ -133,11 +136,12 @@ export function BurnSubtitlesApp() {
       .then((bytes) => {
         const { text } = decodeSubtitleBytes(bytes);
         const parsed = parseSubtitles(text, file.name);
-        setLoaded(
+        const next: LoadedSubtitles =
           parsed.format === "ass"
             ? { name: file.name, cues: null, ass: text, format: "ASS" }
-            : { name: file.name, cues: parsed.cues, ass: null, format: parsed.format.toUpperCase() },
-        );
+            : { name: file.name, cues: parsed.cues, ass: null, format: parsed.format.toUpperCase() };
+        setLoaded(next);
+        setLastLoaded(next);
       })
       .catch((error: unknown) => {
         setLoaded(null);
@@ -164,16 +168,17 @@ export function BurnSubtitlesApp() {
 
   /** The subtitle file as ASS in the current style, ready to burn. */
   const source = useMemo<BurnSource | null>(() => {
-    if (!loaded) return null;
-    if (loaded.ass !== null) return { name: loaded.name, ass: loaded.ass };
+    const used = loaded ?? lastLoaded;
+    if (!used) return null;
+    if (used.ass !== null) return { name: used.name, ass: used.ass };
     const style: AssStyle = {
       fontName: BURN_FONT_NAME,
       fontSize: FONT_SIZES[settings.size],
       alignment: settings.position === "top" ? 8 : 2,
       borderStyle: settings.box ? 3 : 1,
     };
-    return { name: loaded.name, ass: toAss(loaded.cues ?? [], style) };
-  }, [loaded, settings]);
+    return { name: used.name, ass: toAss(used.cues ?? [], style) };
+  }, [lastLoaded, loaded, settings]);
 
   const queue = useMemo<QueueOptions>(() => {
     const bytes = font ?? new Uint8Array();
@@ -184,14 +189,14 @@ export function BurnSubtitlesApp() {
       formats: fileFormat ? [fileFormat, ...trackFormats] : trackFormats,
       // A file the visitor added is what they want burned; otherwise the
       // video's own first track, when it has one, and the card offers the rest.
-      defaultFormatIds: fileFormat ? [fileFormat.id] : ["burn-track-1"],
+      defaultFormatIds: fileFormat && loaded ? [fileFormat.id] : ["burn-track-1"],
       expects: "video",
       openWithoutOutputs: true,
       waveform: false,
       sourcePreview: true,
       phase: ({ label, trim }) => `Burning subtitles into ${trim ? "the clip" : "the video"} (${label.toLowerCase()})...`,
     };
-  }, [font, source]);
+  }, [font, loaded, source]);
 
   const invalid = fontError
     ? `The subtitle font could not be loaded (${fontError}), so nothing can be burned.`
@@ -202,6 +207,7 @@ export function BurnSubtitlesApp() {
   const toolSettings: ToolSettings = {
     title: "Subtitle file & style",
     defaultOpen: true,
+    perFile: perFileFields({ value: loaded, blank: null, set: setLoaded, cleared: "The subtitle file was put away for the next video." }),
     invalid: () => invalid,
     summary: () =>
       `${loaded ? loaded.name : "the video's own track"}, ${settings.size}, ${settings.position}${settings.box ? ", boxed" : ""}${fontGap ? "; the font cannot draw this text" : ""}`,

@@ -146,7 +146,7 @@ export function WatermarkImageApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Marking"
-      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: invalid ? "Set the watermark above before adding pictures" : "The watermark is drawn on each picture you drop" }}
+      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: invalid ? "Set the watermark below before adding pictures" : "The watermark is drawn on each picture you drop" }}
       note="The mark is scaled to a share of each picture's width, so it sits the same on a portrait and a landscape photo. Text is set in the system's own sans-serif, which is what a browser draws on a canvas; a logo keeps its transparent parts. What comes out carries none of the source's metadata."
     />
   );

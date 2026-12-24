@@ -144,7 +144,7 @@ export function RedactPdfApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Redacting"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Say what to remove above first" : "Redacted as they land" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Say what to remove below first" : "Redacted as they land" }}
       note="A black rectangle drawn over text hides it from the eye only: the text is still in the file, and a copy and paste brings it back, which is how many court filings and reports have leaked. Here each page with something to hide is redrawn as a picture with the boxes painted in and put in place of the original, so the words underneath no longer exist in the file. Matches are found in the PDF's text, so a scanned page, which has none, or a name inside a picture, is not found; check the result, and use the redaction checker on it."
     />
   );

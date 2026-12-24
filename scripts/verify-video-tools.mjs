@@ -266,6 +266,7 @@ async function main() {
   const drop = async (path) => {
     await page.locator('input[type="file"][multiple]').setInputFiles(path);
   };
+  // The latest drop is at the top of the page, so the first match is the newest file of that name.
   const cardFor = (name) => page.locator("li", { hasText: name }).first();
   const download = async (locator) => {
     const [event] = await Promise.all([page.waitForEvent("download"), locator.click()]);
@@ -338,6 +339,8 @@ async function main() {
 
     // The MKV remux from the card's chips. The clip panel offers the same
     // format for the whole file, so take the first of the two.
+    // A file from an earlier drop is one line until it is opened again.
+    await page.getByTitle("Show everything for tagged.mp4").click();
     await taggedCard.getByRole("button", { name: /MKV/ }).first().click();
     const mkvRow = taggedCard.locator("li").filter({ hasText: /^MKV/ });
     await mkvRow.getByText("Download").waitFor({ timeout: 120_000 });
@@ -583,24 +586,27 @@ async function main() {
     await open("merge-videos");
     await drop([fixtures.tagged, fixtures.tagged]);
     const mergeSection = page.locator('section[aria-label="Clips to join"]');
+    const mergeResult = page.locator('section[aria-label="Result"]');
     await mergeSection.getByText(/They match, so they will be joined without re-encoding/).waitFor({ timeout: 240_000 });
     check("reads the clips and promises a copy for matching ones", true);
     check("shows both clips with their details", (await mergeSection.getByText(/H264 640x360/).count()) === 2);
     await mergeSection.getByRole("button", { name: "Join 2 clips" }).click();
-    await mergeSection.getByText("Download").waitFor({ timeout: 240_000 });
-    const joined = await download(mergeSection.getByText("Download"));
+    await mergeResult.getByText("Download").waitFor({ timeout: 240_000 });
+    const joined = await download(mergeResult.getByText("Download"));
     check("joined file is named after the first clip", joined.name === "tagged-merged.mp4", joined.name);
     check("joined file is twice the length", Math.abs(seconds(joined.info) - 12) < 0.5, `${seconds(joined.info).toFixed(2)}s`);
-    check("joined file was a stream copy", /stream copy/i.test(await mergeSection.innerText()) && stream(joined.info, "video")?.codec_name === "h264");
-    check("shows a video preview of the join", (await mergeSection.locator("video").count()) === 1);
+    check("joined file was a stream copy", /stream copy/i.test(await mergeResult.innerText()) && stream(joined.info, "video")?.codec_name === "h264");
+    check("shows a video preview of the join", (await mergeResult.locator("video").count()) === 1);
 
     await drop(fixtures.avi);
     await mergeSection.getByText(/They will be re-encoded to H\.264/).waitFor({ timeout: 240_000 });
     check("a mismatched clip turns the join into a re-encode, and says why", /clip 3 is MPEG4 while clip 1 is H264/.test(await mergeSection.innerText()));
-    check("adding a clip clears the old join", (await mergeSection.getByText("Download").count()) === 0);
+    check("adding a clip keeps the old join, and says it is from before", (await mergeResult.getByText("Download").count()) === 1 && /from before you changed the list/.test(await mergeResult.innerText()));
+    const oldHref = await mergeResult.locator("a[download]").getAttribute("href");
     await mergeSection.getByRole("button", { name: "Join 3 clips" }).click();
-    await mergeSection.getByText("Download").waitFor({ timeout: 600_000 });
-    const encodedJoin = await download(mergeSection.getByText("Download"));
+    await page.waitForFunction((href) => document.querySelector('section[aria-label="Result"] a[download]')?.getAttribute("href") !== href, oldHref, { timeout: 600_000 });
+    check("the new join takes its place", (await mergeResult.getByText("Download").count()) === 1 && !/from before you changed the list/.test(await mergeResult.innerText()));
+    const encodedJoin = await download(mergeResult.getByText("Download"));
     check("re-encoded join is the length of all three", Math.abs(seconds(encodedJoin.info) - 16) < 0.5, `${seconds(encodedJoin.info).toFixed(2)}s`);
     check("re-encoded join is fitted to the first clip's frame", stream(encodedJoin.info, "video")?.width === 640 && stream(encodedJoin.info, "video")?.height === 360, `${stream(encodedJoin.info, "video")?.width}x${stream(encodedJoin.info, "video")?.height}`);
     check("re-encoded join is H.264 + AAC", stream(encodedJoin.info, "video")?.codec_name === "h264" && stream(encodedJoin.info, "audio")?.codec_name === "aac");
@@ -745,13 +751,13 @@ async function main() {
     check("the text is drawn into the frames", litBefore < 20 && litAfter > 200, `bottom third peak ${litBefore.toFixed(0)} before, ${litAfter.toFixed(0)} after`);
     check("nothing is drawn where there is no cue", bottomLuma(burned.path, 4.8) < 20, `${bottomLuma(burned.path, 4.8).toFixed(0)}`);
 
+    check("the subtitle file is put away after one video, with a way back", await page.getByRole("button", { name: "Use the last entry again" }).isVisible());
     await drop(fixtures.subbed);
     const trackCard = cardFor("subbed.mkv");
-    // The chosen file burns first; the file's own track is a chip on the card.
-    await trackCard.getByText("Done", { exact: true }).waitFor({ timeout: 600_000 });
-    await trackCard.getByRole("button", { name: /Burn track 1/ }).first().click();
+    // The chosen file was for the last video, so this one's own track is burned; the file is a chip on the card.
     const trackRow = trackCard.locator("li").filter({ hasText: /^Burn track 1/ });
     await trackRow.getByText("Download").waitFor({ timeout: 600_000 });
+    check("the last subtitle file is still on offer", (await trackCard.getByRole("button", { name: /sample\.srt/ }).count()) >= 1);
     const trackBurn = await download(trackRow.getByText("Download"));
     check("a file's own track is burned from the mounted input", trackBurn.name === "subbed-subtitled-track1.mkv" && stream(trackBurn.info, "video")?.codec_name === "h264", trackBurn.name);
     check("the burned file carries no subtitle track of its own", stream(trackBurn.info, "subtitle") === undefined);
@@ -821,6 +827,8 @@ async function main() {
     const chapterTitles = (chaptered.info.chapters ?? []).map((chapter) => chapter.tags?.title);
     check("three chapters with their titles, the last running to the end", chapterTitles.join(",") === "Intro,Middle,End" && Math.abs(Number(chaptered.info.chapters?.[2]?.end_time) - 6) < 0.3, `${chapterTitles.join(",")} ending at ${chaptered.info.chapters?.[2]?.end_time}s`);
     check("the source's tags are stripped by default, the chapters kept", chaptered.info.format.tags?.title === undefined, JSON.stringify(chaptered.info.format.tags));
+    check("the chapter list is cleared for the next file", (await page.getByText("The chapter list was cleared for the next file.").count()) === 1);
+    await page.getByRole("button", { name: "Use the last entry again" }).click();
     await drop(fixtures.music);
     const chapterMp3Card = cardFor("music.mp3");
     await chapterMp3Card.getByText("Done", { exact: true }).waitFor({ timeout: 240_000 });

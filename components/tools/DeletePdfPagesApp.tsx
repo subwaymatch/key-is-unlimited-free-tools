@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { PDF_ACCEPT, pdfBlob, pdfName, rejectNonPdf } from "@/lib/pdf/files";
 import { describePdf, loadPdf, removePages } from "@/lib/pdf/pages";
 import { describeRange, pageIndices, parsePageRanges, rangeSyntaxProblem } from "@/lib/pdf/ranges";
+import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -66,13 +67,14 @@ export function DeletePdfPagesApp() {
   const toolSettings: PlainSettings = {
     title: "Pages to remove",
     defaultOpen: true,
+    perFile: perFileFields({ value: settings.ranges, blank: "", set: (ranges) => setSettings({ ranges }), cleared: "The page list was cleared for the next PDF." }),
     invalid: () => (invalid ? "Type the pages to remove before adding a PDF." : unreadable),
     summary: () => settings.ranges.trim() || "none yet",
     render: () => (
       <fieldset className={styles.fieldset}>
         <legend className={styles.legend}>Remove</legend>
         <p className={styles.intro}>Pages are numbered from 1, the way a viewer shows them. Ranges take the print dialog&apos;s forms: 2, 5-7, 10-, -1.</p>
-        <input type="text" value={settings.ranges} placeholder="2, 5-7" aria-invalid={invalid || unreadable !== null} aria-label="Pages to remove" onChange={(event) => setSettings({ ranges: event.target.value })} className={styles.input} style={{ width: "20rem" }} />
+        <input type="text" value={settings.ranges} placeholder="2, 5-7" data-needed={invalid || undefined} aria-invalid={!invalid && unreadable !== null} aria-label="Pages to remove" onChange={(event) => setSettings({ ranges: event.target.value })} className={styles.input} style={{ width: "20rem" }} />
       </fieldset>
     ),
   };
@@ -84,8 +86,8 @@ export function DeletePdfPagesApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Removing"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Type the pages to remove above before adding a PDF" : `Pages ${settings.ranges.trim()} will be removed from each PDF you drop` }}
-      note="The pages are removed from the document's page list; their content stays in the file where other pages share it, so the file may not shrink by much. A list that would remove every page is refused. To keep a set of pages rather than remove one, split the PDF by ranges instead."
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Type the pages to remove below before adding a PDF" : `Pages ${settings.ranges.trim()} will be removed from each PDF you drop` }}
+      note="The pages are taken out of the file for good, along with everything about them: the bookmarks and links that led there, their form fields, comments and accessibility tags. A picture or a font that another page also uses stays. A list that would remove every page is refused. To keep a set of pages rather than remove one, split the PDF by ranges instead."
     />
   );
 }

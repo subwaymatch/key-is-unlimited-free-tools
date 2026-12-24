@@ -136,6 +136,7 @@ export function MergeVideosApp() {
     ratio,
     processedSeconds,
     output,
+    outputStale,
     error,
     logs,
     settings,
@@ -351,35 +352,6 @@ export function MergeVideosApp() {
             </div>
           )}
 
-          {output && (
-            <div className={styles.output}>
-              <div className={styles.outputHead}>
-                <div className={styles.outputLabel}>
-                  <span className={styles.outputName}>Joined video</span>
-                  <span className={`${styles.tag} ${styles.tagExt}`}>.{output.result.extension}</span>
-                  {output.result.mode === "copy" && (
-                    <span
-                      title="Copied without re-encoding - bit-for-bit identical streams"
-                      className={`${styles.tag} ${styles.tagCopy}`}
-                    >
-                      Stream copy
-                    </span>
-                  )}
-                </div>
-                <div className={styles.outputState}>
-                  <span className={styles.outputMeta}>{formatBytes(output.result.bytes)}</span>
-                  <a href={output.url} download={output.result.fileName} className={styles.download}>
-                    <Download aria-hidden="true" size={14} strokeWidth={2} />
-                    Download
-                  </a>
-                </div>
-              </div>
-              {output.result.warning && <p className={styles.outputNote}>{output.result.warning}</p>}
-              <video controls preload="metadata" src={output.url} className={styles.videoPreview}>
-                Your browser cannot play this video.
-              </video>
-            </div>
-          )}
 
           {logs.length > 0 && (
             <div className={styles.disclosure}>
@@ -394,6 +366,48 @@ export function MergeVideosApp() {
               {showLogs && <pre className={styles.log}>{logs.join("\n")}</pre>}
             </div>
           )}
+        </section>
+      )}
+
+      {output && (
+        <section aria-label="Result" className={styles.result}>
+          {outputStale && status !== "merging" && (
+            <div role="status" className={styles.stale}>
+              <p>This result is from before you changed the list. It stays here until you make a new one.</p>
+              {clips.length === 0 && (
+                <Button onClick={clearClips} variant="ghost">
+                  Clear
+                </Button>
+              )}
+            </div>
+          )}
+          <div className={styles.output}>
+            <div className={styles.outputHead}>
+              <div className={styles.outputLabel}>
+                <span className={styles.outputName}>Joined video</span>
+                <span className={`${styles.tag} ${styles.tagExt}`}>.{output.result.extension}</span>
+                {output.result.mode === "copy" && (
+                  <span
+                    title="Copied without re-encoding - bit-for-bit identical streams"
+                    className={`${styles.tag} ${styles.tagCopy}`}
+                  >
+                    Stream copy
+                  </span>
+                )}
+              </div>
+              <div className={styles.outputState}>
+                <span className={styles.outputMeta}>{formatBytes(output.result.bytes)}</span>
+                <a href={output.url} download={output.result.fileName} className={styles.download}>
+                  <Download aria-hidden="true" size={14} strokeWidth={2} />
+                  Download
+                </a>
+              </div>
+            </div>
+            {output.result.warning && <p className={styles.outputNote}>{output.result.warning}</p>}
+            <video controls preload="metadata" src={output.url} className={styles.videoPreview}>
+              Your browser cannot play this video.
+            </video>
+          </div>
         </section>
       )}
     </ToolFrame>

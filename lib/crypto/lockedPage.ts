@@ -233,7 +233,7 @@ const STYLE = `
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
 main { max-width: 36rem; margin: 3rem auto; padding: 0 1rem; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem 1.25rem 1.5rem; }
-h1 { font-size: 1.35rem; margin: 0 0 0.25rem; }
+h1 { font-size: 1.35rem; font-weight: 600; margin: 0 0 0.25rem; }
 .muted { color: var(--muted); font-size: 0.9rem; margin: 0; }
 .message { white-space: pre-wrap; border-left: 3px solid var(--line); padding: 0.25rem 0 0.25rem 0.75rem; margin: 1rem 0 0; }
 form { margin-top: 1.25rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }

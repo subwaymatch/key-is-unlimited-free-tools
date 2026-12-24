@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import { crc32, deflateSync, gunzipSync, gzipSync, inflateSync } from "node:zlib";
 
 import { strToU8, unzipSync, zipSync } from "fflate";
-import { degrees, PDFDict, PDFDocument, PDFName, StandardFonts, rgb } from "pdf-lib";
+import { decodePDFRawStream, degrees, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFString, StandardFonts, rgb } from "pdf-lib";
 import { chromium } from "playwright-core";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -274,6 +274,43 @@ async function linesPdf(lines) {
   return document.save();
 }
 
+/** Everything a PDF holds as text, whether or not anything still points at it: what a recovery tool sees. */
+async function everythingIn(bytes) {
+  const document = await PDFDocument.load(bytes, { updateMetadata: false });
+  const streamText = (stream) => {
+    try {
+      return Buffer.from(decodePDFRawStream(stream).decode()).toString("latin1");
+    } catch {
+      return Buffer.from(stream.contents).toString("latin1"); // A picture in a format of its own, such as JPEG.
+    }
+  };
+  const parts = document.context.enumerateIndirectObjects().flatMap(([, object]) => (object instanceof PDFRawStream ? [object.dict.toString(), streamText(object)] : [object.toString()]));
+  return parts.join("\n").replace(/<([0-9A-Fa-f]+)>/g, (_, hex) => Buffer.from(hex, "hex").toString("latin1").replaceAll("\0", ""));
+}
+
+/** Three pages, the second of them private: written on, bookmarked, commented on and linked to; and an XMP block. */
+async function privatePdf() {
+  const document = await PDFDocument.create();
+  const { context, catalog } = document;
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const pages = ["Hello from page 1", "SECRET-words on page 2", "Hello from page 3"].map((line) => {
+    const page = document.addPage([300, 400]);
+    page.drawText(line, { x: 30, y: 200, size: 18, font });
+    return page;
+  });
+  const link = (index) => context.register(context.obj({ Type: "Annot", Subtype: "Link", Rect: [0, 0, 50, 50], Dest: [pages[index].ref, "Fit"] }));
+  pages[0].node.set(PDFName.of("Annots"), context.obj([link(1), link(2)]));
+  pages[1].node.set(PDFName.of("Annots"), context.obj([context.register(context.obj({ Type: "Annot", Subtype: "Text", Rect: [0, 0, 20, 20], Contents: PDFString.of("SECRET-comment") }))]));
+  const outlines = context.nextRef();
+  const items = pages.map(() => context.nextRef());
+  pages.forEach((page, index) => context.assign(items[index], context.obj({ Title: PDFString.of(index === 1 ? "SECRET-bookmark" : `Part ${index + 1}`), Parent: outlines, Dest: [page.ref, "Fit"], ...(index > 0 ? { Prev: items[index - 1] } : {}), ...(index < 2 ? { Next: items[index + 1] } : {}) })));
+  context.assign(outlines, context.obj({ Type: "Outlines", First: items[0], Last: items[2], Count: 3 }));
+  catalog.set(PDFName.of("Outlines"), outlines);
+  catalog.set(PDFName.of("Metadata"), context.register(context.stream("<x:xmpmeta>SECRET-xmp</x:xmpmeta>", { Type: "Metadata", Subtype: "XML" })));
+  document.setAuthor("SECRET-author");
+  return document.save();
+}
+
 async function formPdf() {
   const document = await PDFDocument.create();
   const page = document.addPage([300, 300]);
@@ -316,6 +353,9 @@ async function ensureFixtures() {
   return {
     numbered: write("numbered.pdf", await numberedPdf()),
     form: write("form.pdf", await formPdf()),
+    private: write("private.pdf", await privatePdf()),
+    // A phone's motion photo: a PNG here, since one can be written without an encoder, with an MP4's first bytes behind it.
+    motion: write("motion.png", Buffer.concat([png(40, 30, (x, y) => [x * 6, y * 8, 90, 255]), Buffer.from([0, 0, 0, 24]), Buffer.from("ftypmp42 SECRET-video")])),
     csv: write("sample.csv", 'name,note,n\r\n"Smith, John","He said ""hi""",1\r\nplain,"two\nlines",2\r\nlast,,3\r\n'),
     records: write("records.json", JSON.stringify({ data: [{ id: 1, name: "Ada", address: { city: "London" } }, { id: 2, name: "Bob", tags: ["x", "y"] }], total: 2 })),
     minified: write("minified.json", '{"b":1,"a":[1,2,{"c":true}]}'),
@@ -392,6 +432,7 @@ async function main() {
 
   const open = async (slug) => page.goto(`http://127.0.0.1:${PORT}/${slug}`, { waitUntil: "networkidle" });
   const drop = async (paths) => page.locator('input[type="file"][multiple]').setInputFiles(paths);
+  // The latest drop is at the top of the page, so the first match is the newest file of that name.
   const cardFor = (name) => page.locator("li", { hasText: name }).first();
   const download = async (locator) => {
     const [event] = await Promise.all([page.waitForEvent("download"), locator.click()]);
@@ -442,7 +483,7 @@ async function main() {
     await page.getByRole("radio", { name: /^The order I type/ }).click();
     await page.getByLabel("Pages, in the order they should come").fill("3");
     await drop(fixtures.numbered);
-    const typedCard = page.locator("li", { hasText: "numbered.pdf" }).nth(1);
+    const typedCard = cardFor("numbered.pdf");
     await typedCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
     const reordered = await downloadNamed(typedCard, "numbered-reordered.pdf");
     check("moves the typed page to the front and keeps the rest", JSON.stringify(await pdfWidths(reordered.bytes)) === "[400,300,310,330,340]", JSON.stringify(await pdfWidths(reordered.bytes)));
@@ -466,6 +507,46 @@ async function main() {
     check("a document without fields is reported, not written", /no form fields to flatten/.test(await plainCard.innerText()));
     await shot("flatten-pdf");
 
+    // ---- Taken out for good ----------------------------------------------
+    log("\nDelete PDF pages, Remove PDF metadata, Remove image metadata - nothing left to recover:");
+    const secrets = (text) => [...new Set(text.match(/SECRET-[a-z]+/g) ?? [])].sort().join(" ");
+    check("the fixture's secrets can be read to begin with", secrets(await everythingIn(readFileSync(fixtures.private))) === "SECRET-author SECRET-bookmark SECRET-comment SECRET-words SECRET-xmp");
+    await open("delete-pdf-pages");
+    await page.getByLabel("Pages to remove").fill("2");
+    await drop(fixtures.private);
+    const deleteCard = cardFor("private.pdf");
+    await deleteCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
+    const without = await downloadNamed(deleteCard, "private-pages-removed.pdf");
+    const withoutText = await everythingIn(without.bytes);
+    check("the deleted page's words, bookmark and comment are out of the file", secrets(withoutText) === "SECRET-author SECRET-xmp", secrets(withoutText));
+    check("the other two pages are still there", withoutText.includes("Hello from page 1") && withoutText.includes("Hello from page 3") && (await pdfWidths(without.bytes)).length === 2);
+    await shot("delete-pdf-pages");
+
+    await open("extract-pdf-pages");
+    await page.getByLabel("Pages and ranges").fill("1");
+    await drop(fixtures.private);
+    const aloneCard = cardFor("private.pdf");
+    await aloneCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
+    const alone = await everythingIn((await downloadNamed(aloneCard, "private-pages-1.pdf")).bytes);
+    check("a page that is only linked to does not come along", secrets(alone) === "SECRET-author" && !alone.includes("Hello from page 3"), secrets(alone));
+
+    await open("pdf-metadata");
+    await drop(fixtures.private);
+    const metadataCard = cardFor("private.pdf");
+    await metadataCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
+    const unsigned = secrets(await everythingIn((await downloadNamed(metadataCard, "private-clean.pdf")).bytes));
+    check("the author and the XMP block are out of the file, the pages are not", unsigned === "SECRET-bookmark SECRET-comment SECRET-words", unsigned);
+    await shot("pdf-metadata");
+
+    await open("remove-image-metadata");
+    await drop(fixtures.motion);
+    const motionCard = cardFor("motion.png");
+    await motionCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
+    const still = await downloadNamed(motionCard, "motion-clean.png");
+    check("the video behind a photo is gone", !still.bytes.includes("SECRET") && still.bytes.subarray(-8, -4).toString() === "IEND");
+    check("and the card says so", /the video of a motion photo/.test(await motionCard.innerText()));
+    await shot("remove-image-metadata");
+
     // ---- Booklet --------------------------------------------------------
     log("\nBooklet - five pages onto four sides:");
     await open("pdf-booklet");
@@ -481,7 +562,7 @@ async function main() {
     await page.getByRole("radio", { name: /^Two per sheet/ }).click();
     await page.getByRole("radio", { name: /^A4/ }).click();
     await drop(fixtures.numbered);
-    const twoUpCard = page.locator("li", { hasText: "numbered.pdf" }).nth(1);
+    const twoUpCard = cardFor("numbered.pdf");
     await twoUpCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
     const twoUp = await downloadNamed(twoUpCard, "numbered-2-per-sheet.pdf");
     const twoUpDocument = await PDFDocument.load(twoUp.bytes);
@@ -586,7 +667,7 @@ async function main() {
     await openSettings(/^Passphrase/);
     await page.locator('input[type="password"]').fill("wrong passphrase");
     await drop(sealed.path);
-    const wrongCard = page.locator("li", { hasText: "secret.bin.enc" }).nth(1);
+    const wrongCard = cardFor("secret.bin.enc");
     await wrongCard.getByText("Failed", { exact: true }).waitFor({ timeout: 60_000 });
     check("the wrong passphrase is refused", /Wrong passphrase/.test(await wrongCard.innerText()));
     await shot("encrypt-file");
@@ -695,7 +776,7 @@ async function main() {
     await page.getByLabel("Top").fill("50");
     for (const side of ["Right", "Bottom", "Left"]) await page.getByLabel(side).fill("0");
     await drop(fixtures.numbered);
-    const marginCard = page.locator("li", { hasText: "numbered.pdf" }).nth(1);
+    const marginCard = cardFor("numbered.pdf");
     await marginCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
     const margined = await PDFDocument.load((await downloadNamed(marginCard, "numbered-cropped.pdf")).bytes);
     const upright = margined.getPage(0).getCropBox();
@@ -837,7 +918,7 @@ async function main() {
     await openSettings(/^Shape & border/);
     await page.getByRole("radio", { name: /^A circle/ }).click();
     await drop(fixtures.red);
-    const circleCard = page.locator("li", { hasText: "red.png" }).nth(1);
+    const circleCard = cardFor("red.png");
     await circleCard.getByText("Done", { exact: true }).waitFor({ timeout: 30_000 });
     const circle = decodePng((await downloadNamed(circleCard, "red-circle.png")).bytes);
     check("the circle is cut from a centred square", circle.width === 100 && circle.height === 100 && circle.pixel(3, 3)[3] === 0 && near(circle.pixel(50, 50), [255, 0, 0, 255]), `${circle.width}x${circle.height}, corner alpha ${circle.pixel(3, 3)[3]}`);

@@ -14,8 +14,10 @@
  * page's drawing instructions, and redaction annotations, and reports any
  * text still sitting underneath.
  */
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, type PDFRef } from "pdf-lib";
 import type { PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
+
+import { copyMarkedPages, dropOtherPages } from "./prune";
 
 export interface TextItemLike {
   str: string;
@@ -180,27 +182,36 @@ export function findOnPage(items: TextItemLike[], patterns: readonly { pattern: 
   return found.sort((a, b) => a.start - b.start).map(({ text: matched, rects }) => ({ text: matched, rects }));
 }
 
-/** Pages rebuilt from pictures, the rest copied, and nothing else: no properties, outline or attachments. */
+/**
+ * Pages rebuilt from pictures, the rest copied, and nothing else: no properties, outline or attachments.
+ *
+ * A link on a copied page to a rebuilt one would bring the original of that
+ * page along, words and all, so it is pointed at the picture instead.
+ */
 export async function assembleRedacted(original: Uint8Array, replacements: Map<number, { image: Uint8Array; kind: "png" | "jpeg"; width: number; height: number }>): Promise<Uint8Array> {
   const source = await PDFDocument.load(original, { updateMetadata: false });
   const out = await PDFDocument.create({ updateMetadata: false });
   out.setProducer("key.is");
   out.setCreator("key.is redaction");
-  const copied = await out.copyPages(
+  const copied = await copyMarkedPages(
     source,
+    out,
     source.getPageIndices().filter((index) => !replacements.has(index)),
   );
+  const places = new Map<number, PDFRef>();
   let next = 0;
   for (const index of source.getPageIndices()) {
     const replacement = replacements.get(index);
     if (!replacement) {
-      out.addPage(copied[next++]);
+      places.set(index, out.addPage(copied[next++]).ref);
       continue;
     }
     const image = replacement.kind === "png" ? await out.embedPng(replacement.image) : await out.embedJpg(replacement.image);
     const page = out.addPage([replacement.width, replacement.height]);
     page.drawImage(image, { x: 0, y: 0, width: replacement.width, height: replacement.height });
+    places.set(index, page.ref);
   }
+  await dropOtherPages(out, places);
   return out.save();
 }
 

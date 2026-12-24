@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import { IMAGE_ACCEPT, rejectNonImage } from "@/lib/images/canvas";
 import { imageContainer, stripImageMetadata } from "@/lib/images/metadata";
+import { formatBytes } from "@/lib/format-utils";
 import { fileStem } from "@/lib/mediaTypes";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -36,13 +37,13 @@ export function RemoveImageMetadataApp() {
         const { metadata, bytes: clean } = stripImageMetadata(bytes);
         const facts = [`${CONTAINER_NAMES[container]}`, ...metadata.facts.map((fact) => `${fact.label}: ${fact.value}`)];
         if (!clean) {
-          return { facts, outputs: [], nothing: { message: "No metadata found.", hint: "This file carries no Exif, XMP, comment or text blocks, so there is nothing to remove." } };
+          return { facts, outputs: [], nothing: { message: "No metadata found.", hint: "This file carries no Exif, XMP, comment or text blocks, and nothing after the picture, so there is nothing to remove." } };
         }
         const blob = new Blob([clean as BlobPart], { type: MIME_TYPES[container] });
         const extension = file.name.split(".").pop() ?? container;
         return {
           facts,
-          outputs: [{ label: `${CONTAINER_NAMES[container]} without metadata`, fileName: `${fileStem(file.name, "picture")}-clean.${extension}`, blob, kind: "image", note: `${bytes.length - clean.length} bytes of metadata removed: ${metadata.blocks.join(", ")}` }],
+          outputs: [{ label: `${CONTAINER_NAMES[container]} without metadata`, fileName: `${fileStem(file.name, "picture")}-clean.${extension}`, blob, kind: "image", note: `${formatBytes(bytes.length - clean.length)} removed: ${metadata.blocks.join(", ")}` }],
           notes: metadata.hasLocation ? ["This file carried a GPS position. It is gone from the copy."] : [],
         };
       },
@@ -57,7 +58,7 @@ export function RemoveImageMetadataApp() {
       queue={queue}
       busyLabel="Reading"
       dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop JPEG, PNG or WebP files here", subhead: "Read as they land; the metadata is listed and a clean copy offered" }}
-      note="Exif, XMP, IPTC, comments, maker notes and multi-picture extensions are removed; the JFIF header, the colour profile and the Adobe marker stay, since the picture needs them. One tag is kept: orientation, so a photo taken on its side stays the right way up in players that rely on it. HEIC, AVIF, GIF and TIFF cannot be stripped without decoding them; the converter re-draws those and writes no metadata at all."
+      note="Exif, XMP, IPTC, comments, maker notes, thumbnails and app data are removed, along with anything stored after the end of the picture: the video of a motion photo, the extra layer that makes a phone photo glow on an HDR screen, or what is left of a screenshot from before it was cropped. What you see is untouched; the JFIF header, the colour profile and the Adobe marker stay, since the picture needs them. One tag is kept: orientation, so a photo taken on its side stays the right way up in players that rely on it. HEIC, AVIF, GIF and TIFF cannot be stripped without decoding them; the converter re-draws those and writes no metadata at all."
     />
   );
 }

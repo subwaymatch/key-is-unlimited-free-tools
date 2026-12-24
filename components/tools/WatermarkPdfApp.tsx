@@ -99,7 +99,7 @@ export function WatermarkPdfApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Stamping"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Type the words above before adding a PDF" : `"${settings.text.trim()}" will be stamped on each PDF you drop` }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Type the words below before adding a PDF" : `"${settings.text.trim()}" will be stamped on each PDF you drop` }}
       note="The stamp is drawn over the page's content in Helvetica, one of the fonts every viewer carries, so the file barely grows. It is a mark, not a lock: anyone with an editor can draw over it or take the page apart. For a PDF nobody can copy from, password protection is what you want, and that needs a tool with encryption, which this site does not have."
     />
   );

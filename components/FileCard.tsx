@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Plus, RotateCcw, X } from "lucide-react";
+import { ChevronUp, Download, Plus, RotateCcw, X } from "lucide-react";
 
 import { Button } from "./ui/Button";
 import { useMemo, useRef, useState } from "react";
@@ -47,6 +47,8 @@ interface FileCardProps {
   onDetectSilence: (jobId: string) => void;
   onCancelOutput: (jobId: string, outputId: string) => void;
   onRetryOutput: (jobId: string, outputId: string) => void;
+  /** Back to one line, for a file from an earlier drop. */
+  onCollapse?: () => void;
 }
 
 const STATUS_STYLE: Record<Job["status"], string> = {
@@ -331,6 +333,7 @@ export function FileCard({
   onDetectSilence,
   onCancelOutput,
   onRetryOutput,
+  onCollapse,
 }: FileCardProps) {
   const [showLogs, setShowLogs] = useState(false);
   // One of these holds the preview, depending on what the tool shows.
@@ -502,6 +505,11 @@ export function FileCard({
                 Remove
               </Button>
             </>
+          )}
+          {onCollapse && (
+            <Button onClick={onCollapse} aria-label={`Show less of ${job.file.name}`} aria-expanded title="Show less" variant="ghost">
+              <ChevronUp aria-hidden="true" size={16} strokeWidth={2} />
+            </Button>
           )}
         </div>
       </div>

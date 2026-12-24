@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronDown, X } from "lucide-react";
-import { useCallback, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, X } from "lucide-react";
+import { useCallback, type ReactNode } from "react";
 
 import { formatBytes } from "@/lib/format-utils";
 import { useCombineQueue, type CombineFile, type CombineOptions } from "@/lib/plainQueue";
@@ -10,6 +10,7 @@ import type { ToolMeta } from "@/lib/tools";
 import { DropZone } from "./DropZone";
 import { OutputRow, PlainFootnote, type PlainSettings } from "./PlainToolApp";
 import { ProgressBar } from "./ProgressBar";
+import { SettingsPanel, useSettingsPanel } from "./SettingsPanel";
 import { ToolFrame } from "./ToolFrame";
 import type { ToolDropZone } from "./ToolApp";
 import { Button } from "./ui/Button";
@@ -82,16 +83,17 @@ function FileRow({ entry, index, count, disabled, onMove, onRemove }: { entry: C
  */
 export function CombineApp<S>({ tool, lead, queue: options, settings, dropZone, note, action, minFiles = 1, summary, noun = "files", busyLabel = "Working" }: CombineAppProps<S>) {
   const queue = useCombineQueue(options);
-  const { files, status, phase, ratio, outputs, notes, error, addFiles, removeFile, moveFile, clear, run, cancel } = queue;
-  const [showSettings, setShowSettings] = useState(settings?.defaultOpen ?? false);
+  const { files, status, phase, ratio, outputs, stale, notes, error, addFiles, removeFile, moveFile, clear, run, cancel } = queue;
+  const panel = useSettingsPanel(tool.slug, settings?.defaultOpen ?? false, settings?.perFile);
+  const { settle } = panel;
   const invalid = settings?.invalid?.() ?? null;
 
   const handleFiles = useCallback(
     (added: File[]) => {
       addFiles(added);
-      setShowSettings(false);
+      settle();
     },
-    [addFiles],
+    [addFiles, settle],
   );
 
   const busy = status === "working";
@@ -102,24 +104,12 @@ export function CombineApp<S>({ tool, lead, queue: options, settings, dropZone, 
 
   return (
     <ToolFrame tool={tool} lead={lead} footer={<PlainFootnote note={note} />}>
-      <DropZone onFiles={handleFiles} compact={files.length > 0} disabled={invalid !== null} warmsEngine={false} {...dropZone} />
+      <DropZone onFiles={handleFiles} onBlocked={panel.reveal} compact={files.length > 0} disabled={invalid !== null} warmsEngine={false} {...dropZone} />
 
       {settings && (
-        <div className={toolStyles.settings}>
-          <button type="button" onClick={() => setShowSettings((previous) => !previous)} aria-expanded={showSettings} className={toolStyles.settingsToggle}>
-            <span className={toolStyles.settingsTitle}>
-              {settings.title}
-              <span className={toolStyles.settingsSummary}>{settings.summary()}</span>
-            </span>
-            <ChevronDown aria-hidden="true" size={18} className={`${toolStyles.chevron} ${showSettings ? toolStyles.chevronOpen : ""}`} />
-          </button>
-          {showSettings && <div className={toolStyles.settingsBody}>{settings.render()}</div>}
-          {invalid && (
-            <p role="alert" className={toolStyles.settingsError}>
-              {invalid}
-            </p>
-          )}
-        </div>
+        <SettingsPanel panel={panel} title={settings.title} summary={settings.summary()} invalid={invalid}>
+          {settings.render()}
+        </SettingsPanel>
       )}
 
       {files.length > 0 && (
@@ -176,19 +166,31 @@ export function CombineApp<S>({ tool, lead, queue: options, settings, dropZone, 
             </div>
           )}
 
+        </section>
+      )}
+
+      {outputs.length > 0 && (
+        <section aria-label="Result" className={styles.result}>
+          {stale && !busy && (
+            <div role="status" className={styles.stale}>
+              <p>This result is from before you changed the list. It stays here until you make a new one.</p>
+              {files.length === 0 && (
+                <Button onClick={clear} variant="ghost">
+                  Clear
+                </Button>
+              )}
+            </div>
+          )}
+          <ul className={`${plainStyles.outputs} ${styles.outputs}`}>
+            {outputs.map((output) => (
+              <OutputRow key={output.id} output={output} />
+            ))}
+          </ul>
           {notes.map((entry) => (
             <p key={entry} className={styles.note}>
               {entry}
             </p>
           ))}
-
-          {outputs.length > 0 && (
-            <ul className={`${plainStyles.outputs} ${styles.outputs}`}>
-              {outputs.map((output) => (
-                <OutputRow key={output.id} output={output} />
-              ))}
-            </ul>
-          )}
         </section>
       )}
     </ToolFrame>

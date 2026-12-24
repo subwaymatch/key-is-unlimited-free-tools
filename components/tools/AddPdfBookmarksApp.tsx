@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { PDF_ACCEPT, pdfBlob, pdfName, rejectNonPdf } from "@/lib/pdf/files";
 import { countOutline, parseOutline, writeOutline } from "@/lib/pdf/outline";
 import { describePdf, loadPdf } from "@/lib/pdf/pages";
+import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -66,6 +67,7 @@ export function AddPdfBookmarksApp() {
   const toolSettings: PlainSettings = {
     title: "Bookmarks",
     defaultOpen: true,
+    perFile: perFileFields({ value: settings.text, blank: "", set: (text) => setSettings({ text }), cleared: "The bookmark list was cleared for the next PDF." }),
     invalid: () => (preview.items.length === 0 ? "Type at least one bookmark before adding a file." : null),
     summary: () => (preview.items.length === 0 ? "none yet" : `${preview.items.length} ${preview.items.length === 1 ? "bookmark" : "bookmarks"}`),
     render: () => (
@@ -98,7 +100,7 @@ export function AddPdfBookmarksApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Writing"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: preview.items.length > 0 ? `${preview.items.length} bookmarks written into each as it lands` : "Type the bookmarks above before adding PDFs" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: preview.items.length > 0 ? `${preview.items.length} bookmarks written into each as it lands` : "Type the bookmarks below before adding PDFs" }}
       note="Bookmarks are the PDF's outline: a tree of titles each pointing at the top of a page, which every viewer shows in a side panel and which the file then opens on. The list typed here replaces any outline the file had, and the card says how many it had. Page numbers count from the first page of the file, not from what is printed on the page, so a book with a preface numbered in roman numerals wants the offset added. Pages are copied untouched."
     />
   );

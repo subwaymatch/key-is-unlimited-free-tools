@@ -10,6 +10,7 @@ import { PDF_ACCEPT, pdfBlob, pdfName, rejectNonPdf } from "@/lib/pdf/files";
 import { describePdf, loadPdf } from "@/lib/pdf/pages";
 import { rangeSyntaxProblem } from "@/lib/pdf/ranges";
 import { DEFAULT_STAMP_IMAGE_SETTINGS, MARK_SIZES, PAGE_CHOICES, stampImageOnPages, type PageChoice, type StampImageSettings, type StampPicture } from "@/lib/pdf/stampImage";
+import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -93,6 +94,7 @@ export function AddImageToPdfApp() {
   const toolSettings: PlainSettings = {
     title: "Picture & placement",
     defaultOpen: true,
+    perFile: perFileFields({ value: settings.pages === "ranges" ? settings.ranges : "", blank: "", set: (ranges) => setSettings((previous) => ({ ...previous, ranges })), cleared: "The page list was cleared for the next PDF." }),
     invalid: () => (!picture ? "Choose a picture above before adding a PDF." : pictureProblem ?? rangesProblem),
     summary: () => `${picture?.name ?? "no picture yet"}, ${CORNERS.find((entry) => entry.id === settings.corner)?.label.toLowerCase()}, ${PAGE_CHOICES.find((choice) => choice.id === settings.pages)?.label.toLowerCase()}`,
     render: () => (
@@ -129,7 +131,7 @@ export function AddImageToPdfApp() {
             <div className={styles.panel}>
               <label>
                 <span className={styles.fieldLabel}>Pages</span>
-                <input type="text" value={settings.ranges} placeholder="1, 3-5, 8" spellCheck={false} aria-invalid={rangesProblem !== null} onChange={(event) => setSettings((previous) => ({ ...previous, ranges: event.target.value }))} className={styles.input} style={{ width: "14rem" }} />
+                <input type="text" value={settings.ranges} placeholder="1, 3-5, 8" spellCheck={false} data-needed={(settings.pages === "ranges" && settings.ranges.trim() === "") || undefined} aria-invalid={settings.ranges.trim() !== "" && rangesProblem !== null} onChange={(event) => setSettings((previous) => ({ ...previous, ranges: event.target.value }))} className={styles.input} style={{ width: "14rem" }} />
               </label>
               {rangesProblem && settings.ranges.trim() !== "" && <p className={styles.warning}>{rangesProblem}</p>}
             </div>
@@ -146,7 +148,7 @@ export function AddImageToPdfApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Stamping"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: picture ? `${picture.name} is placed on each as it lands` : "Choose the picture above before adding PDFs" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: picture ? `${picture.name} is placed on each as it lands` : "Choose the picture below before adding PDFs" }}
       note="The picture is scaled to a share of the page's width as the page is shown, and placed with a small margin from the edges, on a page stored sideways as much as on an upright one. It is drawn over the page's content once, as an image the PDF carries, so it prints and shows in every viewer; it is not a form field and not an annotation, and cannot be moved afterwards. The pages themselves are copied untouched."
     />
   );

@@ -3,14 +3,17 @@
 import { LockKeyhole, Upload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { nextHeadline } from "@/lib/dropText";
 import { VIDEO_ACCEPT } from "@/lib/mediaTypes";
 
 import styles from "./DropZone.module.css";
 
 interface DropZoneProps {
   onFiles: (files: File[]) => void;
-  /** Rendered inside the zone; lets the page show queue state in the same space. */
+  /** There are files on the page already: a strip that asks for the next one. */
   compact?: boolean;
+  /** What the strip says, for a tool that swaps its file for the next one rather than adding to it. */
+  again?: string;
   /** The file input's accept list. */
   accept?: string;
   /** Accessible name of the file input. */
@@ -20,6 +23,11 @@ interface DropZoneProps {
   subhead?: string;
   /** Refuses files while the tool's settings cannot start a job. */
   disabled?: boolean;
+  /**
+   * A click or a drop on the zone while it is disabled. Without it the zone
+   * just sits there; with it the page can go to the setting that is missing.
+   */
+  onBlocked?: () => void;
   /** Prefetch the ffmpeg core when the zone is reached for. Off for the tools that never load it. */
   warmsEngine?: boolean;
 }
@@ -51,6 +59,8 @@ export function DropZone({
   headline = "Drop video files here",
   subhead = "Conversion starts automatically, multi-gigabyte files supported",
   disabled = false,
+  onBlocked,
+  again,
   warmsEngine = true,
 }: DropZoneProps) {
   const [isDraggingOver, setIsDraggingOver] = useState(false);
@@ -62,10 +72,11 @@ export function DropZone({
 
   const handleFiles = useCallback(
     (fileList: FileList | null) => {
-      if (disabledRef.current || !fileList || fileList.length === 0) return;
-      onFiles(Array.from(fileList));
+      if (!fileList || fileList.length === 0) return;
+      if (disabledRef.current) onBlocked?.();
+      else onFiles(Array.from(fileList));
     },
-    [onFiles],
+    [onBlocked, onFiles],
   );
 
   /**
@@ -143,6 +154,7 @@ export function DropZone({
 
   return (
     <label
+      onClick={disabled ? onBlocked : undefined}
       onPointerEnter={warmUpAfterDwell}
       onPointerLeave={cancelWarmUp}
       onFocus={start}
@@ -170,7 +182,7 @@ export function DropZone({
 
       <span className={styles.text}>
         <span className={styles.headline}>
-          {isDraggingOver ? "Drop to add the files" : headline}
+          {isDraggingOver ? "Drop to add the files" : compact ? (again ?? nextHeadline(headline)) : headline}
         </span>
         <span className={styles.subhead}>{subhead}</span>
       </span>

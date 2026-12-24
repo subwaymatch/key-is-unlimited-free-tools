@@ -1,14 +1,10 @@
 /*
- * A queue item is a card: the file at the top, what is happening to it or
- * what came out of it underneath. Outputs are rows inside the card, split by
- * hairlines, so one file's results read as one thing.
+ * A queue item: the file at the top, what is happening to it or what came
+ * out of it underneath. Outputs are rows under it, split by hairlines, so one
+ * file's results read as one thing.
  */
 .card {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  padding: 1rem 1.125rem;
-  box-shadow: var(--shadow-sm);
+  padding: 1rem 0;
 }
 
 .header {
@@ -92,6 +88,11 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* A ghost button has no edge at rest, so it is its text that lines up with the column. */
+.actions > [data-variant="ghost"]:last-child {
+  margin-right: -0.8125rem;
 }
 
 /* ---- Status pill ------------------------------------------------------- */
@@ -202,7 +203,6 @@
 
 .alert {
   margin-top: 0.875rem;
-  border: 1px solid var(--destructive-border);
   border-radius: var(--radius);
   background: var(--destructive-soft);
   padding: 0.625rem 0.875rem;
@@ -488,10 +488,6 @@
  * width and nothing overlaps.
  */
 @media (max-width: 480px) {
-  .card {
-    padding: 0.875rem 1rem;
-  }
-
   /*
    * `flex-wrap: nowrap` is not decoration. A wrapping *column* flex lays its
    * items out in columns whose width comes from their content, so `stretch`

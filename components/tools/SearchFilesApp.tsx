@@ -182,7 +182,7 @@ export function SearchFilesApp() {
       noun="files"
       busyLabel="Searching"
       summary={(files) => (files.length > 0 ? `${files.length} ${files.length === 1 ? "file" : "files"}, ${formatBytes(files.reduce((sum, entry) => sum + entry.file.size, 0))}.` : null)}
-      dropZone={{ accept: "*/*", inputLabel: "Choose files", headline: "Drop files or ZIPs here", subhead: problem ? "Type what to search for above" : "Every text file inside a ZIP is searched too" }}
+      dropZone={{ accept: "*/*", inputLabel: "Choose files", headline: "Drop files or ZIPs here", subhead: problem ? "Type what to search for below" : "Every text file inside a ZIP is searched too" }}
       note="Files are read as a stream, so a log of several gigabytes is searched without being loaded whole; only the matching lines are kept. Each file's encoding is detected - UTF-8, UTF-16 or Windows-1252 - and files with bytes no text has, such as pictures, are skipped. Regular expressions use JavaScript's syntax with Unicode on, and Whole words knows letters beyond English. Very long lines, as minified code has, are shown cut down to the part around the match."
     />
   );

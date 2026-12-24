@@ -1,4 +1,3 @@
-import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 import { toolPath, type ToolMeta } from "@/lib/tools";
@@ -6,29 +5,19 @@ import { toolPath, type ToolMeta } from "@/lib/tools";
 import { IconTile } from "./IconTile";
 import styles from "./ToolCard.module.css";
 
-interface ToolCardProps {
-  tool: ToolMeta;
-  /** Show what the tool accepts, under the tagline. The index does; a related-tools row does not. */
-  showAccepts?: boolean;
-}
-
 /**
- * One tool as a card: its icon on a category-coloured tile, its name, its
- * tagline and what it takes.
+ * One tool in a list: its icon in the category's colour, its name and its
+ * tagline.
  *
- * The same card on the index, under a tool and on the 404, so the catalogue
- * looks like one catalogue wherever a piece of it appears.
+ * The same on the index, under a tool and on the 404, so the catalogue looks
+ * like one catalogue wherever a piece of it appears.
  */
-export function ToolCard({ tool, showAccepts = false }: ToolCardProps) {
+export function ToolCard({ tool }: { tool: ToolMeta }) {
   return (
     <Link href={toolPath(tool)} className={styles.card}>
-      <span className={styles.head}>
-        <IconTile icon={tool.icon} category={tool.category} />
-        <ArrowUpRight aria-hidden="true" size={16} strokeWidth={2} className={styles.arrow} />
-      </span>
+      <IconTile icon={tool.icon} category={tool.category} className={styles.icon} />
       <span className={styles.name}>{tool.name}</span>
       <span className={styles.tagline}>{tool.tagline}</span>
-      {showAccepts && <span className={styles.accepts}>{tool.accepts}</span>}
     </Link>
   );
 }

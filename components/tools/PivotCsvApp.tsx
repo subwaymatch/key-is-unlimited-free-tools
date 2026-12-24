@@ -103,7 +103,7 @@ export function PivotCsvApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Summarising"
-      dropZone={{ accept: CSV_ACCEPT, inputLabel: "Choose CSV files", headline: "Drop CSV or TSV files here", subhead: invalid ? "Name the columns above first" : "Summarised as they land" }}
+      dropZone={{ accept: CSV_ACCEPT, inputLabel: "Choose CSV files", headline: "Drop CSV or TSV files here", subhead: invalid ? "Name the columns below first" : "Summarised as they land" }}
       note="Numbers are read as people write them: 1,234.50, $12 and (12) for a negative all count, and a cell that is not a number is left out of a sum or an average and counted. Groups come out in natural order, with an empty value as (blank) at the end. The totals are worked out from the rows themselves, so the total of an average is the average of everything, not an average of averages."
     />
   );

@@ -112,7 +112,7 @@ export function ResizePdfPagesApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Resizing"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: `Put on ${paper.label} as they land - change it above` }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: `Put on ${paper.label} as they land - change it below` }}
       note="Each page is drawn whole onto a new sheet, keeping its proportions, so nothing is cropped or stretched: a page of another shape gets clear paper on two sides. A page stored with a turn is drawn the way its viewer shows it. Fonts, images and vector drawing carry over as they are; links, form fields and bookmarks do not, since the page is drawn rather than copied."
     />
   );

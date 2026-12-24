@@ -36,7 +36,7 @@ import { crc32, deflateSync, gzipSync, inflateSync } from "node:zlib";
 
 import { buildSync } from "esbuild";
 import { strToU8, unzipSync, zipSync } from "fflate";
-import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+import { decodePDFRawStream, PDFDocument, PDFName, PDFRawStream, rgb, StandardFonts } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { chromium } from "playwright-core";
 
@@ -222,6 +222,20 @@ spec:
     echo two
 `;
 
+/** Everything a PDF holds as text, whether or not anything still points at it: what a recovery tool sees. */
+async function everythingIn(bytes) {
+  const document = await PDFDocument.load(bytes, { updateMetadata: false });
+  const streamText = (stream) => {
+    try {
+      return Buffer.from(decodePDFRawStream(stream).decode()).toString("latin1");
+    } catch {
+      return Buffer.from(stream.contents).toString("latin1"); // A picture in a format of its own, such as JPEG.
+    }
+  };
+  const parts = document.context.enumerateIndirectObjects().flatMap(([, object]) => (object instanceof PDFRawStream ? [object.dict.toString(), streamText(object)] : [object.toString()]));
+  return parts.join("\n").replace(/<([0-9A-Fa-f]+)>/g, (_, hex) => Buffer.from(hex, "hex").toString("latin1").replaceAll("\0", ""));
+}
+
 async function ensureFixtures() {
   mkdirSync(FIXTURES, { recursive: true });
   const write = (name, content) => {
@@ -294,6 +308,8 @@ async function ensureFixtures() {
     first.drawRectangle({ x: 30 + font.widthOfTextAtSize("SSN: ", 12) - 1, y: 206, width: font.widthOfTextAtSize("123-45-6789", 12) + 2, height: 16, color: rgb(0, 0, 0) });
     const second = document.addPage([400, 300]);
     second.drawText(`The weather is ${word}.`, { x: 30, y: 250, size: 12, font });
+    // A link back to the first page, which used to carry the original of it into the redacted file.
+    second.node.set(PDFName.of("Annots"), document.context.obj([document.context.register(document.context.obj({ Type: "Annot", Subtype: "Link", Rect: [0, 0, 50, 50], Dest: [first.ref, "Fit"] }))]));
     return document.save();
   };
   const container = '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
@@ -431,7 +447,8 @@ async function main() {
 
   const open = async (slug) => page.goto(`http://127.0.0.1:${PORT}/${slug}`, { waitUntil: "networkidle" });
   const drop = async (paths) => page.locator('input[type="file"][multiple]').setInputFiles(paths);
-  const cardFor = (name, index = 0) => page.locator("li", { hasText: name }).nth(index);
+  // The latest drop is at the top of the page, so the first match is the newest file of that name.
+  const cardFor = (name) => page.locator("li", { hasText: name }).first();
   const done = async (card) => card.getByText("Done", { exact: true }).waitFor({ timeout: 60_000 });
   const download = async (locator) => {
     const [event] = await Promise.all([page.waitForEvent("download"), locator.click()]);
@@ -466,7 +483,7 @@ async function main() {
     await openSettings(/^Output/);
     await page.getByRole("checkbox", { name: /^Table of contents/ }).click();
     await drop([fixtures.readme]);
-    const tocCard = cardFor("README.md", 1);
+    const tocCard = cardFor("README.md");
     await done(tocCard);
     const page2 = (await downloadNamed(tocCard, "README.html")).bytes.toString("utf8");
     check("the table of contents links the headings", page2.includes('<nav class="toc"><ul><li><a href="#project-notes">Project Notes</a><ul><li><a href="#table">Table</a></li>'));
@@ -486,7 +503,7 @@ async function main() {
     await openSettings(/^What to show/);
     await page.getByRole("checkbox", { name: /^Show the code/ }).click();
     await drop([fixtures.notebook]);
-    const reportCard = cardFor("analysis.ipynb", 1);
+    const reportCard = cardFor("analysis.ipynb");
     await done(reportCard);
     const report = (await downloadNamed(reportCard, "analysis.html")).bytes.toString("utf8");
     check("results only: no code, output kept", !report.includes("total = 40 + 2") && report.includes("42"));
@@ -619,7 +636,7 @@ async function main() {
     await page.locator("#proto-file").setInputFiles(fixtures.personProto);
     await page.getByText("person.proto").first().waitFor();
     await drop([fixtures.person]);
-    const namedCard = cardFor("person.bin", 1);
+    const namedCard = cardFor("person.bin");
     await done(namedCard);
     const named = JSON.parse((await downloadNamed(namedCard, "person.json")).bytes.toString("utf8"));
     check("with names from the .proto", JSON.stringify(named) === JSON.stringify({ name: "Ada Lovelace", born: 1815, emails: ["ada@example.com", "countess@example.org"] }), JSON.stringify(named));
@@ -679,7 +696,7 @@ async function main() {
     await openSettings(/^Format & size/);
     await page.getByRole("radio", { name: /^glTF/ }).click();
     await drop([fixtures.cubeStl]);
-    const toGlb = cardFor("cube.stl", 1);
+    const toGlb = cardFor("cube.stl");
     await done(toGlb);
     const glb = readModel(new Uint8Array((await downloadNamed(toGlb, "cube.glb")).bytes), "cube.glb").mesh;
     check("the glTF is Y-up, turned to stay upright", glb.up === "y" && Math.abs(analyzeMesh(glb).volume - 8000) < 1e-6 && /turned a quarter/.test(await toGlb.innerText()));
@@ -711,6 +728,8 @@ async function main() {
     const redacted = await pdfPages(redactedFile.bytes);
     check("the page with personal details has no text left at all", redacted.pages[0].trim() === "", JSON.stringify(redacted.pages[0]));
     check("the other page is untouched, text and all", redacted.pages[1].includes("weather"));
+    const everything = await everythingIn(redactedFile.bytes);
+    check("nothing in the file still holds the words, linked to or not", !/Lovelace|ada@example|123-45-6789/.test(everything) && everything.includes("The weather"));
     check("the document's title is gone", redacted.info.Title === undefined);
     check("the card says what was removed", /1 e-mail addresses/.test(await redactCard.innerText()) && /1 typed words/.test(await redactCard.innerText()), (await redactCard.innerText()).replace(/\s+/g, " ").slice(0, 200));
     await shot("redact-pdf");

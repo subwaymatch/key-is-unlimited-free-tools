@@ -83,7 +83,7 @@ export function PdfBookletApp() {
       queue={queue}
       settings={toolSettings}
       busyLabel="Laying out"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: "Laid out as they land - choose how above" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: "Laid out as they land - choose how below" }}
       note="A booklet's page count is rounded up to a multiple of four with blank faces at the end, since each sheet of paper carries four. Print it double-sided with the flip on the short edge, then fold the whole stack once down the middle; a viewer shows the sheets, not the book, so the order looks scrambled until it is folded. Each page keeps its own turn and size, so a landscape page in a portrait document lands sideways, as it would in print."
     />
   );

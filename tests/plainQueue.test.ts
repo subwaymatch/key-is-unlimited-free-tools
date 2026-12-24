@@ -37,6 +37,7 @@ describe("the plain queue", () => {
     act(() => hook.result.current.addFiles([file("a.png"), file("b.png")]));
     hook.rerender({ quality: 50 });
     act(() => hook.result.current.addFiles([file("c.png")]));
+    expect(hook.result.current.jobs.map((job) => job.batch)).toEqual([1, 1, 2]);
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(hook.result.current.jobs.map((job) => job.status)).toEqual(["working", "queued", "queued"]);
     expect(hook.result.current.jobs[0].previewUrl).toBe("blob:1");
@@ -231,13 +232,55 @@ describe("the combine queue", () => {
     expect(hook.result.current.status).toBe("done");
     expect(hook.result.current.outputs[0]).toMatchObject({ fileName: "merged.pdf", bytes: 2 });
 
-    // A change to the list drops the output that no longer describes it.
+    expect(hook.result.current.stale).toBe(false);
+
+    // A change to the list keeps the output, marked as being from before it.
     act(() => hook.result.current.removeFile(hook.result.current.files[0].id));
     expect(hook.result.current.status).toBe("idle");
-    expect(hook.result.current.outputs).toHaveLength(0);
+    expect(hook.result.current.outputs).toHaveLength(1);
+    expect(hook.result.current.stale).toBe(true);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+
+    // The next run puts its own in place of it.
+    const before = hook.result.current.outputs[0].url;
+    await act(async () => hook.result.current.run());
+    expect(hook.result.current.outputs).toHaveLength(1);
+    expect(hook.result.current.outputs[0].bytes).toBe(1);
+    expect(hook.result.current.stale).toBe(false);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(before);
 
     act(() => hook.result.current.clear());
     expect(hook.result.current.files).toHaveLength(0);
+    expect(hook.result.current.outputs).toHaveLength(0);
+  });
+
+  it("keeps the last output when the run meant to replace it fails or is cancelled", async () => {
+    let fail = false;
+    let hang = false;
+    const run = vi.fn(async (_files: File[], _settings: unknown, _report: unknown, signal: AbortSignal) => {
+      if (fail) throw new PlainError("Broke.");
+      if (hang) await new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(new DOMException("", "AbortError"))));
+      return { outputs: [{ label: "PDF", fileName: "merged.pdf", blob: new Blob(["x"]), kind: "pdf" as const }] };
+    });
+    const hook = renderHook(() => useCombineQueue({ key: "keep", run, settings: {} }));
+    act(() => hook.result.current.addFiles([file("a.pdf"), file("b.pdf")]));
+    await act(async () => hook.result.current.run());
+    act(() => hook.result.current.addFiles([file("c.pdf")]));
+
+    fail = true;
+    await act(async () => hook.result.current.run());
+    expect(hook.result.current.status).toBe("error");
+    expect(hook.result.current.outputs).toHaveLength(1);
+    expect(hook.result.current.stale).toBe(true);
+
+    fail = false;
+    hang = true;
+    act(() => void hook.result.current.run());
+    expect(hook.result.current.status).toBe("working");
+    await act(async () => hook.result.current.cancel());
+    expect(hook.result.current.status).toBe("idle");
+    expect(hook.result.current.outputs).toHaveLength(1);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   });
 
   it("reports a failed run on the whole job", async () => {

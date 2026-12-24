@@ -1,19 +1,21 @@
 "use client";
 
 import { NavigationMenu } from "@base-ui/react/navigation-menu";
-import { ChevronDown, ChevronRight, LayoutGrid, ShieldCheck } from "lucide-react";
+import { ChevronDown, LayoutGrid, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { SITE_NAME } from "@/lib/site";
 import { CATEGORY_LABELS, liveToolsByCategory, toolPath } from "@/lib/tools";
 
+import { Logo } from "./Logo";
 import { ToolIcon } from "./ToolIcon";
 import styles from "./SiteHeader.module.css";
 
 /*
- * Wordmark, an "All tools" menu grouped by category, the name of the tool
- * being used, and the promise in three words at the far end.
+ * Wordmark, an "All tools" menu grouped by category, and the promise in three
+ * words at the far end. The tool being used is named by the breadcrumb and
+ * the title right under this, so not here as well.
  *
  * The plain row of links this replaced wrapped to three lines once the
  * catalogue passed a dozen tools, which spent the top of every page on
@@ -23,25 +25,17 @@ import styles from "./SiteHeader.module.css";
  * footer carries the same list as plain anchors either way.
  *
  * It is a client component for one reason: the current tool should look
- * current, in the menu and beside it.
+ * current in the menu.
  */
 export function SiteHeader() {
   const groups = liveToolsByCategory();
   const pathname = usePathname();
-  const current = groups.flatMap((group) => group.tools).find((tool) => toolPath(tool) === pathname);
 
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
         <Link href="/" className={styles.wordmark}>
-          {/*
-           * The mark is decorative: the wordmark beside it already says the
-           * name, so a second copy in alt text would have a screen reader
-           * read "key.is key.is". Width and height are set so the row does
-           * not reflow while the file is on its way.
-           */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="" width={28} height={28} className={styles.mark} />
+          <Logo className={styles.mark} />
           <span className={styles.name}>{SITE_NAME}</span>
         </Link>
 
@@ -105,13 +99,6 @@ export function SiteHeader() {
             </NavigationMenu.Portal>
           </NavigationMenu.Root>
         </nav>
-
-        {current && (
-          <span className={styles.crumb}>
-            <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className={styles.crumbIcon} />
-            <span className={styles.current}>{current.name}</span>
-          </span>
-        )}
 
         <span className={styles.spacer} />
 

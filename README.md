@@ -70,7 +70,7 @@ The live tools, each on its own route:
 | `/compress-pdf` | A scanned PDF made smaller by redrawing every page as a picture | PDF.js drawing at a chosen dpi, the JPEGs rebuilt into a PDF by pdf-lib at the page's own size |
 | `/pdf-to-text` | The text of a PDF as a text file, a page at a time | PDF.js reading the text layer in order, with line breaks where the text moves down |
 | `/watermark-pdf` | A word across every page, diagonal and faint, or a footer line | Helvetica drawn by pdf-lib with a rotation and an opacity |
-| `/pdf-metadata` | What a PDF says about itself, cleared or rewritten | pdf-lib reading the Info dictionary and the XMP stream, and emptying both or writing new values |
+| `/pdf-metadata` | What a PDF says about itself, cleared or rewritten | pdf-lib reading the Info dictionary and the XMP stream, and dropping both from the file or writing new values |
 | `/find-duplicates` | The files in a drop that are the same file, and how much space the copies take | Sizes first, then SHA-256 of the files sharing a size, grouped |
 | `/extract-pdf-pages` | The pages named, in the order named, as a new PDF | Print-dialog ranges parsed and the pages copied out in that order by pdf-lib |
 | `/reorder-pdf-pages` | A PDF reversed, or its pages in the order typed with the rest following | The same copy, in an order worked out from the ranges; the identity order reported rather than written |
@@ -263,12 +263,17 @@ components/
   CombineApp.tsx     the page for a no-engine tool that makes one thing of several files: a list to order, a button, one result
   ui/FileField.tsx   a file chooser inside a settings panel, for the tools that take a second file
   FileCard.tsx       a file in the queue: outputs, progress, preview, clip panel
+  JobLists.tsx       the files on a page: the latest drop in full, earlier ones a line each
+  SettingsPanel.tsx  the settings under the drop zone, and what becomes of the ones about a single file
   *.module.css       plain CSS modules; no utility-class framework
 lib/useConversionQueue.ts   sequential job runner, progress + cancellation, per-tool options
 lib/useMergeQueue.ts        the merger's store: clips read as they arrive, joined on request; one slot per tool
 lib/engineState.ts   the one engine's load state, shared by the queue and the merger
 lib/toolFeatures.ts  what a tool's cards offer: clip panel, silence detection, whole-file chips
 lib/mediaTypes.ts    the cheap first pass: is this even a media file, and what an input accepts
+lib/batches.ts       which drop a file arrived in, and the order the drops are shown in
+lib/dropText.ts      what the drop zone says once there is a file on the page
+lib/perFile.ts       settings about one particular file, emptied once a drop has used them
 lib/persist.ts       remembering a tool's settings between visits, without a hydration mismatch
 lib/subtitles/       SRT, WebVTT and ASS parsers and writers, retiming and merging; no WebAssembly
 lib/download.ts      hands a text output to the browser as a file, for the tools with no engine
@@ -284,6 +289,7 @@ lib/hash/duplicates.ts  files grouped by size and then by digest, and what the c
 lib/pdf/
   ranges.ts          print-dialog page ranges
   pages.ts           merge, split, rotate, remove, number, stamp, metadata, pictures to pages, through pdf-lib
+  prune.ts           taking a page, a comment or metadata out of the file for good, not only off the page
   render.ts          PDF.js, for drawing a page and reading its text; opened on first use
   files.ts           taking a PDF, reading it, naming the result
 lib/zip/archive.ts   ZIPs written and read through fflate, streamed
@@ -751,13 +757,15 @@ quality is still too large, shrunk by the square root of the ratio since bytes g
 
 Removing metadata is the one image tool that never decodes. A JPEG, a PNG and a WebP are each a
 sequence of chunks, and the chunks that carry metadata - Exif, XMP, IPTC, comments, PNG text and
-time, the multi-picture extension - are left out of the copy while the picture's own chunks are
-copied byte for byte; the JFIF header, the ICC profile and the Adobe marker stay because the
-picture needs them. The Exif block is read first, from its TIFF structure, for the card: camera,
-lens, exposure, the moment, the software, the serial number and the GPS position. One tag is put
-back: orientation, as a minimal Exif block carrying only that, since dropping it turns every
-portrait photo on its side. HEIC, AVIF and GIF cannot be stripped without decoding and are
-pointed at the converter.
+time, the multi-picture extension, thumbnails, an app's own chunks - are left out of the copy while
+the picture's own chunks are copied byte for byte. So is whatever follows the end marker: phones
+keep the video of a motion photo there, and an editor that saves a crop over the original can leave
+the rest of it. For a JPEG that means reading the scans through to the real end marker. The JFIF
+header, the ICC profile and the Adobe marker stay because the picture needs them. The Exif block is
+read first, from its TIFF structure, for the card: camera, lens, exposure, the moment, the
+software, the serial number and the GPS position. One tag is put back: orientation, as a minimal
+Exif block carrying only that, since dropping it turns every portrait photo on its side. HEIC, AVIF
+and GIF cannot be stripped without decoding and are pointed at the converter.
 
 The checksums are SHA-256, SHA-1, MD5 and CRC-32 written to take the file a chunk at a time,
 because the Web Crypto API hashes a buffer and a buffer is the whole file in memory; the file is
@@ -768,14 +776,25 @@ its case and whatever prefix it was pasted with.
 
 PDFs go through pdf-lib, chosen for its MIT licence where Ghostscript and MuPDF are AGPL (section
 2.2 of the catalogue), loaded on first use so no other page pays for it. Merging copies pages
-across; splitting copies each range out as its own document, with the ranges parsed the way a
-print dialog takes them ("1-3, 5, 8-"); rotating sets the page's rotation rather than re-drawing;
-removing edits the page list; numbering draws Helvetica, which every viewer carries, at the
-position asked. Pictures become pages with an upright JPEG or PNG embedded as it is and anything
-else drawn again by the browser. A password-protected PDF is refused with a reason. Stamping a
-word across the page and rewriting the Info dictionary are pdf-lib too: the stamp is Helvetica
-drawn with a rotation and an opacity, and clearing metadata empties the Info dictionary and drops
-the catalog's XMP stream, which is where a viewer reads the title and author from.
+across; splitting copies each range out as its own document, with the ranges parsed the way a print
+dialog takes them ("1-3, 5, 8-"); rotating sets the page's rotation rather than re-drawing;
+removing takes the page out of the file (see below); numbering draws Helvetica, which every viewer
+carries, at the position asked. Pictures become pages with an upright JPEG or PNG embedded as it is
+and anything else drawn again by the browser. A password-protected PDF is refused with a reason.
+Stamping a word across the page and rewriting the Info dictionary are pdf-lib too: the stamp is
+Helvetica drawn with a rotation and an opacity, and clearing metadata empties the Info dictionary
+and drops every XMP stream, the catalog's and those inside pictures, with the document ID and
+applications' private data.
+
+pdf-lib writes every object it holds whether or not anything still points at it, so a page taken
+off the page list, a deleted comment or a cleared XMP stream would still be in the saved file for
+any recovery tool. Copying has the same trouble the other way round: a copied link brings the whole
+page it points to. `lib/pdf/prune.ts` is what makes removal real. It takes out the references to
+what is going, along with what only described it (bookmarks, named destinations, links, form
+fields, accessibility tags and their spoken text), gives pages that shared one list of pictures a
+list of their own, and then drops every object nothing leads to. Deleting, extracting, splitting,
+reordering, removing blank pages, flattening, clearing metadata and redacting all end with it, and
+`tests/pdfPrivacy.test.ts` reads every object in what they save.
 
 Drawing a page and reading its text is beyond pdf-lib, which writes PDFs and does not render
 them, so the three tools that need it - pages to pictures, the scan compressor and the text
@@ -1168,6 +1187,26 @@ that is the visitor's decision or a Retry away, and a file that never opened is 
 rerun. The frame extractor and the splitter number their outputs, so their ids carry the interval
 or the rule as well: frame 3 every 5 seconds and frame 3 every 2 are different outputs.
 
+### Using a tool again
+
+A tool page keeps every file dropped on it, and the next one has to be as easy as the first. Each
+drop is a batch (`lib/batches.ts`): the latest is shown in full at the top of the list, and the
+finished files of the ones before it shrink to a line each under "Earlier", with their download
+button, and open again on a press (`components/JobLists.tsx`). When the new card would land below
+the fold the page scrolls just far enough to show it. The drop zone says "Add another PDF file"
+once there is one on the page; the words come from the tool's own headline (`lib/dropText.ts`).
+
+Most settings carry over to the next file, and a file starts the moment it lands. A few settings
+are about one file: the pages to delete, a title, the checksum a page printed. A tool names those
+with `perFile` (`lib/perFile.ts`), and they are emptied once a drop has taken them, with a button
+that puts the last entry back. Emptying them is not a change of settings, so it never offers a
+rerun. Where such a field is required the drop zone waits for it, and a click or a drop goes to
+the field instead of doing nothing.
+
+The tools that make one file of many keep the last result when the list changes, and say that it
+is from before the change. A new run replaces it when it succeeds; one that fails or is cancelled
+leaves it alone.
+
 ### Navigation
 
 The header is sticky: the mark and wordmark, an "All tools" menu on Base UI's Navigation Menu
@@ -1175,12 +1214,12 @@ grouped by category with a count per group, the name of the tool in use, and the
 words at the far end. The plain row of links the menu replaced wrapped to three lines once the
 catalogue passed a dozen tools. The menu's content is kept mounted, so every link is in the
 server-rendered HTML for a crawler, and the footer carries the same list as plain anchors either
-way; the current tool's link is marked `aria-current="page"` in the menu and named beside it.
+way; the current tool's link is marked `aria-current="page"` in the menu.
 
 The index (`components/ToolIndex.tsx`) puts a search box over the catalogue. Typing filters the
-cards as the letters land, every word typed has to appear somewhere in a tool's name, tagline,
+tools as the letters land, every word typed has to appear somewhere in a tool's name, tagline,
 slug, category or what it accepts, and the categories left empty are hidden; `/` focuses the box
-from anywhere on the page. The cards are in the server-rendered HTML in full, so a crawler and a
+from anywhere on the page. The list is in the server-rendered HTML in full, so a crawler and a
 visitor without JavaScript get the whole catalogue either way. Under the search, a row of chips
 jumps to each category, and every tool page opens with a breadcrumb back to its category.
 
@@ -1191,18 +1230,29 @@ a small reset. Colours are CSS custom properties on `:root` with a `prefers-colo
 override, so the theme follows the OS setting with no flash and no JavaScript. There is no
 utility-class framework and no PostCSS config.
 
-The palette is drawn from the mark: the three blues of its faces, with the deepest one on every
-primary action and link in light mode and the lightest one taking that job in dark mode, each
-chosen because it is the one of the three that reads at better than 4.5:1 on its background. The
-page is a cool grey tinted towards the same blue; cards are a step lighter with a hairline and a
-soft shadow; the panels, tags and logs inside a card are a step darker again. Every category has
-a hue of its own, used only on the icon tile a tool carries, so a page of a hundred cards can be
-scanned by colour, and the index's category headings carry a small isometric illustration in the
-mark's own three blues (`public/illustrations/`).
+The palette is three blues, with the deepest one on every primary action and link in light mode and
+the lightest one taking that job in dark mode, each chosen because it is the one of the three that
+reads at better than 4.5:1 on its background. The page is white (near-black navy in dark mode) and
+nothing on it sits in a box: things are told apart by space, and by one hairline between the items
+of a list. A fill means something: under the pointer, chosen, or a value set into the page such as
+a log or a tag. The drop zone is the one thing with an edge all the way round, and only the menus
+that float over the page have a shadow. Text lines up on the page's left edge, so the fill of a
+chosen option reaches out past its text rather than pushing the text in. Every category has a hue
+of its own, used only on the icon a tool carries, so a page of a hundred tools can be scanned by
+colour, and the index's category headings carry a small isometric illustration in the same three
+blues (`public/illustrations/`).
+
+The mark is a K built from three blocks, one in each blue: the stem is a key's tag with the hole it
+hangs from, and the arm and the leg mirror each other. `public/logo.svg` is the drawing, with its
+edges on whole pixels at 16, 32 and 48. `components/Logo.tsx` draws the same shapes inline so the
+header and the navy footer can each give it colours that show, and `node scripts/build-icons.mjs`
+makes `app/favicon.ico` and the home screen icons in `public/icons/` from the file. The icons are
+committed, since making them takes a browser; run the script after changing the mark.
 
 The type is Inter, self-hosted by `next/font`, with the letter-spacing tightened a touch at body
 size and more at the two display sizes. Seven sizes cover the whole site; nothing sets a font
-size to a literal value.
+size to a literal value. The heaviest weight is 600, headings included, and `globals.css` brings
+the browser's own bold (`strong`, `th`) down to it.
 
 ### Real-time progress
 
