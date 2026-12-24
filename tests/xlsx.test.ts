@@ -110,3 +110,11 @@ describe("dates", () => {
     ]);
   });
 });
+
+describe("what other programs write", () => {
+  it("does not lose the row after an empty one, or read a cell's phonetic guide", () => {
+    const rows = readSheetXml('<sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>one</t></is></c></row><row r="2" spans="1:1"/><row r="3"><c r="A3" t="inlineStr"><is><t>three</t></is></c></row></sheetData>', [], new Set(), false);
+    expect(rows.map((row) => row[0] ?? "")).toEqual(["one", "", "three"]);
+    expect(readSharedStrings('<sst><si><t>name</t><rPh sb="0" eb="2"><t>reading</t></rPh><phoneticPr fontId="1"/></si></sst>')).toEqual(["name"]);
+  });
+});

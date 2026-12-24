@@ -233,6 +233,14 @@
   letter-spacing: var(--tracking-tight);
 }
 
+.groupLink {
+  transition: color 120ms;
+}
+
+.groupLink:hover {
+  color: var(--accent);
+}
+
 .groupCount {
   font-size: var(--text-sm);
   font-weight: 500;
@@ -254,8 +262,26 @@
   margin: 0;
 }
 
+/* The way to the whole category, needed where the list below is cut short. */
+.all {
+  display: none;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.75rem 0 0 2.125rem;
+  font-weight: 550;
+  color: var(--accent);
+}
+
 @media (max-width: 640px) {
   .grid {
     grid-template-columns: 1fr;
+  }
+
+  .rest {
+    display: none;
+  }
+
+  .all {
+    display: inline-flex;
   }
 }

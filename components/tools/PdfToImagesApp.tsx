@@ -53,7 +53,7 @@ export function PdfToImagesApp() {
             const page = await renderPage(document, index, current.dpi, current.mime, current.mime === "image/jpeg" ? 0.9 : null);
             outputs.push({
               label: `Page ${index + 1}`,
-              fileName: `${fileStem(file.name, "document")}-page-${String(index + 1).padStart(2, "0")}.${extension}`,
+              fileName: `${fileStem(file.name, "document")}-page-${String(index + 1).padStart(count > 99 ? 3 : 2, "0")}.${extension}`,
               blob: page.blob,
               kind: "image" as const,
               note: `${page.width}x${page.height}`,

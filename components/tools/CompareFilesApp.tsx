@@ -6,7 +6,7 @@ import { formatBytes } from "@/lib/format-utils";
 import { fileStem } from "@/lib/mediaTypes";
 import { PlainError, type CombineOptions } from "@/lib/plainQueue";
 import { diffStats, diffTexts, firstDifference, unifiedDiff } from "@/lib/text/diff";
-import { detectEncoding, looksBinary } from "@/lib/text/encoding";
+import { detectEncoding, detectFileEncoding, looksBinary } from "@/lib/text/encoding";
 import { requireTool } from "@/lib/tools";
 
 import { CombineApp } from "../CombineApp";
@@ -29,7 +29,7 @@ export function CompareFilesApp() {
       reject: (file) => (file.size > MAX_BYTES ? { message: "This file is too large to compare in a browser tab.", hint: `Both files are held as text; this reads files up to ${formatBytes(MAX_BYTES)}.` } : null),
       inspect: async (file) => {
         const sample = await sampleOf(file);
-        return { facts: [file.size === 0 ? "empty" : looksBinary(sample) ? "binary" : `text, ${detectEncoding(sample).label.split(",")[0]}`] };
+        return { facts: [file.size === 0 ? "empty" : looksBinary(sample) ? "binary" : `text, ${(await detectFileEncoding(file)).label.split(",")[0]}`] };
       },
       run: async (files, _settings, report) => {
         if (files.length !== 2) throw new PlainError("Drop exactly two files.", `There are ${files.length} in the list; remove the extra ones.`);
@@ -52,8 +52,8 @@ export function CompareFilesApp() {
           };
         }
         report("Comparing...", null);
-        const aText = new TextDecoder(detectEncoding(aBytes.subarray(0, 64 * 1024)).encoding).decode(aBytes);
-        const bText = new TextDecoder(detectEncoding(bBytes.subarray(0, 64 * 1024)).encoding).decode(bBytes);
+        const aText = new TextDecoder(detectEncoding(aBytes).encoding).decode(aBytes);
+        const bText = new TextDecoder(detectEncoding(bBytes).encoding).decode(bBytes);
         const diff = diffTexts(aText, bText);
         const stats = diffStats(diff.edits);
         if (stats.inserted === 0 && stats.deleted === 0) {

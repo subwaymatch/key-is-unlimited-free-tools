@@ -54,3 +54,10 @@ describe("range syntax, before a file is there", () => {
     expect(rangeSyntaxProblem("0")).toBe('"0" starts before page 1.');
   });
 });
+
+describe("a range pasted from a document", () => {
+  it("reads the longer dashes a word processor makes", () => {
+    expect(parsePageRanges("1\u20133, 5 \u2014 6", 10).ranges).toEqual([{ from: 1, to: 3 }, { from: 5, to: 6 }]);
+    expect(rangeSyntaxProblem("2\u20134")).toBeNull();
+  });
+});

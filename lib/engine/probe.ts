@@ -342,6 +342,24 @@ export function parseEncoders(log: string[]): Set<string> {
 }
 
 /**
+ * A line of ffmpeg's without the paths files have inside the engine.
+ *
+ * "/input/source.mp4: Invalid data found when processing input" names a
+ * folder and a file the visitor never had, and says of a damaged file only
+ * that it is not valid.
+ */
+function withoutPaths(line: string): string {
+  if (/Invalid data found when processing input|moov atom not found|End of file/i.test(line)) {
+    return "It may be damaged, cut short, or a different kind of file from what its name says.";
+  }
+  return line
+    .replace(/^\/(?:input|out)[^\s:]*:\s*/, "")
+    .replace(/\s*'?\/(?:input|scratch|fonts|watermark)\/[^\s:']*'?/g, " the file")
+    .replace(/\s*'?\/out[^\s:']*'?/g, " the output")
+    .trim();
+}
+
+/**
  * Extracts a useful one-line reason from a failed ffmpeg run.
  *
  * ffmpeg's last lines are usually the actionable ones ("Invalid data found...",
@@ -360,11 +378,8 @@ export function summarizeFailure(log: string[]): string | null {
   for (let i = log.length - 1; i >= 0; i -= 1) {
     const line = log[i].trim();
     if (!line || noise.test(line) || runtimeNoise.test(line)) continue;
-    if (/^(Press \[q\]|At least one output|Conversion failed|Error|.*: (No such file|Invalid|Unknown|Unable|Cannot))/i.test(line)) {
-      return line;
-    }
-    // Any remaining trailing line is more informative than nothing.
-    return line;
+    // The last line left is the most informative there is.
+    return withoutPaths(line);
   }
   return null;
 }

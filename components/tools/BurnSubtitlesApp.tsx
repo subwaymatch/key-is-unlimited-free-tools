@@ -303,12 +303,12 @@ export function BurnSubtitlesApp() {
       settings={toolSettings}
       dropZone={{
         subhead: fontGap
-          ? "The shipped font cannot draw this file's text - see the panel above"
+          ? "The shipped font cannot draw this file's text - see the panel below"
           : source
             ? `${source.name} will be burned into each video you add`
-            : "Add a subtitle file above, or drop a video with its own subtitle track",
+            : "Add a subtitle file below, or drop a video with its own subtitle track",
       }}
-      note={`Burning is a full re-encode of the picture, at a quality a notch above the converter's, so expect about real time for 1080p. The text is set in ${BURN_FONT_NAME}, the one font this site ships, which covers the Latin, Greek and Cyrillic scripts, Hebrew, Arabic, Armenian and Georgian, and not Chinese, Japanese, Korean, Thai or the Indic scripts; a file this font cannot draw is flagged in the panel above before anything is encoded, and "Add subtitles to a video" is the tool for it, since a track keeps the text and the player supplies the font. Timing comes from the file as it is; the subtitle converter next door can shift or stretch it first.`}
+      note={`Burning is a full re-encode of the picture, at a quality a notch above the converter's, so expect about real time for 1080p. The text is set in ${BURN_FONT_NAME}, the one font this site ships, which covers the Latin, Greek and Cyrillic scripts, Hebrew, Arabic, Armenian and Georgian, and not Chinese, Japanese, Korean, Thai or the Indic scripts; a file this font cannot draw is flagged in the panel before anything is encoded, and "Add subtitles to a video" is the tool for it, since a track keeps the text and the player supplies the font. Timing comes from the file as it is; the subtitle converter next door can shift or stretch it first.`}
     />
   );
 }

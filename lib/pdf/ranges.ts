@@ -16,6 +16,11 @@ export interface ParsedRanges {
   problems: string[];
 }
 
+/** A word processor turns the dash of "1-3" into a longer one, and a copied minus is a third. */
+function plainDashes(text: string): string {
+  return text.replace(/[\u2010-\u2015\u2212]/g, "-");
+}
+
 /**
  * Reads a range list against a page count. "8-" runs to the end, "-3" from
  * the start; a range past the end is clipped and said so; nonsense is
@@ -25,7 +30,7 @@ export function parsePageRanges(text: string, pageCount: number): ParsedRanges {
   const ranges: PageRange[] = [];
   const problems: string[] = [];
   // "3 - 4" is one range; the spaces around a dash are not separators.
-  for (const raw of text.replace(/\s*-\s*/g, "-").split(/[,;\s]+/)) {
+  for (const raw of plainDashes(text).replace(/\s*-\s*/g, "-").split(/[,;\s]+/)) {
     const part = raw.trim();
     if (!part) continue;
     const match = part.match(/^(\d*)(?:\s*-\s*(\d*))?$/);
@@ -62,7 +67,7 @@ export function parsePageRanges(text: string, pageCount: number): ParsedRanges {
  * failing every file added after it.
  */
 export function rangeSyntaxProblem(text: string): string | null {
-  const parts = text.replace(/\s*-\s*/g, "-").split(/[,;\s]+/).map((part) => part.trim()).filter(Boolean);
+  const parts = plainDashes(text).replace(/\s*-\s*/g, "-").split(/[,;\s]+/).map((part) => part.trim()).filter(Boolean);
   if (parts.length === 0) return null;
   for (const part of parts) {
     const match = part.match(/^(\d*)(?:-(\d*))?$/);

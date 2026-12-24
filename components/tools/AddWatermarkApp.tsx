@@ -96,7 +96,7 @@ export function AddWatermarkApp() {
     settings.mode === "image"
       ? image
         ? null
-        : "Choose a picture above before adding a video."
+        : "Choose a picture before adding a video."
       : fontError
         ? `The font could not be loaded (${fontError}), so no text can be drawn.`
         : !settings.text.trim()

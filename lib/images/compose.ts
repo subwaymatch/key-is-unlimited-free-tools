@@ -4,6 +4,7 @@
  * The arithmetic is pure and tested; the drawing needs a canvas.
  */
 import { drawImage, type DecodedImage, type Size } from "./canvas";
+import { type AnyCanvas, context2d, makeCanvas } from "./surface";
 
 export type ComposeLayout = "row" | "column" | "grid";
 
@@ -118,20 +119,10 @@ export function composeLayout(sizes: readonly Size[], options: ComposeOptions): 
   };
 }
 
-type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
-
-function makeCanvas(width: number, height: number): AnyCanvas {
-  if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(width, height);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  return canvas;
-}
-
 /** The pictures drawn where the composition puts them, on a background or on nothing. */
 export function drawComposition(images: readonly DecodedImage[], composition: Composition, background: string | null): AnyCanvas {
   const canvas = makeCanvas(composition.width, composition.height);
-  const context = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+  const context = context2d(canvas);
   if (background) {
     context.fillStyle = background;
     context.fillRect(0, 0, composition.width, composition.height);

@@ -8,6 +8,7 @@ import { formatBytes } from "@/lib/format-utils";
 import { canEncode, decodeImage, encodeCanvas, IMAGE_ACCEPT, MIME_LABELS, rejectNonImage, sameFormatMime } from "@/lib/images/canvas";
 import { applyRedactions, boxAt, rectBetween, type RedactRect, type RedactStyle, type Redaction } from "@/lib/images/redact";
 import { pictureName } from "@/lib/images/run";
+import { context2d } from "@/lib/images/surface";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { requireTool } from "@/lib/tools";
 
@@ -71,7 +72,7 @@ export function RedactImageApp() {
         const canvas = document.createElement("canvas");
         canvas.width = image.width;
         canvas.height = image.height;
-        const context = canvas.getContext("2d", { willReadFrequently: true })!;
+        const context = context2d(canvas, { willReadFrequently: true });
         context.drawImage(image.source, 0, 0);
         setLoaded({ file, width: image.width, height: image.height, original: context.getImageData(0, 0, image.width, image.height) });
         setBoxes([]);

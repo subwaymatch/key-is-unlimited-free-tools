@@ -26,6 +26,8 @@ import { getEngine, resetEngine } from "./engine/ffmpegEngine";
 import {
   getEngineState,
   isFatal,
+  type JobFailure,
+  joinEngineLine,
   loadEngine,
   markEngineFailed,
   markEngineRestarted,
@@ -33,7 +35,7 @@ import {
   resetEngineState,
   subscribeEngineState,
   toFailure,
-  type JobFailure,
+  WAITING_FOR_ENGINE,
 } from "./engineState";
 import {
   DEFAULT_FORMAT_IDS,
@@ -58,6 +60,7 @@ import { nextBatch, type Batched } from "./batches";
 import { canPreviewSource } from "./format-utils";
 import { rejectFile } from "./mediaTypes";
 import { readStored, storageKey, writeStored } from "./persist";
+import { holdPage } from "./unloadGuard";
 
 /**
  * "ready" is a file that has been read but has nothing queued: the state a
@@ -1017,12 +1020,32 @@ export function useConversionQueue(options: QueueOptions = AUDIO_QUEUE_OPTIONS) 
       for (;;) {
         const next = store.jobs.find((entry) => entry.status === "queued");
         if (!next) break;
-        await runJob(next.id);
+        /*
+         * The file stays queued until the engine is this tool's, so that
+         * cancelling or removing it meanwhile settles it like any other that
+         * is waiting, and stops nothing in the tool that is running.
+         */
+        if (!needsEngine(next, store.options.openWithoutOutputs ?? false)) {
+          await runJob(next.id);
+          continue;
+        }
+        const place = joinEngineLine();
+        if (!place.first) patchJob(next.id, { phase: WAITING_FOR_ENGINE });
+        const handOn = await place.turn;
+        const letGo = holdPage();
+        try {
+          // Asked again: it may have been cancelled while it waited.
+          const now = store.jobs.find((entry) => entry.status === "queued");
+          if (now) await runJob(now.id);
+        } finally {
+          letGo();
+          handOn?.();
+        }
       }
     } finally {
       store.pumping = false;
     }
-  }, [runJob, store]);
+  }, [patchJob, runJob, store]);
 
   const addFiles = useCallback(
     (files: File[]) => {
@@ -1375,19 +1398,6 @@ export function useConversionQueue(options: QueueOptions = AUDIO_QUEUE_OPTIONS) 
     if (!store.hydrated) return;
     writeStored(storageKey("trim", options.key ?? "default"), trimSettings);
   }, [options.key, trimSettings, store]);
-
-  // Warn before navigating away mid-conversion: the work cannot be resumed.
-  useEffect(() => {
-    const busy = jobs.some((job) => job.status === "converting" || job.status === "preparing");
-    if (!busy) return;
-    const handler = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      // Older Safari and Chrome only honour the legacy form.
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [jobs]);
 
   const activeCount = jobs.filter(
     (job) => job.status === "queued" || job.status === "preparing" || job.status === "converting",

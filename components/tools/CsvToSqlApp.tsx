@@ -114,7 +114,7 @@ export function CsvToSqlApp() {
       settings={toolSettings}
       busyLabel="Writing"
       dropZone={{ accept: CSV_ACCEPT, inputLabel: "Choose CSV files", headline: "Drop CSV or TSV files here", subhead: "Written as SQL as they land" }}
-      note="A column is INTEGER when every filled cell is a whole number, REAL when every one is a number, BOOLEAN when every one is true or false, and TEXT otherwise; an empty cell is NULL. Column names are lower-cased with punctuation made underscores and a repeated name numbered. Rows go in batches of five hundred to an INSERT, which every database takes and none chokes on. Nothing here runs the SQL; read it before your database does."
+      note="A column is INTEGER when every filled cell is a whole number (BIGINT when one is too large for that), REAL when every one is a number, BOOLEAN when every one is true or false, and TEXT otherwise. Digits that a number would change, such as a ZIP code that starts with a zero or a phone number with a plus, are kept as TEXT; an empty cell is NULL. Column names are lower-cased with punctuation made underscores and a repeated name numbered. Rows go in batches of five hundred to an INSERT, which every database takes and none chokes on. Nothing here runs the SQL; read it before your database does."
     />
   );
 }

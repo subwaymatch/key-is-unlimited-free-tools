@@ -25,17 +25,20 @@ import { ExtractionError } from "./engine/types";
 import type { ExtractOutput, ProbeResult } from "./engine/types";
 import {
   isFatal,
+  type JobFailure,
+  joinEngineLine,
   loadEngine,
   markEngineFailed,
   markEngineRestarted,
   PROGRESS_THROTTLE_MS,
   toFailure,
   useEngineState,
-  type JobFailure,
+  WAITING_FOR_ENGINE,
 } from "./engineState";
 import { rejectFile } from "./mediaTypes";
 import { readStored, storageKey, writeStored } from "./persist";
 import { DEFAULT_STRIP_METADATA } from "./useConversionQueue";
+import { holdPage } from "./unloadGuard";
 
 export type ClipStatus = "new" | "reading" | "ready" | "error";
 
@@ -76,6 +79,8 @@ interface MergeStore {
   busy: boolean;
   /** Set by cancel(); read by whatever holds the engine. */
   cancelled: boolean;
+  /** Set while another tool has the engine: gives up the place in line. */
+  leaveLine: (() => void) | null;
   listeners: Set<() => void>;
 }
 
@@ -110,6 +115,7 @@ const INITIAL: Omit<MergeStore, "listeners"> = {
   hydrated: false,
   busy: false,
   cancelled: false,
+  leaveLine: null,
 };
 
 /** Which stream the tool wants every file to have, and where it keeps its state. */
@@ -232,9 +238,24 @@ export function useMergeQueue(options: MergeQueueOptions = {}) {
       files: File[],
       work: (session: Awaited<ReturnType<ReturnType<typeof getEngine>["openFiles"]>>) => Promise<void>,
     ): Promise<void> => {
-      const engine = getEngine();
       slot.state.busy = true;
       slot.state.cancelled = false;
+
+      const place = joinEngineLine();
+      if (!place.first) {
+        const { phase } = slot.state;
+        patch({ phase: WAITING_FOR_ENGINE, leaveLine: place.leave });
+        const turn = await place.turn;
+        patch({ phase, leaveLine: null });
+        if (!turn) {
+          patch({ busy: false, cancelled: false });
+          throw new ExtractionError(CANCELLED, undefined, { retryable: true });
+        }
+      }
+      const handOn = await place.turn;
+      const letGo = holdPage();
+      // Asked for only now: the tool before may have left a new one.
+      const engine = getEngine();
 
       const logBuffer: string[] = [];
       const flushLogs = () => {
@@ -276,6 +297,8 @@ export function useMergeQueue(options: MergeQueueOptions = {}) {
         } else if (session) {
           await session.close().catch(() => {});
         }
+        letGo();
+        handOn?.();
       }
     },
     [expects, patch, slot],
@@ -474,6 +497,11 @@ export function useMergeQueue(options: MergeQueueOptions = {}) {
    */
   const cancel = useCallback(() => {
     if (!slot.state.busy) return;
+    if (slot.state.leaveLine) {
+      // The engine is another tool's: there is nothing of this one's to stop.
+      slot.state.leaveLine();
+      return;
+    }
     slot.state.cancelled = true;
     patch({ phase: "Cancelling..." });
     getEngine().terminate();
@@ -508,17 +536,6 @@ export function useMergeQueue(options: MergeQueueOptions = {}) {
     if (!slot.state.hydrated) return;
     writeStored(storageKey("strip-metadata"), state.stripMetadata);
   }, [slot, state.stripMetadata]);
-
-  // Warn before navigating away mid-join: the work cannot be resumed.
-  useEffect(() => {
-    if (state.status !== "merging") return;
-    const handler = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [state.status]);
 
   return {
     clips: state.clips,

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { formatBytes } from "@/lib/format-utils";
-import { digestStream, HASH_ALGORITHMS, matchDigest, type HashAlgorithm } from "@/lib/hash/digest";
+import { digestStream, HASH_ALGORITHMS, hasDigestLike, matchDigest, type HashAlgorithm } from "@/lib/hash/digest";
 import { fileChunks } from "@/lib/images/run";
 import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
@@ -55,7 +55,7 @@ export function ChecksumApp() {
           const note = current.expected.trim()
             ? matched === id
               ? `Matches the ${entry.label} you pasted.`
-              : matched === null && current.expected.trim().toLowerCase().replace(/^[a-z0-9-]+[:=\s]+/, "").length === digests[id].length
+              : matched === null && hasDigestLike(current.expected, digests[id])
                 ? "Does not match the hash you pasted."
                 : undefined
             : undefined;
@@ -71,7 +71,7 @@ export function ChecksumApp() {
         return {
           outputs,
           facts: [`hashed in ${seconds < 1 ? `${Math.round(seconds * 1000)} ms` : `${seconds.toFixed(1)} s`}`],
-          notes: current.expected.trim() && matched === null ? ["The hash you pasted matches none of these. If it was made with another algorithm, tick that one above and run again."] : [],
+          notes: current.expected.trim() && matched === null ? ["The hash you pasted matches none of these. If it was made with another algorithm, tick that one in the settings and run again."] : [],
         };
       },
     }),

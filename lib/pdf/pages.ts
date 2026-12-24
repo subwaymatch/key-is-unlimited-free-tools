@@ -7,9 +7,10 @@
  * catalogue). It is pulled in on first use, so the pages that do not need
  * it never load it.
  */
-import type { PDFDocument as PDFDocumentType, PDFObject as PDFObjectType, PDFPage as PDFPageType, PDFRef as PDFRefType } from "pdf-lib";
+import type { PDFDocument as PDFDocumentType, PDFFont as PDFFontType, PDFObject as PDFObjectType, PDFPage as PDFPageType, PDFPageDrawTextOptions, PDFRef as PDFRefType } from "pdf-lib";
 
 import { PlainError } from "../plainQueue";
+import { normalRotation, shownSize, storedPoint, type PageFace } from "./impose";
 import { copyMarkedPages, dropAnnotations, dropHiddenMetadata, dropOtherPages, dropUnreachable } from "./prune";
 import { describeRange, pageIndices, type PageRange } from "./ranges";
 
@@ -324,6 +325,20 @@ export function pageNumberText(index: number, count: number, settings: PageNumbe
   return settings.ofTotal ? `${number} of ${settings.startAt + count - 1}` : String(number);
 }
 
+/** The page as its viewer shows it, turned and cropped, with a way to write on it there. */
+async function shownText(page: PDFPageType): Promise<{ width: number; height: number; draw: (text: string, at: { x: number; y: number; degrees: number }, options: PDFPageDrawTextOptions) => void }> {
+  const { degrees } = await pdfLib();
+  const box = page.getCropBox();
+  const face: PageFace = { width: box.width, height: box.height, rotation: normalRotation(page.getRotation().angle) };
+  return {
+    ...shownSize(face),
+    draw: (text, at, options) => {
+      const point = storedPoint(face, at.x, at.y);
+      page.drawText(text, { ...options, x: box.x + point.x, y: box.y + point.y, rotate: degrees(at.degrees + point.rotate) });
+    },
+  };
+}
+
 /** Every page numbered in Helvetica, at the position asked for. */
 export async function addPageNumbers(source: PDFDocumentType, settings: PageNumberSettings): Promise<Uint8Array> {
   const { StandardFonts, rgb } = await pdfLib();
@@ -333,10 +348,11 @@ export async function addPageNumbers(source: PDFDocumentType, settings: PageNumb
   for (const [index, page] of source.getPages().entries()) {
     const text = pageNumberText(index, count, settings);
     const width = font.widthOfTextAtSize(text, settings.fontSize);
-    const { width: pageWidth, height: pageHeight } = page.getSize();
+    const shown = await shownText(page);
+    const { width: pageWidth, height: pageHeight } = shown;
     const x = settings.position.endsWith("center") ? (pageWidth - width) / 2 : settings.position.endsWith("right") ? pageWidth - margin - width : margin;
     const y = settings.position.startsWith("top") ? pageHeight - margin : margin - settings.fontSize / 2;
-    page.drawText(text, { x, y, size: settings.fontSize, font, color: rgb(0.15, 0.15, 0.15) });
+    shown.draw(text, { x, y, degrees: 0 }, { size: settings.fontSize, font, color: rgb(0.15, 0.15, 0.15) });
   }
   return source.save();
 }
@@ -420,13 +436,29 @@ export function stampPlacement(page: { width: number; height: number }, textWidt
   };
 }
 
+/** The letters the font has no shape for, a few of them, or null when it has them all. */
+function lettersMissing(text: string, font: PDFFontType): string | null {
+  const missing = [...new Set(text)].filter((letter) => {
+    try {
+      font.encodeText(letter);
+      return false;
+    } catch {
+      return true;
+    }
+  });
+  return missing.length > 0 ? `"${missing.slice(0, 6).join("")}"` : null;
+}
+
 /** The text drawn over every page, grey and translucent. */
 export async function stampPages(source: PDFDocumentType, settings: StampSettings): Promise<Uint8Array> {
-  const { StandardFonts, rgb, degrees } = await pdfLib();
+  const { StandardFonts, rgb } = await pdfLib();
   const font = await source.embedFont(StandardFonts.HelveticaBold);
   const text = settings.text.trim();
+  const missing = lettersMissing(text, font);
+  if (missing) throw new PlainError("The watermark has letters this cannot draw.", `It is set in Helvetica, which covers Western European languages and not ${missing}. Use Add a picture to a PDF with the text as a picture instead.`);
   for (const page of source.getPages()) {
-    const { width, height } = page.getSize();
+    const shown = await shownText(page);
+    const { width, height } = shown;
     // Fit the text on the page's diagonal, or its width, whatever the size asked for.
     const room = settings.layout === "diagonal" ? Math.hypot(width, height) * 0.8 : width * 0.9;
     let size = settings.fontSize;
@@ -436,7 +468,7 @@ export async function stampPages(source: PDFDocumentType, settings: StampSetting
       textWidth = font.widthOfTextAtSize(text, size);
     }
     const placed = stampPlacement({ width, height }, textWidth, size, settings.layout);
-    page.drawText(text, { x: placed.x, y: placed.y, size, font, color: rgb(0.45, 0.45, 0.45), opacity: settings.opacity, rotate: degrees(placed.degrees) });
+    shown.draw(text, placed, { size, font, color: rgb(0.45, 0.45, 0.45), opacity: settings.opacity });
   }
   return source.save();
 }

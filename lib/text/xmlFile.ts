@@ -15,7 +15,7 @@ export const XML_ACCEPT = ".xml,.svg,.xsd,.xsl,.xslt,.rss,.atom,.plist,.kml,.gpx
  */
 export async function readXmlText(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const detected = detectEncoding(bytes.subarray(0, 64 * 1024));
+  const detected = detectEncoding(bytes);
   const utf16 = detected.encoding === "utf-16le" || detected.encoding === "utf-16be";
   const declared = detected.bom || utf16 ? null : new TextDecoder("latin1").decode(bytes.subarray(0, 200)).match(/^\s*<\?xml[^>]*encoding=["']([A-Za-z0-9._-]+)["']/)?.[1];
   try {

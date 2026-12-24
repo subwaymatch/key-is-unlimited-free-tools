@@ -97,7 +97,7 @@ export function AddAudioApp() {
   const toolSettings: ToolSettings = {
     title: "Audio file & how it goes in",
     defaultOpen: true,
-    invalid: () => (audio ? null : "Choose an audio file above before adding a video."),
+    invalid: () => (audio ? null : "Choose an audio file before adding a video."),
     summary: () =>
       audio
         ? `${audio.name}, ${settings.mode === "mix" ? `mixed at ${settings.mixLevelDb} dB` : "replacing the sound"}, ${settings.length === "loop" ? "looped" : "fitted"}`

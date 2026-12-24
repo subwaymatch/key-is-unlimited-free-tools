@@ -55,7 +55,7 @@ export function MarkdownToHtmlApp() {
         const bytes = new Uint8Array(await file.arrayBuffer());
         const sample = bytes.subarray(0, 64 * 1024);
         if (looksBinary(sample)) throw new PlainError("This is not a text file.", "Markdown is plain text, and this file has bytes no text has.");
-        const text = new TextDecoder(detectEncoding(sample).encoding).decode(bytes);
+        const text = new TextDecoder(detectEncoding(bytes).encoding).decode(bytes);
         if (text.trim() === "") return { outputs: [], nothing: { message: "This file has no text in it.", hint: "There is nothing to render." } };
         report("Rendering...", null);
         const rendered = renderMarkdown(text, { allowHtml: current.allowHtml });

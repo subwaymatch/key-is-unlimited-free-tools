@@ -2,9 +2,10 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { CATEGORY_PAGES, categoryPath } from "@/lib/categories";
 import { CORE_VERSION, FFMPEG_VERSION } from "@/lib/engine/constants";
 import { formatBytes } from "@/lib/format-utils";
-import { CATEGORY_LABELS, type ToolMeta } from "@/lib/tools";
+import type { ToolMeta } from "@/lib/tools";
 
 import { IconTile } from "./IconTile";
 import styles from "./ToolFrame.module.css";
@@ -38,8 +39,8 @@ export function ToolFrame({ tool, lead, children, footer }: ToolFrameProps) {
             All tools
           </Link>
           <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className={styles.crumbSep} />
-          <Link href={`/#${tool.category}`} className={styles.crumb}>
-            {CATEGORY_LABELS[tool.category]}
+          <Link href={categoryPath(tool.category)} className={styles.crumb}>
+            {CATEGORY_PAGES[tool.category].name}
           </Link>
         </nav>
         <div className={styles.titleRow}>

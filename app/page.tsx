@@ -1,7 +1,7 @@
 import { BadgeCheck, Infinity as InfinityIcon, LockKeyhole, Sparkles } from "lucide-react";
 
 import { ToolIndex } from "@/components/ToolIndex";
-import { PROMISE, PROMISE_QUALIFIER, PROMISE_REASON } from "@/lib/site";
+import { PROMISE, PROMISE_QUALIFIER, PROMISE_REASON, siteJsonLd } from "@/lib/site";
 import { liveTools } from "@/lib/tools";
 
 import styles from "./page.module.css";
@@ -18,6 +18,7 @@ export default function Page() {
 
   return (
     <main className={styles.page}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd()) }} />
       <ToolIndex
         hero={
           <>

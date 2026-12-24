@@ -10,6 +10,7 @@
  * The arithmetic - what size to draw at, which quality lands under a size -
  * is pure and tested; the drawing and encoding need a browser.
  */
+import { type AnyCanvas, context2d, makeCanvas } from "./surface";
 
 export type ImageMime = "image/jpeg" | "image/png" | "image/webp";
 
@@ -175,16 +176,6 @@ export async function decodeImage(file: File): Promise<DecodedImage> {
   }
 }
 
-type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
-
-function makeCanvas(width: number, height: number): AnyCanvas {
-  if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(width, height);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  return canvas;
-}
-
 /**
  * The picture drawn at a size, halving on the way down.
  *
@@ -199,13 +190,13 @@ export function drawImage(image: DecodedImage, size: Size, background: string | 
     width = Math.floor(width / 2);
     height = Math.floor(height / 2);
     const step = makeCanvas(width, height);
-    const context = step.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+    const context = context2d(step);
     context.imageSmoothingQuality = "high";
     context.drawImage(source, 0, 0, width, height);
     source = step;
   }
   const canvas = makeCanvas(size.width, size.height);
-  const context = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+  const context = context2d(canvas);
   if (background) {
     context.fillStyle = background;
     context.fillRect(0, 0, size.width, size.height);

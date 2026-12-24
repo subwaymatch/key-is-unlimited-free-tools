@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { CATEGORY_PAGE_LIST } from "@/lib/categories";
 import { SITE_URL } from "@/lib/site";
 import { liveToolsInDisplayOrder, toolPath } from "@/lib/tools";
 
@@ -12,6 +13,11 @@ export const dynamic = "force-static";
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: SITE_URL, changeFrequency: "weekly", priority: 1 },
+    ...CATEGORY_PAGE_LIST.map((page) => ({
+      url: `${SITE_URL}/${page.slug}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.9,
+    })),
     ...liveToolsInDisplayOrder().map((tool) => ({
       url: `${SITE_URL}${toolPath(tool)}`,
       changeFrequency: "monthly" as const,

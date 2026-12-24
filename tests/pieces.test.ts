@@ -101,3 +101,18 @@ describe("equal parts", () => {
     expect(pieceFormat(0, rule).blocker?.(probe({ durationSeconds: 1200 }), context({ fileBytes: 4_000_000_000 }))?.message).toMatch(/^This part would be about/);
   });
 });
+
+describe("a file that would make too many pieces", () => {
+  const rule = { kind: "length", seconds: 60 } as const;
+
+  it("is refused with the reason, rather than cut short", () => {
+    const long = probe({ durationSeconds: 60 * (MAX_PIECES + 10) });
+    expect(pieceFormatIds(rule)(long)).toHaveLength(1);
+    const blocker = pieceFormat(0, rule).blocker?.(long, context());
+    expect(blocker?.message).toBe(`Cut every minute, this file would make ${MAX_PIECES + 10} parts.`);
+    const fits = probe({ durationSeconds: 60 * MAX_PIECES });
+    expect(pieceFormatIds(rule)(fits)).toHaveLength(MAX_PIECES);
+    expect(pieceFormat(0, rule).blocker?.(fits, context())).toBeNull();
+    expect(pieceFormat(4, rule).plan(fits, context()).fileSuffix).toBe("-part005");
+  });
+});

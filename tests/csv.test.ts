@@ -145,3 +145,16 @@ describe("writing", () => {
     expect(rows[1].get("a")).toBeUndefined();
   });
 });
+
+describe("records and names that could be misread", () => {
+  it("keeps a record whole when one of its fields is a list", () => {
+    const person = { id: 7, name: "Ada", tags: ["math", "code"] };
+    expect(recordsOf(person)).toEqual({ records: [person], from: "one object" });
+    expect(recordsOf({ page: 1, data: [{ id: 1 }, { id: 2 }] }).records).toHaveLength(2);
+    expect(recordsOf({ values: [1, 2, 3] }).records).toEqual([1, 2, 3]);
+  });
+
+  it("numbers a repeated column without taking another's name", () => {
+    expect(columnNames(["a", "a", "a_2", ""], 5)).toEqual(["a", "a_3", "a_2", "column4", "column5"]);
+  });
+});

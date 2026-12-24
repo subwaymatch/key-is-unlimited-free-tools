@@ -61,7 +61,7 @@ export function ConvertTextFileApp() {
         const bytes = new Uint8Array(await file.arrayBuffer());
         const sample = bytes.subarray(0, 64 * 1024);
         if (looksBinary(sample)) throw new PlainError("This is not a text file.", "It has bytes no text file has: a picture, an archive or a document in a binary format.");
-        const detected = detectEncoding(sample);
+        const detected = detectEncoding(bytes);
         report("Decoding...", null);
         const text = new TextDecoder(detected.encoding).decode(bytes);
         const endings = countLineEndings(text);

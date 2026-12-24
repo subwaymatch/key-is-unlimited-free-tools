@@ -5,9 +5,11 @@ import { ChevronDown, LayoutGrid, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { allOfCategory, CATEGORY_PAGE_LIST, categoryPath, popularTools } from "@/lib/categories";
 import { SITE_NAME } from "@/lib/site";
-import { CATEGORY_LABELS, liveToolsByCategory, toolPath } from "@/lib/tools";
+import { CATEGORY_LABELS, toolPath } from "@/lib/tools";
 
+import { CategoryArt } from "./CategoryArt";
 import { Logo } from "./Logo";
 import { ToolIcon } from "./ToolIcon";
 import styles from "./SiteHeader.module.css";
@@ -19,16 +21,17 @@ import styles from "./SiteHeader.module.css";
  *
  * The plain row of links this replaced wrapped to three lines once the
  * catalogue passed a dozen tools, which spent the top of every page on
- * navigation before the tool began. This is the grouped Navigation Menu
- * section 7.4 of the plan asked for at that point. The content is kept
- * mounted, so every link is in the server-rendered HTML for a crawler; the
- * footer carries the same list as plain anchors either way.
+ * navigation before the tool began. The menu that replaced it listed every
+ * tool in turn until it, too, was more than a screen: three categories were
+ * below the fold of a scrolling box nobody knew scrolled. So it holds the
+ * tools most people want and a link to the page with the rest, all seven
+ * categories in sight at once. It is only rendered when it opens; the footer
+ * carries the same links as plain anchors in the HTML.
  *
  * It is a client component for one reason: the current tool should look
  * current in the menu.
  */
 export function SiteHeader() {
-  const groups = liveToolsByCategory();
   const pathname = usePathname();
 
   return (
@@ -50,19 +53,18 @@ export function SiteHeader() {
                     <ChevronDown aria-hidden="true" size={15} strokeWidth={2} />
                   </NavigationMenu.Icon>
                 </NavigationMenu.Trigger>
-                <NavigationMenu.Content keepMounted className={styles.content}>
-                  {groups.map(({ category, tools }) => (
-                    <section key={category} className={styles.group}>
-                      <h2 className={styles.groupTitle}>
+                <NavigationMenu.Content className={styles.content}>
+                  {CATEGORY_PAGE_LIST.map(({ category }) => (
+                    <div key={category} className={styles.group}>
+                      <p className={styles.groupTitle}>
                         <span aria-hidden="true" className={styles.groupDot} />
                         {CATEGORY_LABELS[category]}
-                        <span className={styles.groupCount}>{tools.length}</span>
-                      </h2>
+                      </p>
                       <ul className={styles.groupList}>
-                        {tools.map((tool) => {
+                        {popularTools(category).map((tool) => {
                           const path = toolPath(tool);
                           return (
-                            <li key={tool.slug}>
+                            <li key={tool.slug} className={styles.popular}>
                               <NavigationMenu.Link
                                 render={<Link href={path} />}
                                 active={pathname === path}
@@ -74,8 +76,18 @@ export function SiteHeader() {
                             </li>
                           );
                         })}
+                        <li>
+                          <NavigationMenu.Link
+                            render={<Link href={categoryPath(category)} />}
+                            active={pathname === categoryPath(category)}
+                            className={`${styles.link} ${styles.all}`}
+                          >
+                            <CategoryArt category={category} className={styles.allArt} />
+                            {allOfCategory(category)}
+                          </NavigationMenu.Link>
+                        </li>
                       </ul>
-                    </section>
+                    </div>
                   ))}
                 </NavigationMenu.Content>
               </NavigationMenu.Item>

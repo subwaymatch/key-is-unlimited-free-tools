@@ -10,10 +10,11 @@
 import { audioTargetFor } from "./audio";
 import { estimateOutputBytes, SELECT_AUDIO } from "./formats";
 import { isPeakLine, parsePeak, peakGainDb, PEAK_TARGET_DB } from "./peak";
+import { pictureContainer } from "./picture";
 import { soundtrackTarget } from "./soundtrack";
 import { formatSeconds, trimDuration } from "./trim";
 import type { FormatBlocker, FormatPlan, OutputFormat, PlanContext, ProbeResult } from "./types";
-import { containerArgs, estimateCopyBytes, estimateEncodedBytes, H264_ENCODE, playbackWarning, sizeBlocker } from "./video";
+import { containerArgs, estimateCopyBytes, estimateEncodedBytes, h264Filters, H264_ENCODE, playbackWarning, sizeBlocker } from "./video";
 
 /* ---- Volume ------------------------------------------------------------- */
 
@@ -185,7 +186,9 @@ export function fadeFormat(settings: FadeSettings): OutputFormat {
       const filters = fadeFilters(settings, seconds);
       const suffix = "-faded";
       if (probe.hasVideo && probe.video && settings.picture) {
-        const target = soundtrackTarget(probe, context);
+        // The picture comes out as H.264, whatever it was, so the container is
+        // one that holds that: a WebM is written as an MP4.
+        const container = pictureContainer(probe, context);
         return {
           args: [
             "-map",
@@ -193,15 +196,14 @@ export function fadeFormat(settings: FadeSettings): OutputFormat {
             ...(probe.audio ? ["-map", "0:a:0"] : []),
             "-sn",
             "-dn",
-            "-vf",
-            filters.video,
+            ...h264Filters(probe.video, filters.video),
             ...H264_ENCODE,
             "-crf",
             "20",
-            ...(probe.audio ? ["-af", filters.audio, ...target.audioArgs] : []),
-            ...containerArgs(target.container),
+            ...(probe.audio ? ["-af", filters.audio, "-c:a", "aac", "-b:a", "192k"] : []),
+            ...containerArgs(container),
           ],
-          ...target.container,
+          ...container,
           mode: "encode",
           kind: "video",
           fileSuffix: suffix,
@@ -211,7 +213,7 @@ export function fadeFormat(settings: FadeSettings): OutputFormat {
     },
     blocker(probe, context): FormatBlocker | null {
       if (settings.inSeconds === 0 && settings.outSeconds === 0) {
-        return { message: "No fade is set.", hint: "Choose a fade in, a fade out or both in the panel above.", severity: "info", retryable: false };
+        return { message: "No fade is set.", hint: "Choose a fade in, a fade out or both in the settings.", severity: "info", retryable: false };
       }
       const seconds = trimDuration(context.trim, probe.durationSeconds);
       if (settings.outSeconds > 0 && seconds === null) {

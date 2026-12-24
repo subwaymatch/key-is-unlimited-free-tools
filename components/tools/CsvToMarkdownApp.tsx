@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { describeDelimiter } from "@/lib/data/csv";
+import { describeDelimiter, widestRow } from "@/lib/data/csv";
 import { htmlTable, markdownTable } from "@/lib/data/export";
 import { countRows, CSV_ACCEPT, readCsvRows, rejectNonCsv } from "@/lib/data/readCsv";
 import { fileStem } from "@/lib/mediaTypes";
@@ -52,7 +52,7 @@ export function CsvToMarkdownApp() {
         const { rows, delimiter, encoding } = await readCsvRows(file, report, signal);
         if (rows.length === 0) return { outputs: [], nothing: { message: "No rows were found.", hint: "The file has no lines with anything on them." } };
         if (rows.length > MAX_ROWS) throw new PlainError(`This file has ${countRows(rows.length)}, and a table for a document stops being one long before that.`, `This writes tables of up to ${MAX_ROWS.toLocaleString("en")} rows. Split the CSV first, or take the rows you want.`);
-        const width = Math.max(0, ...rows.map((row) => row.length));
+        const width = widestRow(rows);
         const data = current.header ? rows.length - 1 : rows.length;
         const facts = [`${countRows(data)}, ${width} ${width === 1 ? "column" : "columns"}`, `Delimiter: ${describeDelimiter(delimiter)} (detected)`, `Encoding: ${encoding.label}`];
         report("Writing...", null);

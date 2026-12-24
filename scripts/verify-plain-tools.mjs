@@ -651,7 +651,15 @@ async function main() {
     // ---- Encrypt and decrypt --------------------------------------------
     log("\nEncrypt a 2.5 MB file and decrypt it again:");
     await open("encrypt-file");
-    await page.locator('input[type="password"]').fill("correct horse battery staple");
+    await page.getByLabel("Passphrase", { exact: true }).fill("correct horse battery staple");
+    await page.getByLabel("Again, to encrypt").fill("correct horse battery stable");
+    await drop(fixtures.secret);
+    const typoCard = cardFor("secret.bin");
+    await typoCard.getByText("Failed", { exact: true }).waitFor({ timeout: 60_000 });
+    check("a second passphrase that differs encrypts nothing", /do not match/.test(await typoCard.innerText()) && (await typoCard.getByRole("link").count()) === 0);
+    await typoCard.getByRole("button", { name: "Remove secret.bin" }).click();
+    await openSettings(/^Passphrase/);
+    await page.getByLabel("Again, to encrypt").fill("correct horse battery staple");
     await drop(fixtures.secret);
     const sealCard = cardFor("secret.bin");
     await sealCard.getByText("Done", { exact: true }).waitFor({ timeout: 60_000 });
@@ -665,7 +673,7 @@ async function main() {
     const opened = await downloadNamed(openCard, "secret.bin");
     check("decrypting gives the original bytes back", opened.bytes.equals(readFileSync(fixtures.secret)));
     await openSettings(/^Passphrase/);
-    await page.locator('input[type="password"]').fill("wrong passphrase");
+    await page.getByLabel("Passphrase", { exact: true }).fill("wrong passphrase");
     await drop(sealed.path);
     const wrongCard = cardFor("secret.bin.enc");
     await wrongCard.getByText("Failed", { exact: true }).waitFor({ timeout: 60_000 });

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { describeSize, drawImage, encodeCanvas, fitLongestSide, IMAGE_ACCEPT, rejectNonImage } from "@/lib/images/canvas";
 import { drawSwatches, medianCut, PALETTE_SIZES, paletteText } from "@/lib/images/palette";
 import { readPicture } from "@/lib/images/run";
+import { context2d } from "@/lib/images/surface";
 import { fileStem } from "@/lib/mediaTypes";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
@@ -44,7 +45,7 @@ export function ExtractColoursApp() {
         try {
           const source = { width: image.width, height: image.height };
           const canvas = drawImage(image, fitLongestSide(source, SAMPLE_SIDE), null);
-          const context = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+          const context = context2d(canvas);
           const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
           report("Counting colours...", null);
           const swatches = medianCut(pixels, current.count);

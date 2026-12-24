@@ -148,7 +148,8 @@ function parseBlocks(text: string, format: SubtitleFormat): ParsedSubtitles {
   const cues: Cue[] = [];
   let skipped = 0;
 
-  for (const block of blocks(text)) {
+  const pending = blocks(text).reverse();
+  for (let block = pending.pop(); block !== undefined; block = pending.pop()) {
     const lines = block.split("\n");
     if (format === "vtt" && /^(NOTE|STYLE|REGION)\b/.test(lines[0])) continue;
 
@@ -161,6 +162,15 @@ function parseBlocks(text: string, format: SubtitleFormat): ParsedSubtitles {
     if (!timing) {
       skipped += 1;
       continue;
+    }
+
+    // Some files leave out the blank line between cues. A timing line further
+    // down starts the next one, and a number right above it is that one's.
+    const further = lines.findIndex((line, at) => at > timingIndex && ARROW.test(line) && parseTimingLine(line) !== null);
+    if (further !== -1) {
+      const next = further - 1 > timingIndex && /^\s*\d+\s*$/.test(lines[further - 1]) ? further - 1 : further;
+      pending.push(lines.slice(next).join("\n"));
+      lines.length = next;
     }
 
     const body = lines.slice(timingIndex + 1).join("\n");

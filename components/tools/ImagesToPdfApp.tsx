@@ -3,10 +3,10 @@
 import { useMemo, useState } from "react";
 
 import { describeSize, IMAGE_ACCEPT, rejectNonImage } from "@/lib/images/canvas";
-import { imageContainer, stripImageMetadata } from "@/lib/images/metadata";
-import { encodePicture, readPicture } from "@/lib/images/run";
+import { readPicture } from "@/lib/images/run";
 import { fileStem } from "@/lib/mediaTypes";
 import { imagesToPdf, type ImagePage, type ImagesToPdfSettings, type PageSizeChoice } from "@/lib/pdf/pages";
+import { pictureForPdf } from "@/lib/pdf/pictures";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { CombineOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -28,34 +28,6 @@ function isPdfSettings(value: unknown): value is ImagesToPdfSettings {
   if (typeof value !== "object" || value === null) return false;
   const candidate = value as Partial<ImagesToPdfSettings>;
   return (candidate.page === "a4" || candidate.page === "letter" || candidate.page === "fit") && typeof candidate.margin === "number";
-}
-
-/**
- * A picture as pdf-lib takes it: a JPEG or PNG that is already upright goes
- * in as it is; anything else is drawn again by the browser.
- */
-async function pictureForPdf(file: File): Promise<ImagePage> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const container = imageContainer(bytes);
-  if (container === "jpeg" || container === "png") {
-    const { metadata } = stripImageMetadata(bytes);
-    if (metadata.orientation === null || metadata.orientation === 1) {
-      const image = await readPicture(file);
-      try {
-        return { bytes, mime: container === "jpeg" ? "image/jpeg" : "image/png", width: image.width, height: image.height };
-      } finally {
-        image.close();
-      }
-    }
-  }
-  const image = await readPicture(file);
-  try {
-    const size = { width: image.width, height: image.height };
-    const { blob } = await encodePicture(image, file, size, "image/jpeg", 0.9);
-    return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: "image/jpeg", ...size };
-  } finally {
-    image.close();
-  }
 }
 
 /** Pictures into one PDF, a page each. */
@@ -80,7 +52,7 @@ export function ImagesToPdfApp() {
         const pages: ImagePage[] = [];
         for (const [index, file] of files.entries()) {
           report(`Reading ${file.name}...`, index / (files.length + 1));
-          pages.push(await pictureForPdf(file));
+          pages.push(await pictureForPdf(file, "image/jpeg"));
         }
         report("Writing the PDF...", files.length / (files.length + 1));
         const bytes = await imagesToPdf(pages, current);

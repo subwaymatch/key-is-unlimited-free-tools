@@ -8,7 +8,7 @@ import { fileChunks } from "@/lib/images/run";
 import { fileExtension, fileStem } from "@/lib/mediaTypes";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainOutputSpec, type PlainQueueOptions } from "@/lib/plainQueue";
-import { decodeChunks, detectEncoding, looksBinary } from "@/lib/text/encoding";
+import { decodeChunks, detectFileEncoding, looksBinary } from "@/lib/text/encoding";
 import { requireTool } from "@/lib/tools";
 
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
@@ -109,7 +109,7 @@ export function ConvertCsvApp() {
         report("Looking at the first lines...", null);
         const sample = new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer());
         if (looksBinary(sample)) throw new PlainError("This is not a text file.", "It has bytes no text file has. A spreadsheet's own .xlsx is a ZIP; save it as CSV first.");
-        const encoding = detectEncoding(sample);
+        const encoding = await detectFileEncoding(file);
         const sampleText = new TextDecoder(encoding.encoding).decode(sample);
         const delimiter = current.delimiter === "auto" ? detectDelimiter(sampleText) : current.delimiter;
         const parser = new CsvParser(delimiter);

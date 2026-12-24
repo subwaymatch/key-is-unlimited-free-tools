@@ -53,7 +53,7 @@ export function SortLinesApp() {
         report("Reading...", null);
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (looksBinary(bytes.subarray(0, 64 * 1024))) throw new PlainError("This is not a text file.", "It has bytes no text file has.");
-        const encoding = detectEncoding(bytes.subarray(0, 64 * 1024));
+        const encoding = detectEncoding(bytes);
         const text = new TextDecoder(encoding.encoding).decode(bytes);
         report("Sorting...", null);
         const result = processLines(text, current);

@@ -92,16 +92,22 @@ export function looksLikeTar(head: Uint8Array): boolean {
   return head.length >= BLOCK && parseTarHeader(head.subarray(0, BLOCK)) !== null;
 }
 
-/** The pax records of an extended header: "path", "size" and the rest. */
-export function parsePaxRecords(text: string): Map<string, string> {
+/**
+ * The pax records of an extended header: "path", "size" and the rest.
+ *
+ * Read as bytes, since each record starts with its own length in bytes and
+ * an accented letter is more than one of them.
+ */
+export function parsePaxRecords(bytes: Uint8Array): Map<string, string> {
   const records = new Map<string, string>();
+  const decoder = new TextDecoder();
   let at = 0;
-  while (at < text.length) {
-    const space = text.indexOf(" ", at);
+  while (at < bytes.length) {
+    const space = bytes.indexOf(0x20, at);
     if (space === -1) break;
-    const length = Number(text.slice(at, space));
-    if (!Number.isFinite(length) || length <= 0) break;
-    const record = text.slice(space + 1, at + length - 1);
+    const length = Number(decoder.decode(bytes.subarray(at, space)));
+    if (!Number.isInteger(length) || length <= space - at + 1) break;
+    const record = decoder.decode(bytes.subarray(space + 1, at + length - 1));
     const equals = record.indexOf("=");
     if (equals !== -1) records.set(record.slice(0, equals), record.slice(equals + 1));
     at += length;
@@ -220,8 +226,10 @@ export class TarReader {
       }
       this.sawHeader = true;
       this.header = header;
-      this.remaining = header.size;
-      this.padding = header.size % BLOCK === 0 ? 0 : BLOCK - (header.size % BLOCK);
+      // A file too long for the header's own field gives its length in the pax record before it.
+      const size = this.paxSize !== null && Number.isSafeInteger(this.paxSize) && this.paxSize >= 0 && this.isFile(header) ? this.paxSize : header.size;
+      this.remaining = size;
+      this.padding = size % BLOCK === 0 ? 0 : BLOCK - (size % BLOCK);
       this.parts = [];
     }
   }
@@ -238,7 +246,7 @@ export class TarReader {
       return;
     }
     if (header.type === "x") {
-      const records = parsePaxRecords(new TextDecoder().decode(concat(this.parts)));
+      const records = parsePaxRecords(concat(this.parts));
       this.paxName = records.get("path") ?? null;
       const size = records.get("size");
       this.paxSize = size !== undefined ? Number(size) : null;

@@ -107,8 +107,10 @@ export function tagsFormat(tags: TagValues, cover: CoverSource | null): OutputFo
           ? copyMaps(probe)
           : cover
             ? ["-map", "0:a:0", "-map", "1:v:0", "-sn", "-dn"]
-            : // The file's own cover, if it has one, is a video stream and rides along.
-              ["-map", "0:a:0", "-map", "0:v?", "-sn", "-dn"];
+            : // The file's own cover, if it has one, is a video stream and rides along
+              // where the container can carry it. An Ogg's muxer refuses the stream,
+              // and the whole job with it, so there the cover is left out and said so.
+              ["-map", "0:a:0", ...(COVER_CONTAINERS.has(container.extension) ? ["-map", "0:v?"] : []), "-sn", "-dn"];
       return {
         args: [
           ...(cover ? ["-i", coverPath(cover)] : []),
@@ -136,12 +138,16 @@ export function tagsFormat(tags: TagValues, cover: CoverSource | null): OutputFo
         kind: probe.hasVideo && probe.video ? "video" : "audio",
         fileSuffix: "-tagged",
         stripsMetadata: true,
-        warning: probe.hasVideo ? playbackWarning(probe.video?.codec) : undefined,
+        warning: probe.hasVideo
+          ? playbackWarning(probe.video?.codec)
+          : !COVER_CONTAINERS.has(container.extension) && probe.log.some((line) => /attached pic/i.test(line))
+            ? `The cover picture in this file is not in the new one: it cannot be written into ${container.extension.toUpperCase()} here.`
+            : undefined,
       };
     },
     blocker(probe, context): FormatBlocker | null {
       if (count === 0 && !cover) {
-        return { message: "There is nothing to write.", hint: "Fill in at least one tag, or choose a cover, in the panel above.", severity: "info", retryable: false };
+        return { message: "There is nothing to write.", hint: "Fill in at least one tag, or choose a cover, in the settings.", severity: "info", retryable: false };
       }
       const container = chapterContainer(probe, context);
       if (cover && (probe.hasVideo || !COVER_CONTAINERS.has(container.extension))) {

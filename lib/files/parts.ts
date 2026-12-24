@@ -77,15 +77,16 @@ export function orderParts<T extends { name: string }>(files: readonly T[]): Par
 /** The commands that join the pieces on a computer, for the note beside the download. */
 export function joinCommands(base: string, count: number): { unix: string; windows: string } {
   const width = Math.max(3, String(count).length);
-  const glob = `${base}.${"?".repeat(width)}`;
+  const wild = `.${"?".repeat(width)}`;
   return {
-    unix: `cat ${quoteShell(glob)} > ${quoteShell(base)}`,
-    windows: `copy /b ${quoteWindows(glob)} ${quoteWindows(base)}`,
+    // Outside the quotes, which would stop the shell filling the question marks in.
+    unix: `cat ${quoteShell(base)}${wild} > ${quoteShell(base)}`,
+    windows: `copy /b ${quoteWindows(base + wild)} ${quoteWindows(base)}`,
   };
 }
 
 function quoteShell(text: string): string {
-  return /[^A-Za-z0-9._?/-]/.test(text) ? `'${text.replace(/'/g, "'\\''")}'` : text;
+  return /[^A-Za-z0-9._/-]/.test(text) ? `'${text.replace(/'/g, "'\\''")}'` : text;
 }
 
 function quoteWindows(text: string): string {

@@ -171,7 +171,7 @@ vi.mock("@/lib/engine/ffmpegEngine", () => ({
   },
 }));
 
-import { resetEngineState } from "@/lib/engineState";
+import { joinEngineLine, resetEngineState, WAITING_FOR_ENGINE } from "@/lib/engineState";
 import { resetMergeStore, useMergeQueue } from "@/lib/useMergeQueue";
 
 const file = (name = "clip.mp4") => new File([new Uint8Array(16)], name, { type: "video/mp4" });
@@ -428,5 +428,28 @@ describe("joining", () => {
     // A file added after the join was asked for is not part of it, and it says so.
     expect(hook.result.current.output).not.toBeNull();
     expect(hook.result.current.outputStale).toBe(true);
+  });
+});
+
+describe("while another tool has the engine", () => {
+  it("waits, and a cancel gives up its place without stopping the other", async () => {
+    const hook = setup();
+    await addAndRead(hook, [file("a.mp4"), file("b.mp4")]);
+    const place = joinEngineLine();
+    expect(place.first).toBe(true);
+    const handOn = (await place.turn)!;
+
+    await act(async () => void hook.result.current.merge());
+    await waitFor(() => expect(hook.result.current.phase).toBe(WAITING_FOR_ENGINE));
+    expect(sessions()).toHaveLength(1);
+    await act(async () => hook.result.current.cancel());
+    await waitFor(() => expect(hook.result.current.status).toBe("idle"));
+    expect(fake.state.engines[0].terminated).toBe(false);
+
+    await act(async () => void hook.result.current.merge());
+    await act(async () => handOn());
+    const call = await pendingMerge(await session(1));
+    await act(async () => call.resolve(output(call.plan)));
+    await waitFor(() => expect(hook.result.current.output).not.toBeNull());
   });
 });

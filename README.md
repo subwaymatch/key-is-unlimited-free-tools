@@ -170,8 +170,9 @@ The live tools, each on its own route:
 
 Every media tool is one configuration of the same machinery: a catalogue of formats in
 `lib/engine/`, a page shell in `components/ToolApp.tsx`, and an entry in the registry in
-`lib/tools.ts` that puts it on the index, in the header and footer, in the related-tools block and
-in the sitemap. Adding a tool is a registry entry, a catalogue and a page. Three tools have a
+`lib/tools.ts` that puts it on the index, on its category's page, under its neighbours and in the
+sitemap. Adding a tool is a registry entry, a search title in `lib/toolTitles.ts`, a catalogue and a
+page. Three tools have a
 shape of their own and share only the frame: the merger, which is one job over several files
 rather than one job per file, and the subtitle converter and the subtitle merger, which never
 load ffmpeg at all.
@@ -249,7 +250,12 @@ It builds a >2 GiB fixture, drives Chromium through a real conversion, checks th
 
 ```
 app/<slug>/page.tsx  one route per tool, metadata from the registry
-lib/tools.ts         the registry: index, header, footer, related tools and sitemap derive from it
+app/[category]/      one page per category, with all its tools
+app/og/[file]/       the picture a shared link shows, one per page, drawn when the site is built
+lib/tools.ts         the registry: index, category pages, related tools and sitemap derive from it
+lib/categories.ts    the category pages, and the most wanted tools of each for the header and footer
+lib/toolTitles.ts    each tool's title in a search result
+lib/toolSearch.ts    finding a tool by what someone types
 components/
   ToolFrame.tsx      the page around any tool: title, lead, the tool, the fine print
   ToolApp.tsx        the page every queue-driven tool is built from: banner, drop zone, settings, queue, cards
@@ -268,7 +274,8 @@ components/
   *.module.css       plain CSS modules; no utility-class framework
 lib/useConversionQueue.ts   sequential job runner, progress + cancellation, per-tool options
 lib/useMergeQueue.ts        the merger's store: clips read as they arrive, joined on request; one slot per tool
-lib/engineState.ts   the one engine's load state, shared by the queue and the merger
+lib/engineState.ts   the one engine's load state, and the line for it, shared by the queue and the merger
+lib/unloadGuard.ts   the warning before the page is closed on unfinished work, one for the whole page
 lib/toolFeatures.ts  what a tool's cards offer: clip panel, silence detection, whole-file chips
 lib/mediaTypes.ts    the cheap first pass: is this even a media file, and what an input accepts
 lib/batches.ts       which drop a file arrived in, and the order the drops are shown in
@@ -281,6 +288,7 @@ lib/chosenFile.ts    a second file read whole for a scratch file: its bytes, a k
 lib/plainQueue.ts    the queue for the tools with no engine: one job per file, and one job over many
 lib/images/
   canvas.ts          pictures through the browser's decoder and canvas encoder; the size and quality arithmetic
+  surface.ts         a canvas of a given size, and what to say when the browser will not make one that large
   metadata.ts        Exif read, and JPEG, PNG and WebP metadata stripped by chunk without re-encoding
   run.ts             the image tools' shared steps: decode, draw, encode, name
   edit.ts            crops to a shape, a mark drawn on a picture, the ICO writer, the favicon and Base64 snippets
@@ -328,7 +336,9 @@ lib/engine/
 
 Files convert **one at a time**. There is a single ffmpeg worker with a single heap, so concurrency
 would multiply peak memory without making anything faster - the work is I/O- and codec-bound, not
-parallel.
+parallel. That holds across tools as well as within one: a tool left working while another is opened
+keeps the engine until its file is done, and the second says it is waiting (`joinEngineLine` in
+`lib/engineState.ts`). The turn is per file, so two long lists go turn about.
 
 The queue's state lives in a module-level store keyed by tool, not in the component. Two things
 need that: the async pump runs outside the render cycle and must never read a stale snapshot, and
@@ -859,9 +869,9 @@ cleaner is `nbstripout` in the browser: outputs emptied, counts nulled, the meta
 write for themselves dropped, and the file written as nbformat writes it, one-space indent and
 sorted keys, so the only lines that change are the ones stripped.
 
-The text-file tool names an encoding from the bytes: a byte-order mark, a fatal UTF-8 decode
-that forgives a sequence the 64 KB sample cut in half, zero bytes in every other position for
-UTF-16 without a mark, and Windows-1252 for the rest, said to be a guess. `TextDecoder` reads
+The text-file tool names an encoding from the bytes: a byte-order mark, a fatal UTF-8 decode of the
+part around the first byte that is not plain ASCII, wherever in the file that is, zero bytes in
+every other position for UTF-16 without a mark, and Windows-1252 for the rest, said to be a guess. `TextDecoder` reads
 anything with a name; UTF-16 out is written by hand, since `TextEncoder` writes only UTF-8.
 Comparing two files is patience diff: the lines unique to both files are matched by their
 longest common ordering and only the gaps between are handed to Myers' algorithm, with a gap
@@ -1209,19 +1219,45 @@ leaves it alone.
 
 ### Navigation
 
-The header is sticky: the mark and wordmark, an "All tools" menu on Base UI's Navigation Menu
-grouped by category with a count per group, the name of the tool in use, and the promise in three
-words at the far end. The plain row of links the menu replaced wrapped to three lines once the
-catalogue passed a dozen tools. The menu's content is kept mounted, so every link is in the
-server-rendered HTML for a crawler, and the footer carries the same list as plain anchors either
-way; the current tool's link is marked `aria-current="page"` in the menu.
+Each of the seven categories has a page of its own (`app/[category]/page.tsx`, with the names, words
+and most wanted tools in `lib/categories.ts`): `/video-tools`, `/audio-tools`, `/subtitle-tools`,
+`/image-tools`, `/pdf-tools`, `/file-tools` and `/data-tools`. Everything else points at those
+instead of carrying the catalogue around. Every page used to hold the whole list three times, in the
+menu, in the footer and in the page's own data, which came to a third of a megabyte of HTML.
 
-The index (`components/ToolIndex.tsx`) puts a search box over the catalogue. Typing filters the
-tools as the letters land, every word typed has to appear somewhere in a tool's name, tagline,
-slug, category or what it accepts, and the categories left empty are hidden; `/` focuses the box
-from anywhere on the page. The list is in the server-rendered HTML in full, so a crawler and a
-visitor without JavaScript get the whole catalogue either way. Under the search, a row of chips
-jumps to each category, and every tool page opens with a breadcrumb back to its category.
+The header is sticky: the mark and wordmark, an "All tools" menu on Base UI's Navigation Menu, and
+the promise in three words at the far end. The menu shows all seven categories without scrolling,
+each with its most wanted tools and a link to its page; on a phone, the seven links alone. It is
+rendered when it opens. The footer carries the same links as plain anchors in the HTML, and a tool
+or category being looked at is marked `aria-current="page"` in the menu.
+
+The index (`components/ToolIndex.tsx`) puts a search box over the catalogue, and `/` focuses it from
+anywhere on the page. `lib/toolSearch.ts` does the finding: a word matches the start of any word in
+a tool's name, tagline, slug or category, or in a short list of other names for the job; "combine"
+finds what "merge" does, and words such as "how to" and "online" are passed over. "X to Y" is read
+as a direction, so "mp4 to mp3" and "mp3 to mp4" find different tools. When nothing has every word,
+the nearest are shown and called that. The list is in the server-rendered HTML in full, so a crawler
+and a visitor without JavaScript get the whole catalogue either way; on a phone the stylesheet shows
+the most wanted of each category and a link to the rest until something is typed. Under the search, a
+row of chips jumps to each category, and every tool page opens with a breadcrumb through its
+category's page and ends with six neighbouring tools.
+
+### Being found
+
+What a search result shows is written for a search result. `lib/toolTitles.ts` has a title for each
+tool in the words people type ("Convert MOV, MKV, AVI or WebM to MP4"), since the name on the page is
+short because the page explains it. The description is the tagline with the promise after it.
+`pageMetadata` in `lib/site.ts` puts the two together with the canonical address and the share
+picture, for every kind of page, and `tests/seo.test.ts` holds them to what fits: 60 characters for a
+title with the site's name, 160 for a description, no two alike. A title claims only what works in
+every browser.
+
+`app/og/[file]/route.tsx` draws a 1200 by 630 picture for each page while the site is built, and they
+are served as plain PNGs; it sets them in Inter from `@fontsource/inter`, because the renderer cannot
+read the WOFF2 that `next/font` fetches. `app/robots.ts` names the sitemap; Cloudflare's managed
+`robots.txt`, if it is on for the zone, is put in front of it. `public/_redirects` sends the other
+names people guess (`/unzip`, `/pdf-to-jpg`, `/combine-pdf`) to the tool. Structured data describes the
+site, each category as a list, and each tool as a free web application with the trail to it.
 
 ### Styling
 
@@ -1679,8 +1715,9 @@ calling large-file support universal.
 - Metadata removal without re-encoding covers JPEG, PNG and WebP. HEIC, AVIF and GIF are pointed
   at the converter, which writes no metadata at all.
 - PDFs and ZIPs are worked on in memory, since pdf-lib and fflate build their output there; a
-  multi-gigabyte one needs that much room in the browser. ZIPs are classic ZIP, up to 4 GB per
-  file and in all: ZIP64 is neither written nor read. Password-protected PDFs and ZIPs are refused.
+  multi-gigabyte one needs that much room in the browser. The ZIPs written are classic ZIP, up to
+  4 GB per file and in all; ZIP64 is read but not written. Password-protected PDFs and ZIPs are
+  refused.
   "Download all" writes one of these archives rather than firing a download per file, which is
   what made Chrome ask whether the site may save several at once.
 - Merging or splitting PDFs copies pages, not documents: bookmarks and form fields do not carry

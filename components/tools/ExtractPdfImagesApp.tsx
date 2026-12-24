@@ -76,7 +76,7 @@ export function ExtractPdfImagesApp() {
             notes: capped ? [`Only the first ${MAX_IMAGES} pictures are here; split the document to get the rest.`] : [],
             outputs: found.map((image) => ({
               label: `Page ${image.page}, picture ${image.index}`,
-              fileName: `${stem}-page-${String(image.page).padStart(2, "0")}-image-${String(image.index).padStart(2, "0")}.${MIME_EXTENSIONS[current.mime]}`,
+              fileName: `${stem}-page-${String(image.page).padStart(count > 99 ? 3 : 2, "0")}-image-${String(image.index).padStart(2, "0")}.${MIME_EXTENSIONS[current.mime]}`,
               blob: image.blob,
               kind: "image" as const,
               note: `${image.width}x${image.height}`,

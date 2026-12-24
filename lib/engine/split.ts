@@ -12,8 +12,8 @@ import { formatSeconds } from "./trim";
 import type { ChapterInfo, FormatBlocker, OutputFormat, PlanContext, ProbeResult } from "./types";
 import { containerArgs, estimateCopyBytes, playbackWarning, sizeBlocker } from "./video";
 
-/** How many chapters a file can be split into; a chip per chapter has to stay readable. */
-export const MAX_CHAPTERS = 64;
+/** How many chapters a file can be split into. An audiobook has a hundred; past this the last piece says so. */
+export const MAX_CHAPTERS = 300;
 
 /** The chapter's title, or its number when it has none. */
 export function chapterTitle(chapter: ChapterInfo | undefined, index: number): string {
@@ -44,8 +44,8 @@ export function slugify(text: string, maxLength = 40): string {
 }
 
 /** "-03-the-first-part": the pieces sort in order and say what they are. */
-function chapterSuffix(chapter: ChapterInfo | undefined, index: number): string {
-  const number = String(index + 1).padStart(2, "0");
+function chapterSuffix(chapter: ChapterInfo | undefined, index: number, count: number): string {
+  const number = String(index + 1).padStart(count > 99 ? 3 : 2, "0");
   const slug = chapter?.title ? slugify(chapter.title) : "";
   return slug ? `-${number}-${slug}` : `-${number}`;
 }
@@ -112,7 +112,7 @@ export function chapterFormat(index: number): OutputFormat {
         ...container,
         mode: "copy",
         kind: probe.hasVideo && probe.video ? "video" : "audio",
-        fileSuffix: chapterSuffix(chapter, index),
+        fileSuffix: chapterSuffix(chapter, index, probe.chapters.length),
         // Progress is measured against the whole file, and this is a piece of it.
         durationFactor: total ? length / total : 1,
         // The page's note explains the keyframe snap; this is what it cost
@@ -120,7 +120,12 @@ export function chapterFormat(index: number): OutputFormat {
         // not claim a range the file does not hold.
         verifyDuration: true,
         requestedRange: { startSeconds: chapter.startSeconds, endSeconds: end },
-        warning: probe.hasVideo ? playbackWarning(probe.video?.codec) : undefined,
+        warning:
+          index === MAX_CHAPTERS - 1 && probe.chapters.length > MAX_CHAPTERS
+            ? `This is the last one made: the file has ${probe.chapters.length} chapters, and the first ${MAX_CHAPTERS} are here.`
+            : probe.hasVideo
+              ? playbackWarning(probe.video?.codec)
+              : undefined,
       };
     },
     blocker(probe, context): FormatBlocker | null {

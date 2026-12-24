@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { csvLine, describeDelimiter } from "@/lib/data/csv";
+import { csvLine, describeDelimiter, widestRow } from "@/lib/data/csv";
 import { countRows, CSV_ACCEPT, csvOutput, readCsvRows, rejectNonCsv, sampleCsv } from "@/lib/data/readCsv";
 import { mergeTables, type Table } from "@/lib/data/tables";
 import { fileStem } from "@/lib/mediaTypes";
@@ -63,7 +63,7 @@ export function MergeCsvApp() {
         const notes: string[] = [];
         if (current.header && merged.added.length > 0) notes.push(`${merged.added.length} ${merged.added.length === 1 ? "column" : "columns"} not in the first file ${merged.added.length === 1 ? "was" : "were"} added at the end: ${merged.added.slice(0, 6).join(", ")}${merged.added.length > 6 ? ` and ${merged.added.length - 6} more` : ""}. Rows from files without a column have it empty.`);
         if (current.header && merged.matching < files.length) notes.push(`${files.length - merged.matching} of the files ${files.length - merged.matching === 1 ? "has" : "have"} a header that differs from the first file's; their columns were matched by name.`);
-        const width = merged.columns?.length ?? Math.max(0, ...merged.rows.map((row) => row.length));
+        const width = merged.columns?.length ?? widestRow(merged.rows);
         return {
           notes,
           outputs: [{ label: `Merged ${extension.toUpperCase()}`, fileName: `${fileStem(files[0].name, "table")}-merged.${extension}`, blob: new Blob([body], { type: `${mime};charset=utf-8` }), kind: "file", note: `${countRows(merged.rows.length)} from ${files.length} files, ${width} ${width === 1 ? "column" : "columns"}, ${delimiter}-separated like the first file` }],

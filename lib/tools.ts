@@ -13,7 +13,8 @@
 
 import type { Metadata } from "next";
 
-import { SITE_NAME, SITE_URL } from "./site";
+import { pageMetadata, searchDescription, SITE_NAME, SITE_URL } from "./site";
+import { TOOL_TITLES } from "./toolTitles";
 
 export type ToolCategory = "video" | "audio" | "subtitles" | "images" | "documents" | "files" | "data";
 
@@ -176,7 +177,7 @@ export interface ToolMeta {
   name: string;
   /** One line for the index card. Kept short enough not to wrap twice. */
   tagline: string;
-  /** Longer sentence for the meta description and the page lead. */
+  /** Longer sentences for the structured data. */
   description: string;
   category: ToolCategory;
   icon: ToolIconName;
@@ -644,7 +645,7 @@ export const TOOLS: readonly ToolMeta[] = [
   {
     slug: "convert-image",
     name: "Convert image",
-    tagline: "HEIC, AVIF, PNG, WebP or anything else to JPEG, PNG or WebP, in bulk.",
+    tagline: "JPEG, PNG, WebP, GIF, BMP and AVIF to JPEG, PNG or WebP, in bulk. HEIC in Safari.",
     description:
       "Convert pictures between JPEG, PNG and WebP entirely in your browser, from any format it can open, including HEIC and AVIF where it can, at a quality you choose. Metadata is left behind. Nothing is uploaded.",
     category: "images",
@@ -2148,20 +2149,37 @@ export function liveToolsByCategory(): { category: ToolCategory; tools: ToolMeta
   })).filter((group) => group.tools.length > 0);
 }
 
+/** Words in a slug that nearly every tool of a category shares, so they say nothing about nearness. */
+const COMMON_WORDS = new Set(["to", "and", "add", "file", "files", "image", "images", "video", "audio", "pdf", "csv", "text", "pages"]);
+
+function tellingWords(slug: string): string[] {
+  return slug.split("-").filter((word) => !COMMON_WORDS.has(word));
+}
+
 /**
  * What to show under a tool: its own category first, then everything else.
  *
  * Someone who just finished one job is the visitor most likely to have another,
- * and the likeliest next job is a neighbouring one.
+ * and the likeliest next job is a neighbouring one: first the tools that do
+ * the same kind of thing, then the ones listed after this one, going round to
+ * the start of the category at its end. Always taking the first six, as this
+ * used to, showed the same six under every tool and left most of the
+ * catalogue with no link from any other tool.
  */
 export function relatedTools(slug: string, limit = 6): ToolMeta[] {
+  const live = liveTools();
   const current = findTool(slug);
-  const others = liveTools().filter((tool) => tool.slug !== slug);
-  if (!current) return others.slice(0, limit);
+  if (!current) return live.slice(0, limit);
 
-  const sameCategory = others.filter((tool) => tool.category === current.category);
-  const rest = others.filter((tool) => tool.category !== current.category);
-  return [...sameCategory, ...rest].slice(0, limit);
+  const words = tellingWords(slug);
+  const shared = (tool: ToolMeta): number => tellingWords(tool.slug).filter((word) => words.includes(word)).length;
+  const nearest = (tools: ToolMeta[]): ToolMeta[] => [...tools].sort((a, b) => shared(b) - shared(a));
+
+  const siblings = live.filter((tool) => tool.category === current.category);
+  const at = siblings.indexOf(current);
+  const afterwards = [...siblings.slice(at + 1), ...siblings.slice(0, Math.max(at, 0))].filter((tool) => tool.slug !== slug);
+  const rest = live.filter((tool) => tool.category !== current.category);
+  return [...nearest(afterwards), ...nearest(rest)].slice(0, limit);
 }
 
 export function toolPath(tool: ToolMeta): string {
@@ -2169,32 +2187,21 @@ export function toolPath(tool: ToolMeta): string {
 }
 
 /**
- * The page metadata for a tool, from its registry entry.
+ * The page metadata for a tool.
  *
- * `title` is bare because the root layout wraps it in the site template, so a
- * page stays responsible for naming itself and nothing repeats the site name
- * by hand.
+ * The title is the one written for search results, in lib/toolTitles.ts, and
+ * the description is the tagline with the promise after it: the registry's
+ * long description runs to three hundred characters, of which a result shows
+ * about half.
  */
 export function toolMetadata(slug: string): Metadata {
   const tool = requireTool(slug);
-  const path = toolPath(tool);
-  return {
-    title: tool.name,
-    description: tool.description,
-    alternates: { canonical: path },
-    openGraph: {
-      type: "website",
-      url: path,
-      title: `${tool.name} | ${SITE_NAME}`,
-      description: tool.description,
-      siteName: SITE_NAME,
-    },
-    twitter: {
-      card: "summary",
-      title: `${tool.name} | ${SITE_NAME}`,
-      description: tool.description,
-    },
-  };
+  return pageMetadata({
+    path: toolPath(tool),
+    title: TOOL_TITLES[slug] ?? tool.name,
+    description: searchDescription(tool.tagline),
+    image: `/og/${slug}.png`,
+  });
 }
 
 /**
@@ -2211,7 +2218,9 @@ export function toolJsonLd(slug: string): Record<string, unknown> {
     "@context": "https://schema.org",
     "@type": "WebApplication",
     name: tool.name,
+    ...(TOOL_TITLES[slug] ? { alternateName: TOOL_TITLES[slug] } : {}),
     url: `${SITE_URL}${toolPath(tool)}`,
+    image: `${SITE_URL}/og/${slug}.png`,
     description: tool.description,
     applicationCategory:
       tool.category === "documents" || tool.category === "files" || tool.category === "data"

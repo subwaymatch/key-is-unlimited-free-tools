@@ -103,7 +103,7 @@ export function AudioToVideoApp() {
   const toolSettings: ToolSettings = {
     title: "Backdrop & size",
     defaultOpen: true,
-    invalid: () => (needsImage ? "Choose a picture above, or another backdrop, before adding a file." : null),
+    invalid: () => (needsImage ? "Choose a picture, or another backdrop, before adding a file." : null),
     summary: () =>
       `${settings.backdrop === "image" ? (image ? image.name : "no picture yet") : settings.backdrop === "colour" ? (BACKDROP_COLOURS.find((colour) => colour.id === settings.colour)?.label.toLowerCase() ?? settings.colour) : "waveform"}, ${size.label}`,
     render: () => (

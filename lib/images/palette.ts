@@ -9,6 +9,7 @@
  *
  * Pure, on pixel arrays; the picture is decoded and sampled by the caller.
  */
+import { type AnyCanvas, context2d, makeCanvas } from "./surface";
 
 export interface Swatch {
   r: number;
@@ -130,20 +131,10 @@ export function paletteText(swatches: readonly Swatch[], name: string): string {
   return lines.join("\n");
 }
 
-type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
-
-function makeCanvas(width: number, height: number): AnyCanvas {
-  if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(width, height);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  return canvas;
-}
-
 /** The palette drawn as a strip of blocks, each labelled with its hex code. */
 export function drawSwatches(swatches: readonly Swatch[], width = 960, height = 160): AnyCanvas {
   const canvas = makeCanvas(width, height);
-  const context = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+  const context = context2d(canvas);
   const cell = width / Math.max(1, swatches.length);
   const fontSize = Math.max(10, Math.min(18, Math.floor(cell / 6)));
   context.font = `600 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;

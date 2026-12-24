@@ -68,3 +68,14 @@ describe("tags", () => {
     expect(tagsFormat(tags, cover).blocker?.(probe({ video: null, audio: MP3 }), context({ sourceExtension: "mp3" }))).toBeNull();
   });
 });
+
+describe("a file whose container cannot hold its cover", () => {
+  it("writes the tags, leaves the cover out and says so", () => {
+    const format = tagsFormat(tags, null);
+    const source = { ...probe({ video: null, audio: { ...AAC, codec: "opus" } }), log: ["  Stream #0:1: Video: mjpeg (Baseline), 600x600 (attached pic)"] };
+    const plan = format.plan(source, context({ sourceExtension: "ogg" }));
+    expect(joined(plan.args)).not.toContain("0:v?");
+    expect(plan.warning).toMatch(/cover picture in this file is not in the new one/);
+    expect(format.plan(probe({ video: null, audio: MP3 }), context({ sourceExtension: "mp3" })).warning).toBeUndefined();
+  });
+});

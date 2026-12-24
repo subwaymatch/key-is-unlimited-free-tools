@@ -34,7 +34,7 @@ describe("video watermark", () => {
 
   it("draws text from a file with the shipped font", () => {
     expect(textWatermarkFilter({ ...DEFAULT_WATERMARK_SETTINGS, position: "top-right" })).toBe(
-      `drawtext=fontfile=${BURN_FONT_PATH}:textfile=/watermark/text.txt:fontsize=h*0.05:fontcolor=white@0.7:borderw=2:bordercolor=black@0.7:x='w-tw-w*0.03':y='w*0.03'`,
+      `drawtext=fontfile=${BURN_FONT_PATH}:textfile=/watermark/text.txt:expansion=none:fontsize=h*0.05:fontcolor=white@0.7:borderw=2:bordercolor=black@0.7:x='w-tw-w*0.03':y='w*0.03'`,
     );
     const plan = textWatermarkFormat("(c) Someone\n2024", font, DEFAULT_WATERMARK_SETTINGS).plan(probe(), context({ sourceExtension: "mkv" }));
     expect(joined(plan.args)).toContain("-vf drawtext=fontfile=");

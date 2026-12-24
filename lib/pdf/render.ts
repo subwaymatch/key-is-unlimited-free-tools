@@ -20,6 +20,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 import { encodeCanvas, type ImageMime } from "../images/canvas";
 import { PlainError } from "../plainQueue";
+import { context2d, makeCanvas } from "../images/surface";
 
 /** Must match package.json; scripts/copy-pdfjs-assets.mjs checks. */
 export const PDFJS_VERSION = "6.3.289";
@@ -120,8 +121,8 @@ export async function renderPage(document: PDFDocumentProxy, index: number, dpi:
   const viewport = page.getViewport({ scale: dpi / 72 });
   const width = Math.max(1, Math.round(viewport.width));
   const height = Math.max(1, Math.round(viewport.height));
-  const canvas = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(width, height) : Object.assign(document_(), { width, height });
-  const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+  const canvas = makeCanvas(width, height);
+  const context = context2d(canvas) as CanvasRenderingContext2D;
   if (mime === "image/jpeg") {
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, width, height);
@@ -132,10 +133,6 @@ export async function renderPage(document: PDFDocumentProxy, index: number, dpi:
   page.cleanup();
   const blob = await encodeCanvas(canvas, mime, quality ?? undefined);
   return { blob, width, height, pointWidth: points.width, pointHeight: points.height };
-}
-
-function document_(): HTMLCanvasElement {
-  return document.createElement("canvas");
 }
 
 /**
@@ -176,8 +173,8 @@ export async function renderPageRedacted(document: PDFDocumentProxy, index: numb
   const viewport = page.getViewport({ scale: dpi / 72 });
   const width = Math.max(1, Math.round(viewport.width));
   const height = Math.max(1, Math.round(viewport.height));
-  const canvas = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(width, height) : Object.assign(document_(), { width, height });
-  const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+  const canvas = makeCanvas(width, height);
+  const context = context2d(canvas) as CanvasRenderingContext2D;
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, width, height);
   const task = page.render({ canvasContext: context, viewport, canvas: canvas as HTMLCanvasElement });
@@ -201,8 +198,8 @@ export async function renderPagePixels(document: PDFDocumentProxy, index: number
   const viewport = page.getViewport({ scale: dpi / 72 });
   const width = Math.max(1, Math.round(viewport.width));
   const height = Math.max(1, Math.round(viewport.height));
-  const canvas = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(width, height) : Object.assign(document_(), { width, height });
-  const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+  const canvas = makeCanvas(width, height);
+  const context = context2d(canvas) as CanvasRenderingContext2D;
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, width, height);
   const task = page.render({ canvasContext: context, viewport, canvas: canvas as HTMLCanvasElement });

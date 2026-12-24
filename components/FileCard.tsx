@@ -15,6 +15,7 @@ import type {
   PlanContext,
   TrimRange,
 } from "@/lib/engine/types";
+import { WAITING_FOR_ENGINE } from "@/lib/engineState";
 import { fileExtension } from "@/lib/mediaTypes";
 import {
   describeAudio,
@@ -513,6 +514,12 @@ export function FileCard({
           )}
         </div>
       </div>
+
+      {job.status === "queued" && job.phase === WAITING_FOR_ENGINE && (
+        <p className={styles.phase} aria-live="polite">
+          {job.phase}
+        </p>
+      )}
 
       {isRunning && (
         <div className={styles.progress}>

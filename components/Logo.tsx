@@ -8,6 +8,9 @@ export const LOGO_ARM = "M32 30V9A5 5 0 0 1 37 4H55A5 5 0 0 1 60 9C60 21 49 30 3
 /** The leg, which is the arm mirrored. */
 export const LOGO_LEG = "M32 34C49 34 60 43 60 55A5 5 0 0 1 55 60H37A5 5 0 0 1 32 55Z";
 
+/** The box the shapes are drawn in, cut to the letter. */
+export const LOGO_VIEW_BOX = "8 4 52 56";
+
 /*
  * The mark: a K built from three blocks.
  *
@@ -24,7 +27,7 @@ export const LOGO_LEG = "M32 34C49 34 60 43 60 55A5 5 0 0 1 55 60H37A5 5 0 0 1 3
  */
 export function Logo({ className }: { className?: string }) {
   return (
-    <svg viewBox="8 4 52 56" width={26} height={28} aria-hidden="true" focusable="false" className={className}>
+    <svg viewBox={LOGO_VIEW_BOX} width={26} height={28} aria-hidden="true" focusable="false" className={className}>
       <path fill="var(--block-main)" d={LOGO_STEM} />
       <path fill="var(--block-light)" d={LOGO_ARM} />
       <path fill="var(--block-mid)" d={LOGO_LEG} />

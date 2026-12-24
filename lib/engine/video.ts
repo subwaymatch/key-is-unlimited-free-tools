@@ -46,6 +46,31 @@ export const MP4_FASTSTART = ["-movflags", "+faststart"];
  */
 export const H264_ENCODE = ["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p"];
 
+/**
+ * The step that leaves off the last column or row of an odd-sized frame.
+ *
+ * 4:2:0 keeps one colour sample for every two pixels each way, so libx264
+ * refuses an odd width or height, and window captures and screen recordings
+ * often have one. A crop rather than a scale: it costs one line of pixels
+ * and leaves every other one exactly as it was.
+ */
+export const EVEN_FRAME = "crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0";
+
+/** Whether 4:2:0 cannot hold this frame as it is. An unknown size counts, since the step does nothing to an even one. */
+export function hasOddSide(video: VideoStreamInfo | null): boolean {
+  return !video?.width || !video.height || video.width % 2 === 1 || video.height % 2 === 1;
+}
+
+/**
+ * The `-vf` argument for an H.264 encode of the source's own frame: these
+ * filters, then the frame made even when it is not. Every plan that encodes
+ * without choosing a size itself goes through here, so that none forgets.
+ */
+export function h264Filters(video: VideoStreamInfo | null, ...filters: string[]): string[] {
+  const chain = [...filters.filter(Boolean), ...(hasOddSide(video) ? [EVEN_FRAME] : [])];
+  return chain.length > 0 ? ["-vf", chain.join(",")] : [];
+}
+
 export interface Container {
   extension: string;
   mimeType: string;
@@ -340,7 +365,7 @@ export const CONVERT_FORMATS: readonly OutputFormat[] = [
       return {
         args: [
           ...SELECT_VIDEO,
-          ...(copyVideo ? ["-c:v", "copy"] : [...H264_ENCODE, "-crf", "23"]),
+          ...(copyVideo ? ["-c:v", "copy"] : [...h264Filters(probe.video), ...H264_ENCODE, "-crf", "23"]),
           ...(probe.audio ? (copyAudio ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", "160k"]) : []),
           ...MP4_FASTSTART,
         ],
@@ -685,7 +710,7 @@ export function compressFormat(settings: CompressSettings): OutputFormat {
         `${maxrate}k`,
         "-bufsize",
         `${bufsize}k`,
-        ...(height === null ? [] : ["-vf", fitFilter(height)]),
+        ...(height === null ? h264Filters(probe.video) : ["-vf", fitFilter(height)]),
       ];
 
       const audio = probe.audio;
@@ -974,6 +999,7 @@ export const TRIM_FORMATS: readonly OutputFormat[] = [
       return {
         args: [
           ...SELECT_VIDEO,
+          ...h264Filters(probe.video),
           ...H264_ENCODE,
           "-crf",
           "18",
@@ -1135,8 +1161,7 @@ export function speedFormat(settings: SpeedSettings): OutputFormat {
           ...(keepAudio ? ["-map", "0:a:0"] : ["-an"]),
           "-sn",
           "-dn",
-          "-vf",
-          filters.video,
+          ...h264Filters(probe.video, filters.video),
           ...(keepAudio ? ["-af", filters.audio] : []),
           ...H264_ENCODE,
           "-crf",

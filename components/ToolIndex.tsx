@@ -1,8 +1,10 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { ArrowRight, Search, X } from "lucide-react";
+import Link from "next/link";
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { allOfCategory, CATEGORY_PAGES, categoryPath } from "@/lib/categories";
 import {
   CATEGORY_BLURBS,
   CATEGORY_LABELS,
@@ -10,6 +12,7 @@ import {
   type ToolCategory,
   type ToolMeta,
 } from "@/lib/tools";
+import { searchable, searchTools } from "@/lib/toolSearch";
 
 import { CategoryArt } from "./CategoryArt";
 import { ToolCard } from "./ToolCard";
@@ -22,24 +25,6 @@ interface ToolIndexProps {
   note?: ReactNode;
 }
 
-/** Everything a tool can be found by, lowercased once. */
-function haystack(tool: ToolMeta): string {
-  return [
-    tool.name,
-    tool.tagline,
-    tool.accepts,
-    tool.slug.replace(/-/g, " "),
-    CATEGORY_LABELS[tool.category],
-  ]
-    .join(" ")
-    .toLowerCase();
-}
-
-/** Every word typed has to appear somewhere, in any order. */
-function matches(text: string, words: string[]): boolean {
-  return words.every((word) => text.includes(word));
-}
-
 /**
  * The index of every live tool, with a search box over it.
  *
@@ -47,26 +32,23 @@ function matches(text: string, words: string[]): boolean {
  * letters land, hides the categories left empty, and says how many are left;
  * the section links jump to a category when nothing is typed. The list is in
  * the server-rendered HTML in full, so a crawler and a visitor without
- * JavaScript get the whole catalogue either way.
+ * JavaScript get the whole catalogue either way. On a phone the stylesheet
+ * shows the most wanted of each category and a link to the page with the
+ * rest, until something is typed: in full it was twenty screens.
  */
 export function ToolIndex({ hero, note }: ToolIndexProps) {
   const groups = useMemo(() => liveToolsByCategory(), []);
-  const indexed = useMemo(
-    () => groups.map((group) => ({ ...group, entries: group.tools.map((tool) => ({ tool, text: haystack(tool) })) })),
-    [groups],
-  );
+  const everyTool = useMemo(() => groups.flatMap((group) => group.tools).map(searchable), [groups]);
   const total = groups.reduce((sum, group) => sum + group.tools.length, 0);
 
   const [query, setQuery] = useState("");
   const deferred = useDeferredValue(query);
-  const words = deferred.toLowerCase().split(/\s+/).filter(Boolean);
-  const searching = words.length > 0;
+  const results = useMemo(() => searchTools(everyTool, deferred), [everyTool, deferred]);
+  const searching = results !== null;
 
-  const visible = indexed.map((group) => ({
+  const visible = groups.map((group) => ({
     category: group.category,
-    tools: searching
-      ? group.entries.filter((entry) => matches(entry.text, words)).map((entry) => entry.tool)
-      : group.tools,
+    tools: results ? group.tools.filter((tool) => results.slugs.has(tool.slug)) : group.tools,
   }));
   const shown = visible.reduce((sum, group) => sum + group.tools.length, 0);
 
@@ -134,7 +116,9 @@ export function ToolIndex({ hero, note }: ToolIndexProps) {
             {searching
               ? shown === 0
                 ? "No tool matches that."
-                : `${shown} of ${total} tools match.`
+                : results.exact
+                  ? `${shown} of ${total} ${shown === 1 ? "tools matches" : "tools match"}.`
+                  : `No tool matches every word. ${shown === 1 ? "This is" : `These ${shown} are`} the closest.`
               : note}
           </p>
         </div>
@@ -171,31 +155,46 @@ export function ToolIndex({ hero, note }: ToolIndexProps) {
       {visible.map(
         (group) =>
           group.tools.length > 0 && (
-            <CategorySection key={group.category} category={group.category} tools={group.tools} />
+            <CategorySection key={group.category} category={group.category} tools={group.tools} searching={searching} />
           ),
       )}
     </>
   );
 }
 
-function CategorySection({ category, tools }: { category: ToolCategory; tools: ToolMeta[] }) {
+interface CategorySectionProps {
+  category: ToolCategory;
+  tools: ToolMeta[];
+  searching: boolean;
+}
+
+function CategorySection({ category, tools, searching }: CategorySectionProps) {
+  const { popular } = CATEGORY_PAGES[category];
   return (
     <section id={category} className={styles.group} aria-labelledby={`${category}-title`}>
       <header className={styles.groupHead}>
         <CategoryArt category={category} className={styles.art} />
         <h2 id={`${category}-title`} className={styles.groupTitle}>
-          {CATEGORY_LABELS[category]}
+          <Link href={categoryPath(category)} className={styles.groupLink}>
+            {CATEGORY_LABELS[category]}
+          </Link>
           <span className={styles.groupCount}>{tools.length}</span>
         </h2>
         <p className={styles.groupBlurb}>{CATEGORY_BLURBS[category]}</p>
       </header>
       <ul className={styles.grid}>
         {tools.map((tool) => (
-          <li key={tool.slug}>
+          <li key={tool.slug} className={searching || popular.includes(tool.slug) ? undefined : styles.rest}>
             <ToolCard tool={tool} />
           </li>
         ))}
       </ul>
+      {!searching && tools.length > popular.length && (
+        <Link href={categoryPath(category)} className={styles.all}>
+          {allOfCategory(category)}
+          <ArrowRight aria-hidden="true" size={14} strokeWidth={2} />
+        </Link>
+      )}
     </section>
   );
 }

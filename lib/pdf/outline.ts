@@ -49,7 +49,9 @@ export function parseOutline(text: string, pageCount: number): ParsedOutline {
     const trailing = /^(.+?)\s*(?:\.{2,}|\s)\s*(?:p\.?\s*|page\s*)?(\d+)$/i.exec(line);
     let page: number;
     let title: string;
-    if (leading) {
+    // "1.2 Background ..... 5" is section 1.2 on page 5, not page 1.
+    const contentsLine = trailing !== null && (/\.{3,}|(?:\. ){3,}|\t|\s{3,}/.test(line) || /^\d+\.\d/.test(line));
+    if (leading && !contentsLine) {
       page = Number(leading[1]);
       title = leading[2].trim();
     } else if (trailing) {

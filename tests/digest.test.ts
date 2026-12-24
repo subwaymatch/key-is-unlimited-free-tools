@@ -3,7 +3,7 @@ import { crc32 as nodeCrc32 } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
-import { createDigest, digestStream, HASH_ALGORITHMS, matchDigest, type HashAlgorithm } from "@/lib/hash/digest";
+import { createDigest, digestStream, hasDigestLike, HASH_ALGORITHMS, matchDigest, type HashAlgorithm } from "@/lib/hash/digest";
 
 function bytesOf(length: number, seed = 7): Uint8Array {
   const out = new Uint8Array(length);
@@ -82,5 +82,26 @@ describe("the digests", () => {
     expect(matchDigest("  md5: 900150983cd24fb0d6963f7d28e17f72 ", digests)).toBe("md5");
     expect(matchDigest("900150983cd24fb0d6963f7d28e17f73", digests)).toBeNull();
     expect(matchDigest("not a hash", digests)).toBeNull();
+  });
+});
+
+describe("a pasted checksum", () => {
+  const digests = { sha256: "a".repeat(64), md5: "0123456789abcdef0123456789abcdef" };
+
+  it.each([
+    ["alone", digests.sha256, "sha256"],
+    ["in capitals", digests.md5.toUpperCase(), "md5"],
+    ["with its name", `SHA-256: ${digests.sha256}`, "sha256"],
+    ["as sha256sum prints it", `${digests.sha256}  my file.iso`, "sha256"],
+    ["as BSD prints it", `SHA256 (my file.iso) = ${digests.sha256}`, "sha256"],
+  ])("is found %s", (_how, pasted, algorithm) => {
+    expect(matchDigest(pasted, digests)).toBe(algorithm);
+  });
+
+  it("is told apart from one that is wrong and one of another length", () => {
+    const wrong = `${"b".repeat(64)}  file.iso`;
+    expect(matchDigest(wrong, digests)).toBeNull();
+    expect(hasDigestLike(wrong, digests.sha256)).toBe(true);
+    expect(hasDigestLike(wrong, digests.md5)).toBe(false);
   });
 });

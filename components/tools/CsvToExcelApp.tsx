@@ -9,7 +9,7 @@ import { fileChunks } from "@/lib/images/run";
 import { fileStem } from "@/lib/mediaTypes";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
-import { decodeChunks, detectEncoding, looksBinary } from "@/lib/text/encoding";
+import { decodeChunks, detectFileEncoding, looksBinary } from "@/lib/text/encoding";
 import { requireTool } from "@/lib/tools";
 
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
@@ -47,7 +47,7 @@ export function CsvToExcelApp() {
         report("Looking at the first lines...", null);
         const sample = new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer());
         if (looksBinary(sample)) throw new PlainError("This is not a text file.", "It has bytes no text file has. If it is already a workbook, it needs no converting.");
-        const encoding = detectEncoding(sample);
+        const encoding = await detectFileEncoding(file);
         const delimiter = detectDelimiter(new TextDecoder(encoding.encoding).decode(sample));
         const parser = new CsvParser(delimiter);
         const rows: string[][] = [];

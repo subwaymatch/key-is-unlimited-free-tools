@@ -73,7 +73,7 @@ export function WatermarkImageApp() {
     [settings, logo],
   );
 
-  const invalid = settings.mode === "image" ? (logo ? null : "Choose a logo above before adding pictures.") : settings.text.trim() ? null : "Type the watermark text before adding pictures.";
+  const invalid = settings.mode === "image" ? (logo ? null : "Choose a logo before adding pictures.") : settings.text.trim() ? null : "Type the watermark text before adding pictures.";
 
   const toolSettings: PlainSettings = {
     title: "Watermark",

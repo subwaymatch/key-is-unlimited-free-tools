@@ -2,14 +2,13 @@
 
 import { useCallback, useMemo, useState } from "react";
 
-import { imageMimeType } from "@/lib/chosenFile";
-import { drawImage, encodeCanvas, IMAGE_ACCEPT, looksLikeImage } from "@/lib/images/canvas";
+import { IMAGE_ACCEPT, looksLikeImage } from "@/lib/images/canvas";
 import { CORNERS, type Corner } from "@/lib/images/edit";
-import { readPicture } from "@/lib/images/run";
 import { PDF_ACCEPT, pdfBlob, pdfName, rejectNonPdf } from "@/lib/pdf/files";
 import { describePdf, loadPdf } from "@/lib/pdf/pages";
+import { pictureForPdf } from "@/lib/pdf/pictures";
 import { rangeSyntaxProblem } from "@/lib/pdf/ranges";
-import { DEFAULT_STAMP_IMAGE_SETTINGS, MARK_SIZES, PAGE_CHOICES, stampImageOnPages, type PageChoice, type StampImageSettings, type StampPicture } from "@/lib/pdf/stampImage";
+import { DEFAULT_STAMP_IMAGE_SETTINGS, MARK_SIZES, PAGE_CHOICES, stampImageOnPages, type PageChoice, type StampImageSettings } from "@/lib/pdf/stampImage";
 import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
@@ -42,21 +41,6 @@ interface RunSettings extends StampImageSettings {
   picture: File | null;
 }
 
-/** The chosen picture as bytes pdf-lib embeds: JPEG and PNG as they are, anything else drawn to a PNG. */
-async function preparePicture(file: File): Promise<StampPicture> {
-  const image = await readPicture(file);
-  try {
-    const size = { width: image.width, height: image.height };
-    const mime = imageMimeType(file);
-    if (mime) return { bytes: new Uint8Array(await file.arrayBuffer()), mime, ...size };
-    const canvas = drawImage(image, size, null);
-    const blob = await encodeCanvas(canvas, "image/png");
-    return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: "image/png", ...size };
-  } finally {
-    image.close();
-  }
-}
-
 /** A logo, a signature or a stamp on a PDF's pages. */
 export function AddImageToPdfApp() {
   const [settings, setSettings] = useState<StampImageSettings>(DEFAULT_STAMP_IMAGE_SETTINGS);
@@ -73,9 +57,9 @@ export function AddImageToPdfApp() {
       settings: { ...settings, picture },
       reject: rejectNonPdf,
       run: async (file, current, report) => {
-        if (!current.picture) throw new PlainError("No picture was chosen.", "Choose the picture to add in the panel above, then add the PDF again.");
+        if (!current.picture) throw new PlainError("No picture was chosen.", "Choose the picture to add in the settings, then add the PDF again.");
         report("Reading the picture...", null);
-        const prepared = await preparePicture(current.picture);
+        const prepared = await pictureForPdf(current.picture, "image/png");
         report("Opening...", null);
         const source = await loadPdf(new Uint8Array(await file.arrayBuffer()));
         const facts = [describePdf(source)];
@@ -95,7 +79,7 @@ export function AddImageToPdfApp() {
     title: "Picture & placement",
     defaultOpen: true,
     perFile: perFileFields({ value: settings.pages === "ranges" ? settings.ranges : "", blank: "", set: (ranges) => setSettings((previous) => ({ ...previous, ranges })), cleared: "The page list was cleared for the next PDF." }),
-    invalid: () => (!picture ? "Choose a picture above before adding a PDF." : pictureProblem ?? rangesProblem),
+    invalid: () => (!picture ? "Choose a picture before adding a PDF." : pictureProblem ?? rangesProblem),
     summary: () => `${picture?.name ?? "no picture yet"}, ${CORNERS.find((entry) => entry.id === settings.corner)?.label.toLowerCase()}, ${PAGE_CHOICES.find((choice) => choice.id === settings.pages)?.label.toLowerCase()}`,
     render: () => (
       <>

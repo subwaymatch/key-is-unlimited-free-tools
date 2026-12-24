@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import { describeSize, drawImage, fitLongestSide, IMAGE_ACCEPT, rejectNonImage } from "@/lib/images/canvas";
 import { readPicture } from "@/lib/images/run";
+import { context2d } from "@/lib/images/surface";
 import { fileStem } from "@/lib/mediaTypes";
 import type { PlainOutputSpec, PlainQueueOptions } from "@/lib/plainQueue";
 import { interpretQrText } from "@/lib/qr/content";
@@ -34,7 +35,7 @@ export function ReadQrCodeApp() {
         try {
           size = fitLongestSide({ width: image.width, height: image.height }, MAX_SIDE);
           const canvas = drawImage(image, size, "#ffffff");
-          const context = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+          const context = context2d(canvas);
           gray = luminance(context.getImageData(0, 0, size.width, size.height).data, size.width, size.height);
         } finally {
           image.close();

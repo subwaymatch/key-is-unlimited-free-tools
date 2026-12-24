@@ -273,7 +273,7 @@ export function identify(head: Uint8Array, tail: Uint8Array = new Uint8Array(0))
   }
   if (looksLikeTransportStream(head)) return { kind: kind("MPEG transport stream", "video/mp2t", ["ts", "m2ts", "mts"], "video"), how: "signature", encoding: null };
   if (!looksBinary(head)) {
-    const encoding = detectEncoding(head);
+    const encoding = detectEncoding(head, true);
     const sample = new TextDecoder(encoding.encoding).decode(head);
     return { kind: identifyText(sample), how: "text", encoding: encoding.label };
   }

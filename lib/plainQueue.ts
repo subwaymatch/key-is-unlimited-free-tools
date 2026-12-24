@@ -15,6 +15,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 import { nextBatch, type Batched } from "./batches";
+import { holdPage } from "./unloadGuard";
 
 export interface PlainFailure {
   message: string;
@@ -169,7 +170,10 @@ function releaseJob(job: PlainJob): void {
 export function toPlainFailure(error: unknown): PlainFailure {
   if (error instanceof PlainError) return { message: error.message, hint: error.hint, retryable: error.retryable };
   if (error instanceof Error) {
-    return { message: "This file could not be processed.", hint: error.message, retryable: true };
+    // A slip in the code, or in a library's, over a file it did not expect: what
+    // it was reading when it slipped is no use to anyone.
+    const internal = error instanceof TypeError || error instanceof RangeError || error instanceof ReferenceError;
+    return { message: "This file could not be processed.", hint: internal ? "It may be damaged, or saved in a way this tool does not read." : error.message, retryable: true };
   }
   return { message: "This file could not be processed.", retryable: true };
 }
@@ -243,6 +247,7 @@ async function pumpExtra(store: PlainStore, job: PlainJob): Promise<void> {
   }
   const controller = new AbortController();
   store.active = { jobId: job.id, controller };
+  const letGo = holdPage(controller.signal);
   patch({ status: "working", phase: "Working...", ratio: null });
   try {
     const specs = await also.run(
@@ -276,6 +281,7 @@ async function pumpExtra(store: PlainStore, job: PlainJob): Promise<void> {
       notes: [...(current?.notes ?? []), toPlainFailure(error).message],
     });
   } finally {
+    letGo();
     store.active = null;
   }
 }
@@ -294,6 +300,7 @@ async function pump(store: PlainStore): Promise<void> {
       }
       const controller = new AbortController();
       store.active = { jobId: job.id, controller };
+      const letGo = holdPage(controller.signal);
       const patch = (changes: Partial<PlainJob>) => {
         store.jobs = store.jobs.map((entry) => (entry.id === job.id ? { ...entry, ...changes } : entry));
         notify(store);
@@ -325,6 +332,7 @@ async function pump(store: PlainStore): Promise<void> {
         if (controller.signal.aborted) continue;
         patch({ status: "error", phase: "Failed", ratio: null, error: toPlainFailure(error) });
       } finally {
+        letGo();
         store.active = null;
       }
     }
@@ -533,6 +541,9 @@ function releaseOutputs(store: CombineStore): void {
  * or not it had been saved.
  */
 function listChanged(store: CombineStore): Partial<CombineState> {
+  // A run in progress carries on with the list it began with, and says when it
+  // is done that the list has changed; its progress and Cancel stay up.
+  if (store.state.status === "working") return {};
   return { status: "idle", error: null, phase: "", ratio: null, stale: store.state.outputs.length > 0 };
 }
 
@@ -627,6 +638,7 @@ export function useCombineQueue<S>(options: CombineOptions<S>) {
     const started = list();
     const controller = new AbortController();
     store.active = controller;
+    const letGo = holdPage(controller.signal);
     // What the last run made stays until this one has something to put in its place.
     patchCombine(store, { status: "working", phase: "Working...", ratio: null, error: null });
     try {
@@ -649,6 +661,7 @@ export function useCombineQueue<S>(options: CombineOptions<S>) {
       if (controller.signal.aborted) return;
       patchCombine(store, { status: "error", phase: "Failed", ratio: null, error: toPlainFailure(error) });
     } finally {
+      letGo();
       if (store.active === controller) store.active = null;
     }
   }, [store]);

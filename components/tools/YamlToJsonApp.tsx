@@ -63,7 +63,7 @@ export function YamlToJsonApp() {
         const bytes = new Uint8Array(await file.arrayBuffer());
         const sample = bytes.subarray(0, 64 * 1024);
         if (looksBinary(sample)) throw new PlainError("This is not a text file.", "YAML and JSON are plain text, and this file has bytes no text has.");
-        const text = new TextDecoder(detectEncoding(sample).encoding).decode(bytes);
+        const text = new TextDecoder(detectEncoding(bytes).encoding).decode(bytes);
         const fromJson = looksJson(file.name, text);
         const toJson = current.direction === "json" || (current.direction === "auto" && !fromJson);
         report("Parsing...", null);

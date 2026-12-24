@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { toolBreadcrumbs } from "@/lib/categories";
 import { toolJsonLd } from "@/lib/tools";
 
 import { RelatedTools } from "./RelatedTools";
@@ -23,7 +24,7 @@ export function ToolPage({ slug, children }: ToolPageProps) {
   return (
     <>
       {/*
-        * schema.org WebApplication markup. Server-rendered into the static
+        * schema.org markup: the tool as a WebApplication, and the trail to it. Server-rendered into the static
         * export, so it is in the HTML a crawler is handed rather than
         * something it has to run JavaScript to find. The content is built
         * from the registry, so it cannot drift from the page it describes.
@@ -32,7 +33,7 @@ export function ToolPage({ slug, children }: ToolPageProps) {
         type="application/ld+json"
         // The object is ours and contains no user input; JSON.stringify of a
         // registry entry cannot produce a script-closing sequence.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(toolJsonLd(slug)) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify([toolJsonLd(slug), toolBreadcrumbs(slug)]) }}
       />
       {children}
       <div className={styles.below}>

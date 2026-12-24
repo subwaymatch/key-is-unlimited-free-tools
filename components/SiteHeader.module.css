@@ -154,10 +154,7 @@
   overflow: hidden;
 }
 
-/*
- * A hundred links is more than a screen, so the grid scrolls inside the
- * popup rather than pushing the popup off the page.
- */
+/* Two rows of categories; it only scrolls on a window too short for them. */
 .content {
   display: grid;
   gap: 1.25rem 1.5rem;
@@ -165,15 +162,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 1.125rem 1.25rem 1.25rem;
-}
-
-/*
- * Kept mounted for crawlers, the content sits in the page with the `hidden`
- * attribute until the menu first opens. A class that sets `display` wins
- * over the attribute's own rule, so hidden has to be said again here.
- */
-.content[hidden] {
-  display: none;
 }
 
 @media (min-width: 640px) {
@@ -217,14 +205,6 @@
   height: 0.5rem;
   border-radius: var(--radius-full);
   background: var(--accent);
-}
-
-.groupCount {
-  font-weight: 500;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
-  color: var(--subtle);
-  opacity: 0.8;
 }
 
 .groupList {
@@ -275,6 +255,19 @@
   color: var(--accent);
 }
 
+/* The way to the rest of the category, at the end of each group. */
+.all {
+  font-weight: 550;
+  color: var(--foreground);
+}
+
+.allArt {
+  flex: none;
+  margin-top: 0.171875rem;
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+
 /* ---- Narrow screens ---------------------------------------------------- */
 
 @media (max-width: 640px) {
@@ -287,6 +280,25 @@
   }
 
   .content {
+    gap: 0.25rem;
     max-height: calc(100dvh - 6rem);
+    padding: 0.75rem;
+  }
+
+  /* One link a category: a phone has no room for more than that at once. */
+  .groupTitle,
+  .popular {
+    display: none;
+  }
+
+  .all {
+    gap: 0.75rem;
+    padding: 0.625rem 0.5rem;
+  }
+
+  .allArt {
+    margin-top: 0;
+    width: 1.25rem;
+    height: 1.25rem;
   }
 }

@@ -19,6 +19,8 @@ const FIELD = 'textarea, input[type="text"], input[type="number"], input[type="p
  */
 export function useSettingsPanel(key: string, defaultOpen: boolean, perFile?: PerFileFields) {
   const [open, setOpen] = useState(defaultOpen);
+  /** Set once someone has tried to add a file that the settings are not ready for. */
+  const [asked, setAsked] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
   const { filled, emptied, onAdded, restore } = usePerFile(key, perFile);
 
@@ -31,6 +33,7 @@ export function useSettingsPanel(key: string, defaultOpen: boolean, perFile?: Pe
   /** Opens the panel at the field that is stopping the next file. */
   const reveal = useCallback(() => {
     setOpen(true);
+    setAsked(true);
     // The panel's fields exist once this has rendered.
     requestAnimationFrame(() => {
       const field = ref.current?.querySelector<HTMLElement>(BLOCKING) ?? ref.current?.querySelector<HTMLElement>(FIELD);
@@ -39,7 +42,7 @@ export function useSettingsPanel(key: string, defaultOpen: boolean, perFile?: Pe
     });
   }, []);
 
-  return { open, setOpen, ref, filled, emptied, settle, reveal, restore, perFile };
+  return { open, setOpen, asked, ref, filled, emptied, settle, reveal, restore, perFile };
 }
 
 interface SettingsPanelProps {
@@ -55,15 +58,20 @@ interface SettingsPanelProps {
 
 /** The disclosure row under the drop zone, and the settings that open beneath it. */
 export function SettingsPanel({ panel, title, summary, invalid, children, footer }: SettingsPanelProps) {
-  const { open, setOpen, ref, filled, emptied, reveal, restore, perFile } = panel;
+  const { open, setOpen, asked, ref, filled, emptied, reveal, restore, perFile } = panel;
   /*
-   * A page list nobody has typed yet is a step to take, not a mistake, and it
-   * used to be the first thing on the page in red.
+   * What a page asks for before anything has been done on it is a step to
+   * take, not a mistake, and it used to be the first thing on the page in
+   * red. It stays a plain line until someone tries to go on without it, and
+   * anything it changes to once they are typing is about what they typed.
    */
-  const waiting = invalid !== null && perFile !== undefined && !filled;
+  const [touched, setTouched] = useState(false);
+  const [firstStep, setFirstStep] = useState(invalid);
+  if (!touched && firstStep !== invalid) setFirstStep(invalid);
+  const waiting = invalid !== null && ((perFile !== undefined && !filled) || (invalid === firstStep && !asked));
 
   return (
-    <div className={styles.settings} ref={ref}>
+    <div className={styles.settings} ref={ref} onInput={() => setTouched(true)} onClickCapture={() => setTouched(true)}>
       <button type="button" onClick={() => setOpen((previous) => !previous)} aria-expanded={open} className={styles.settingsToggle}>
         <span className={styles.settingsTitle}>
           {title}

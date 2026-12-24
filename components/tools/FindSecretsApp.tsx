@@ -23,7 +23,7 @@ const MAX_ZIP_BYTES = 1024 * 1024 * 1024;
 function textOf(bytes: Uint8Array): string | null {
   const sample = bytes.subarray(0, 64 * 1024);
   if (looksBinary(sample)) return null;
-  return new TextDecoder(detectEncoding(sample).encoding).decode(bytes);
+  return new TextDecoder(detectEncoding(bytes).encoding).decode(bytes);
 }
 
 /** Credentials left in code, config, logs and exports, found before they are shared. */

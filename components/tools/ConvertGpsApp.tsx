@@ -43,7 +43,7 @@ export function ConvertGpsApp() {
         const facts = gpsFacts(data, format);
         if (isEmpty(data)) return { facts, outputs: [], nothing: { message: "No tracks, routes or places were found in this file.", hint: "It reads as the right format but holds no points with a latitude and longitude." } };
         const wanted = current.formats.filter((entry) => entry !== format);
-        if (wanted.length === 0) return { facts, outputs: [], nothing: { message: `This file is already ${format.toUpperCase()}.`, hint: "Tick another format in the settings above." } };
+        if (wanted.length === 0) return { facts, outputs: [], nothing: { message: `This file is already ${format.toUpperCase()}.`, hint: "Tick another format in the settings." } };
         const outputs: PlainOutputSpec[] = wanted.map((entry) => {
           const spec = OUTPUT_FORMATS.find((option) => option.id === entry)!;
           const text = writeGeo(data, entry);

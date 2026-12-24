@@ -56,7 +56,7 @@ export function CleanNotebookApp() {
         }
         const facts = [`${result.cells} ${result.cells === 1 ? "cell" : "cells"}, ${result.codeCells} of them code`];
         if (result.text === null) {
-          return { facts, outputs: [], nothing: { message: "This notebook is already clean.", hint: "Nothing ticked above was found in it." } };
+          return { facts, outputs: [], nothing: { message: "This notebook is already clean.", hint: "Nothing ticked in the settings was found in it." } };
         }
         const blob = new Blob([result.text], { type: "application/x-ipynb+json;charset=utf-8" });
         const done: string[] = [];

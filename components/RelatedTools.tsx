@@ -1,7 +1,8 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
-import { relatedTools } from "@/lib/tools";
+import { allOfCategory, categoryPath } from "@/lib/categories";
+import { relatedTools, requireTool } from "@/lib/tools";
 
 import { ToolCard } from "./ToolCard";
 import styles from "./RelatedTools.module.css";
@@ -20,6 +21,7 @@ interface RelatedToolsProps {
 export function RelatedTools({ slug }: RelatedToolsProps) {
   const tools = relatedTools(slug);
   if (tools.length === 0) return null;
+  const { category } = requireTool(slug);
 
   return (
     <section className={styles.section} aria-labelledby="related-tools">
@@ -27,8 +29,8 @@ export function RelatedTools({ slug }: RelatedToolsProps) {
         <h2 id="related-tools" className={styles.title}>
           More tools
         </h2>
-        <Link href="/" className={styles.all}>
-          All tools
+        <Link href={categoryPath(category)} className={styles.all}>
+          {allOfCategory(category)}
           <ArrowRight aria-hidden="true" size={14} strokeWidth={2} />
         </Link>
       </div>

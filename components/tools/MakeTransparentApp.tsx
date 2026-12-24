@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { canEncode, describeSize, drawImage, encodeCanvas, IMAGE_ACCEPT, MIME_LABELS, rejectNonImage, type ImageMime } from "@/lib/images/canvas";
 import { pictureName, readPicture } from "@/lib/images/run";
 import { describeShare, hexOf, KEY_TARGETS, KEY_TOLERANCES, keyOut, parseHexColour, samplePixel, type Colour, type KeyTarget, type KeyTolerance } from "@/lib/images/shape";
+import { context2d } from "@/lib/images/surface";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -56,7 +57,7 @@ export function MakeTransparentApp() {
         try {
           const size = { width: image.width, height: image.height };
           const canvas = drawImage(image, size, null);
-          const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+          const context = context2d(canvas);
           const pixels = context.getImageData(0, 0, size.width, size.height);
           const colour: Colour =
             current.target === "white" ? { r: 255, g: 255, b: 255 }

@@ -196,19 +196,29 @@ export function typedValue(raw: string): CsvValue {
   return raw;
 }
 
+/**
+ * The same names with each repeat numbered, "a", "a_2", and never with a
+ * number that another of the names already has.
+ */
+export function numberRepeats(names: readonly string[]): string[] {
+  const taken = new Set(names);
+  const seen = new Set<string>();
+  return names.map((name) => {
+    let unique = name;
+    for (let count = 2; seen.has(unique) || (unique !== name && taken.has(unique)); count += 1) unique = `${name}_${count}`;
+    seen.add(unique);
+    return unique;
+  });
+}
+
 /** Column names from a header row, or made up, with a repeated name told apart by a number. */
 export function columnNames(header: readonly string[] | null, columnCount: number): string[] {
   const names: string[] = [];
-  const seen = new Map<string, number>();
   for (let index = 0; index < Math.max(columnCount, header?.length ?? 0); index += 1) {
     const raw = header?.[index]?.trim() ?? "";
-    let name = raw === "" ? `column${index + 1}` : raw;
-    const times = seen.get(name) ?? 0;
-    seen.set(name, times + 1);
-    if (times > 0) name = `${name}_${times + 1}`;
-    names.push(name);
+    names.push(raw === "" ? `column${index + 1}` : raw);
   }
-  return names;
+  return numberRepeats(names);
 }
 
 /** One row as an object under the column names, typed or as text. */
@@ -221,6 +231,18 @@ export function rowRecord(names: readonly string[], row: readonly string[], type
     record[name] = typed ? typedValue(raw) : raw;
   }
   return record;
+}
+
+/**
+ * The most cells any row has.
+ *
+ * A loop rather than Math.max(...lengths): a call takes about 125,000
+ * arguments before the stack runs out, and a table has more rows than that.
+ */
+export function widestRow(rows: Iterable<readonly unknown[]>): number {
+  let width = 0;
+  for (const row of rows) if (row.length > width) width = row.length;
+  return width;
 }
 
 /* ---- Writing ------------------------------------------------------------ */
@@ -277,12 +299,15 @@ export function flattenRecord(record: unknown, prefix = ""): Map<string, string>
 /**
  * The records in a parsed JSON value: an array of them, an object that
  * holds one array of them under some key (an API's "data" or "results"),
- * or a single object as the one record.
+ * or a single object as the one record. A list of plain values beside other
+ * fields, a person's tags, is one of the record's fields and not the records.
  */
 export function recordsOf(value: unknown): { records: unknown[]; from: string } {
   if (Array.isArray(value)) return { records: value, from: "an array" };
   if (value !== null && typeof value === "object") {
-    const lists = Object.entries(value as Record<string, unknown>).filter(([, entry]) => Array.isArray(entry)) as [string, unknown[]][];
+    const entries = Object.entries(value as Record<string, unknown>);
+    const arrays = entries.filter(([, entry]) => Array.isArray(entry)) as [string, unknown[]][];
+    const lists = arrays.length === entries.length ? arrays : arrays.filter(([, list]) => list.length === 0 || list.some((item) => item !== null && typeof item === "object"));
     if (lists.length === 1) return { records: lists[0][1], from: `the "${lists[0][0]}" list` };
     if (lists.length > 1) {
       const longest = lists.reduce((best, entry) => (entry[1].length > best[1].length ? entry : best));

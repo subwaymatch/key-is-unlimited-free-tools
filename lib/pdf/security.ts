@@ -510,7 +510,7 @@ export async function unlockPdf(bytes: Uint8Array, password: string, report?: Pl
   if (!opened) {
     throw new PlainError(
       password === "" ? "This PDF needs its password to open." : "That password does not open this PDF.",
-      password === "" ? "Type it in the settings above and drop the file again. Either password works: the one that opens it, or the owner's." : "Check the case and the keyboard layout. Either password works: the one that opens it, or the owner's.",
+      password === "" ? "Type it in the settings and drop the file again. Either password works: the one that opens it, or the owner's." : "Check the case and the keyboard layout. Either password works: the one that opens it, or the owner's.",
     );
   }
   const key = opened.key;

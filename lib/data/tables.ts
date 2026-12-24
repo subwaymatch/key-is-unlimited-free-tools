@@ -4,7 +4,7 @@
  * Everything here works on the rows the CSV parser or the workbook reader
  * hands over, so the same code serves a CSV, a TSV and a sheet.
  */
-import { columnNames, rowRecord, typedValue, type CsvValue } from "./csv";
+import { columnNames, rowRecord, typedValue, widestRow, type CsvValue } from "./csv";
 
 /* ---- Merging ------------------------------------------------------------ */
 
@@ -40,7 +40,7 @@ const SOURCE_COLUMN = "source";
 export function mergeTables(tables: readonly Table[], options: MergeOptions): Merged {
   const rows: string[][] = [];
   if (!options.header) {
-    const width = Math.max(0, ...tables.flatMap((table) => table.rows.map((row) => row.length)));
+    const width = tables.reduce((most, table) => Math.max(most, widestRow(table.rows)), 0);
     for (const table of tables) {
       for (const row of table.rows) {
         const padded = [...row, ...Array.from({ length: width - row.length }, () => "")];
@@ -57,8 +57,20 @@ export function mergeTables(tables: readonly Table[], options: MergeOptions): Me
   for (const [position, table] of tables.entries()) {
     const header = (table.rows[0] ?? []).map((cell) => cell.trim());
     if (position > 0 && header.length === first.length && header.every((cell, at) => cell.toLowerCase() === first[at].trim().toLowerCase())) matching += 1;
+    // Cells past the end of the header are a column without a name, and a
+    // second column of the same name is matched with the second of the others.
+    const filled = table.rows.reduce((most, row) => {
+      let end = row.length;
+      while (end > most && row[end - 1].trim() === "") end -= 1;
+      return Math.max(most, end);
+    }, header.length);
+    while (header.length < filled) header.push("");
+    const times = new Map<string, number>();
     const places = header.map((name) => {
-      const key = name.toLowerCase();
+      const lower = name.toLowerCase();
+      const nth = (times.get(lower) ?? 0) + 1;
+      times.set(lower, nth);
+      const key = `${nth}:${lower}`;
       let at = index.get(key);
       if (at === undefined) {
         at = columns.length;
@@ -198,7 +210,7 @@ export function sortRows(rows: readonly (readonly string[])[], column: number, o
 
 /** Every data row as an object keyed by the header, or by made-up column names. */
 export function recordsFromRows(rows: readonly (readonly string[])[], header: boolean, typed: boolean): Record<string, CsvValue>[] {
-  const width = Math.max(0, ...rows.map((row) => row.length));
+  const width = widestRow(rows);
   const names = columnNames(header ? rows[0] ?? null : null, width);
   const data = header ? rows.slice(1) : rows;
   return data.map((row) => rowRecord(names, row, typed));

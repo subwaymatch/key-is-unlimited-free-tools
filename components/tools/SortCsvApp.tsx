@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { csvLine, describeDelimiter } from "@/lib/data/csv";
+import { csvLine, describeDelimiter, widestRow } from "@/lib/data/csv";
 import { countRows, CSV_ACCEPT, csvOutput, readCsvRows, rejectNonCsv } from "@/lib/data/readCsv";
 import { detectSortKind, findColumn, SORT_KINDS, sortRows, type SortKind, type SortOrder } from "@/lib/data/tables";
 import { fileStem } from "@/lib/mediaTypes";
@@ -44,7 +44,7 @@ export function SortCsvApp() {
       run: async (file, current, report, signal) => {
         const { rows, delimiter, encoding } = await readCsvRows(file, report, signal);
         if (rows.length === 0) return { outputs: [], nothing: { message: "No rows were found.", hint: "The file has no lines with anything on them." } };
-        const width = Math.max(0, ...rows.map((row) => row.length));
+        const width = widestRow(rows);
         const header = current.header ? rows[0] : null;
         const column = findColumn(header, current.column, width);
         if (column === null) {

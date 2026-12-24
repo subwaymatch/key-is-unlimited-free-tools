@@ -124,7 +124,7 @@ export function AddSubtitlesApp() {
     title: "Subtitle file & track",
     defaultOpen: true,
     perFile: perFileFields({ value: source, blank: null, set: (next) => setSource(next), cleared: "The subtitle file was put away for the next video." }),
-    invalid: () => (source ? (languageInvalid ? "Type a three-letter language code, such as swe or vie, before adding a video." : null) : "Choose a subtitle file above before adding a video."),
+    invalid: () => (source ? (languageInvalid ? "Type a three-letter language code, such as swe or vie, before adding a video." : null) : "Choose a subtitle file before adding a video."),
     summary: () => (source ? `${source.name}, ${settings.language}${settings.title ? `, "${settings.title}"` : ""}, ${settings.makeDefault ? "on by default" : "off until chosen"}` : "no subtitle file yet"),
     render: () => (
       <>

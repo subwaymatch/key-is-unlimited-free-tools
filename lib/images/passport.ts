@@ -10,6 +10,7 @@
  */
 import { drawCrop, type CropRect } from "./edit";
 import type { DecodedImage, Size } from "./canvas";
+import { type AnyCanvas, context2d, makeCanvas } from "./surface";
 
 export interface PhotoSpec {
   id: string;
@@ -135,17 +136,6 @@ export function setJpegDpi(bytes: Uint8Array, dpi: number): Uint8Array {
   return out;
 }
 
-type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
-type AnyContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-
-function makeCanvas(width: number, height: number): AnyCanvas {
-  if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(width, height);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  return canvas;
-}
-
 /** The one photo, cut and scaled to its size at 300 dpi. */
 export function drawPhoto(image: DecodedImage, photo: PhotoSpec, raise = 0.35): AnyCanvas {
   const rect = photoCrop({ width: image.width, height: image.height }, photo, raise);
@@ -155,7 +145,7 @@ export function drawPhoto(image: DecodedImage, photo: PhotoSpec, raise = 0.35): 
 /** The sheet: white, the photo in every cell, and a thin grey line around each to cut along. */
 export function drawSheet(photoCanvas: AnyCanvas, layout: SheetLayout): AnyCanvas {
   const canvas = makeCanvas(layout.sheet.width, layout.sheet.height);
-  const context = canvas.getContext("2d") as AnyContext;
+  const context = context2d(canvas);
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, layout.sheet.width, layout.sheet.height);
   for (const cell of layout.cells) context.drawImage(photoCanvas, cell.x, cell.y, layout.photo.width, layout.photo.height);
