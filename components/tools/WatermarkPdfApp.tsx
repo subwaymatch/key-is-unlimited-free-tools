@@ -56,7 +56,7 @@ export function WatermarkPdfApp() {
   const toolSettings: PlainSettings = {
     title: "Stamp",
     defaultOpen: true,
-    invalid: () => (invalid ? "Type the words to stamp before adding a PDF." : null),
+    invalid: () => (invalid ? "Type the words to stamp." : null),
     summary: () => (invalid ? "no text yet" : `"${settings.text.trim()}", ${LAYOUT_OPTIONS.find((option) => option.value === settings.layout)?.label.toLowerCase()}`),
     render: () => (
       <>
@@ -95,12 +95,12 @@ export function WatermarkPdfApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Type a word or a line - CONFIDENTIAL, DRAFT, a name, a date - and drop a PDF: every page comes back with it stamped across, in the middle or at the foot, as faint or as bold as you like, with the pages themselves untouched. Nothing is uploaded."
+      lead="Type a word or a line - CONFIDENTIAL, DRAFT, a name, a date - and drop a PDF: every page comes back with it stamped across, in the middle or at the foot, as faint or as bold as you like, with the pages themselves untouched."
       queue={queue}
       settings={toolSettings}
       busyLabel="Stamping"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Type the words below before adding a PDF" : `"${settings.text.trim()}" will be stamped on each PDF you drop` }}
-      note="The stamp is drawn over the page's content in Helvetica, one of the fonts every viewer carries, so the file barely grows. It is a mark, not a lock: anyone with an editor can draw over it or take the page apart. For a PDF nobody can copy from, password protection is what you want, and that needs a tool with encryption, which this site does not have."
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Type the words below" : `"${settings.text.trim()}" will be stamped on each PDF you drop` }}
+      note="The stamp is drawn over the page's content in Helvetica, one of the fonts every viewer carries, so the file barely grows. It is a mark, not a lock: anyone with an editor can draw over it or take the page apart. To stop a PDF being opened without a password, or printed and copied from, use Protect PDF."
     />
   );
 }

@@ -41,7 +41,7 @@ export function AudioChannelsApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop an audio file, or a video, and take it apart by channel: mix it down to mono, pull out just the left or the right side, swap the two, make a mono file play on both sides, or cancel the centre of a stereo mix to take the vocals out of a song. Written back in the file's own format. Nothing is uploaded."
+      lead="Drop an audio file, or a video, and take it apart by channel: mix it down to mono, pull out just the left or the right side, swap the two, make a mono file play on both sides, or cancel the centre of a stereo mix to take the vocals out of a song. Written back in the file's own format."
       queue={QUEUE}
       features={FEATURES}
       dropZone={{

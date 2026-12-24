@@ -48,6 +48,8 @@ next-env.d.ts
 
 # generated: copied from node_modules by scripts/copy-pdfjs-assets.mjs
 /public/pdfjs/
+# generated: copied from node_modules by scripts/copy-libheif.mjs
+/public/libheif/
 
 # generated test media for the verification scripts (can be multiple GB)
 /.fixtures/

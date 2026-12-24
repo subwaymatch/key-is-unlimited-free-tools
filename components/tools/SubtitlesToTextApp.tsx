@@ -79,7 +79,7 @@ export function SubtitlesToTextApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop an SRT, WebVTT or ASS file and get the words back as a transcript: run into paragraphs where the speech pauses, one cue per line, with a timestamp before each cue for quoting, or as a CSV of start, end and text for a spreadsheet. The words of a lecture, an interview, a film. Nothing is uploaded."
+      lead="Drop an SRT, WebVTT or ASS file and get the words back as a transcript: run into paragraphs where the speech pauses, one cue per line, with a timestamp before each cue for quoting, or as a CSV of start, end and text for a spreadsheet. The words of a lecture, an interview, a film."
       queue={queue}
       settings={toolSettings}
       busyLabel="Reading"

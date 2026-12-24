@@ -10,7 +10,7 @@
 import { chapterContainer, copyMaps } from "./chapters";
 import { formatSeconds, formatTimecode } from "./trim";
 import type { FormatBlocker, OutputFormat, PlanContext, ProbeResult, TrimRange } from "./types";
-import { containerArgs, estimateCopyBytes, estimateEncodedBytes, H264_ENCODE, MP4, MP4_FASTSTART, playbackWarning, sizeBlocker } from "./video";
+import { containerArgs, estimateCopyBytes, estimateEncodedBytes, h264Filters, H264_ENCODE, MP4, MP4_FASTSTART, playbackWarning, sizeBlocker } from "./video";
 
 /** Cut every so many seconds, or into so many pieces of equal length. */
 export type PieceRule = { kind: "length"; seconds: number } | { kind: "count"; count: number };
@@ -36,8 +36,8 @@ export const PIECE_LENGTHS: readonly { seconds: number; label: string }[] = [
 
 export const PIECE_COUNTS: readonly number[] = [2, 3, 4, 5, 10];
 
-/** The most pieces a file is cut into; a chip per piece has to stay readable. */
-export const MAX_PIECES = 64;
+/** The most pieces a file is cut into: a list longer than this is not read. */
+export const MAX_PIECES = 200;
 
 /** Shorter than this and a last piece is folded into the one before it. */
 const MIN_TAIL_SECONDS = 1;
@@ -148,7 +148,7 @@ export function pieceFormat(index: number, rule: PieceRule, cut: PieceCut = "fas
         ...container,
         mode: "copy",
         kind: probe.hasVideo && probe.video ? "video" : "audio",
-        fileSuffix: `-part${String(index + 1).padStart(2, "0")}`,
+        fileSuffix: `-part${String(index + 1).padStart(ranges.length > 99 ? 3 : 2, "0")}`,
         // Progress is measured against the whole file, and this is a piece of it.
         durationFactor: total ? length / total : 1,
         // The keyframe the copy really started on is only knowable from the
@@ -209,6 +209,7 @@ function exactPieceFormat(index: number, rule: PieceRule): OutputFormat {
           "-dn",
           "-t",
           formatSeconds(length),
+          ...h264Filters(probe.video),
           ...H264_ENCODE,
           "-crf",
           "20",
@@ -221,7 +222,7 @@ function exactPieceFormat(index: number, rule: PieceRule): OutputFormat {
         ...MP4,
         mode: "encode",
         kind: "video",
-        fileSuffix: `-part${String(index + 1).padStart(2, "0")}`,
+        fileSuffix: `-part${String(index + 1).padStart(ranges.length > 99 ? 3 : 2, "0")}`,
         durationFactor: total ? length / total : 1,
       };
     },
@@ -243,11 +244,26 @@ function exactPieceFormat(index: number, rule: PieceRule): OutputFormat {
 }
 
 /** What stops any piece of this rule from being cut at all. */
+/** Whether the pieces would run out before the file does. */
+function tooManyPieces(durationSeconds: number | null, rule: PieceRule): boolean {
+  if (!durationSeconds || rule.kind !== "length") return false;
+  const last = pieceRanges(durationSeconds, rule).at(-1);
+  return last !== undefined && last.endSeconds !== null && last.endSeconds < durationSeconds - MIN_TAIL_SECONDS;
+}
+
 function pieceBlocker(probe: ProbeResult, rule: PieceRule, index: number): FormatBlocker | null {
   if (!probe.durationSeconds) {
     return {
       message: "This file's length is unknown, so it cannot be cut into parts.",
       hint: "The container does not report a duration. Converting it to MP4 or M4A first gives it one.",
+      retryable: false,
+    };
+  }
+  if (tooManyPieces(probe.durationSeconds, rule)) {
+    const wanted = Math.ceil(probe.durationSeconds / (rule.kind === "length" ? rule.seconds : 1));
+    return {
+      message: `Cut ${describeRule(rule)}, this file would make ${wanted.toLocaleString("en")} parts.`,
+      hint: `The most is ${MAX_PIECES}, and stopping there would leave the end of the file out. Choose a longer length.`,
       retryable: false,
     };
   }
@@ -273,5 +289,9 @@ export function pieceFormats(rule: PieceRule, cut: PieceCut = "fast"): OutputFor
 
 /** The formats a file gets on arrival: one per piece its length makes. */
 export function pieceFormatIds(rule: PieceRule, cut: PieceCut = "fast"): (probe: ProbeResult) => string[] {
-  return (probe) => pieceRanges(probe.durationSeconds, rule).map((_, index) => pieceId(index, rule, cut));
+  return (probe) => {
+    const ids = pieceRanges(probe.durationSeconds, rule).map((_, index) => pieceId(index, rule, cut));
+    // One card row to say why, rather than two hundred of them.
+    return tooManyPieces(probe.durationSeconds, rule) ? ids.slice(0, 1) : ids;
+  };
 }

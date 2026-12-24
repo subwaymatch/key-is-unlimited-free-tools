@@ -206,13 +206,13 @@ export function ChangeSpeedApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop a video and pick a speed: twice as fast for a walkthrough, half speed to see what happened, or any multiple you type. The audio is re-timed to match and pitch-corrected, so people still sound like themselves. Nothing is uploaded, however large the file."
+      lead="Drop a video and pick a speed: twice as fast for a walkthrough, half speed to see what happened, or any multiple you type. The audio is re-timed to match and pitch-corrected, so people still sound like themselves. The file can be any size."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
       dropZone={{
         subhead: customInvalid
-          ? "Choose a speed below before adding a file"
+          ? "Choose a speed below"
           : `Re-timing starts automatically at ${speed} - change it below`,
       }}
       note="A speed change is always a full re-encode, since every frame moves and every audio sample is resampled; expect about real time for 1080p, measured against the length of the output. Slow motion repeats frames rather than inventing new ones, so it is smooth at half speed and stutters at a quarter. Audio is re-timed with ffmpeg's atempo filter, which holds the pitch; above about 4x, speech becomes hard to follow and dropping the audio is the better choice."

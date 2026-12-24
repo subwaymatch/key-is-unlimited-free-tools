@@ -90,9 +90,73 @@ export function useEngineState(): EngineState {
   return useSyncExternalStore(subscribeEngineState, getEngineState, getEngineState);
 }
 
+/* ---- Taking turns ------------------------------------------------------- */
+
+/** What a job says while another tool has the engine. */
+export const WAITING_FOR_ENGINE = "Waiting for another tool to finish...";
+
+/** A place in line. `turn` gives what hands the engine on, or null for a place given up. */
+export interface EnginePlace {
+  /** True when nothing is ahead, so the turn is now. */
+  first: boolean;
+  turn: Promise<(() => void) | null>;
+  /** Gives the place up. Does nothing once the turn has come. */
+  leave: () => void;
+}
+
+let engineTaken = false;
+let engineLine: { start: () => void }[] = [];
+
+/** Hands the engine to whoever has waited longest. */
+function handOn(): void {
+  const next = engineLine.shift();
+  if (next) next.start();
+  else engineTaken = false;
+}
+
+/**
+ * Joins the line for the engine.
+ *
+ * Every tool has its own list of files and all of them share one engine,
+ * which holds one job at a time. A tool left working while another is opened
+ * used to make the second fail at once; now the second waits its turn. Taken
+ * for one file at a time, so two tools with long lists go turn about.
+ */
+export function joinEngineLine(): EnginePlace {
+  const release = () => {
+    let held = true;
+    return () => {
+      if (!held) return;
+      held = false;
+      handOn();
+    };
+  };
+  if (!engineTaken) {
+    engineTaken = true;
+    return { first: true, turn: Promise.resolve(release()), leave: () => {} };
+  }
+  let settle!: (value: (() => void) | null) => void;
+  const turn = new Promise<(() => void) | null>((resolve) => {
+    settle = resolve;
+  });
+  const place = { start: () => settle(release()) };
+  engineLine.push(place);
+  return {
+    first: false,
+    turn,
+    leave: () => {
+      if (!engineLine.includes(place)) return;
+      engineLine = engineLine.filter((entry) => entry !== place);
+      settle(null);
+    },
+  };
+}
+
 /** @internal - lets tests start from a clean page. */
 export function resetEngineState(): void {
   engineState = INITIAL_ENGINE_STATE;
+  engineTaken = false;
+  engineLine = [];
 }
 
 /**

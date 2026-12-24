@@ -3,7 +3,7 @@
  * table for a README, an HTML table for a page, and SQL to load it into
  * a database.
  */
-import { columnNames, typedValue } from "./csv";
+import { columnNames, numberRepeats, widestRow } from "./csv";
 import { escapeXml } from "./xlsx";
 
 const NUMERIC = /^\s*[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?\s*$/;
@@ -15,7 +15,7 @@ function numericColumn(rows: readonly (readonly string[])[], column: number): bo
 }
 
 function headerAndData(rows: readonly (readonly string[])[], header: boolean): { names: string[]; data: readonly (readonly string[])[]; width: number } {
-  const width = Math.max(0, ...rows.map((row) => row.length));
+  const width = widestRow(rows);
   const names = columnNames(header ? rows[0] ?? null : null, width);
   return { names, data: header ? rows.slice(1) : rows, width };
 }
@@ -34,7 +34,7 @@ export function markdownTable(rows: readonly (readonly string[])[], header: bool
   const { names, data, width } = headerAndData(rows, header);
   if (width === 0) return "";
   const cells = [names.map(markdownCell), ...data.map((row) => Array.from({ length: width }, (_, column) => markdownCell(row[column] ?? "")))];
-  const widths = Array.from({ length: width }, (_, column) => Math.max(3, ...cells.map((row) => row[column].length)));
+  const widths = Array.from({ length: width }, (_, column) => cells.reduce((most, row) => Math.max(most, row[column].length), 3));
   const numeric = Array.from({ length: width }, (_, column) => numericColumn(data, column));
   const line = (row: readonly string[]) => `| ${row.map((cell, column) => (numeric[column] ? cell.padStart(widths[column]) : cell.padEnd(widths[column]))).join(" | ")} |`;
   const rule = `| ${widths.map((w, column) => (numeric[column] ? `${"-".repeat(w - 1)}:` : "-".repeat(w))).join(" | ")} |`;
@@ -66,7 +66,7 @@ export const SQL_DIALECTS: readonly { id: SqlDialect; label: string; blurb: stri
   { id: "sqlite", label: "SQLite", blurb: "Double-quoted names, 1 and 0 for booleans" },
 ];
 
-export type SqlType = "INTEGER" | "REAL" | "BOOLEAN" | "TEXT";
+export type SqlType = "INTEGER" | "BIGINT" | "REAL" | "BOOLEAN" | "TEXT";
 
 export interface SqlOptions {
   table: string;
@@ -78,7 +78,11 @@ export interface SqlOptions {
 
 export const DEFAULT_SQL_OPTIONS: SqlOptions = { table: "", dialect: "generic", header: true, createTable: true, rowsPerInsert: 500 };
 
-const INTEGER = /^\s*[-+]?\d{1,18}\s*$/;
+/** A whole number as a database would print it back: no leading zero and no plus sign. */
+const WHOLE = /^\s*-?(?:0|[1-9]\d*)\s*$/;
+/** Digits before the point that start with a zero they do not need, or a plus sign: a code, not an amount. */
+const CODE = /^\s*(?:\+|-?0\d)/;
+const INTEGER_MAX = 2_147_483_647;
 const BOOLEAN = /^\s*(true|false)\s*$/i;
 
 /** A name a database accepts: letters, digits and underscores, lower case, never starting with a digit. */
@@ -95,21 +99,29 @@ export function sqlIdentifier(name: string, fallback = "column"): string {
 
 /** Column names as identifiers, a repeated one told apart by a number. */
 export function sqlColumnNames(names: readonly string[]): string[] {
-  const seen = new Map<string, number>();
-  return names.map((name, index) => {
-    const base = sqlIdentifier(name, `column_${index + 1}`);
-    const times = seen.get(base) ?? 0;
-    seen.set(base, times + 1);
-    return times === 0 ? base : `${base}_${times + 1}`;
-  });
+  return numberRepeats(names.map((name, index) => sqlIdentifier(name, `column_${index + 1}`)));
 }
 
-/** The narrowest type every filled cell fits: INTEGER, REAL, BOOLEAN, else TEXT. */
+/**
+ * The narrowest type that holds every filled cell and gives it back as it
+ * was: INTEGER, BIGINT, REAL, BOOLEAN, else TEXT.
+ *
+ * A ZIP code, a phone number with its plus and an account number too long
+ * for the type are digits, but stored as numbers they come back changed, so
+ * one of them makes the column text. INTEGER is 32 bits in PostgreSQL and
+ * MySQL, and past that an insert is refused.
+ */
 export function sqlColumnType(values: readonly string[]): SqlType {
   const filled = values.filter((value) => value.trim() !== "");
   if (filled.length === 0) return "TEXT";
-  if (filled.every((value) => INTEGER.test(value))) return "INTEGER";
-  if (filled.every((value) => NUMERIC.test(value))) return "REAL";
+  if (filled.some((value) => CODE.test(value))) return "TEXT";
+  const digits = (value: string) => value.trim().replace("-", "").length;
+  if (filled.every((value) => WHOLE.test(value))) {
+    if (filled.every((value) => Math.abs(Number(value)) <= INTEGER_MAX)) return "INTEGER";
+    return filled.every((value) => digits(value) <= 18) ? "BIGINT" : "TEXT";
+  }
+  // A double holds fifteen digits of a whole number, and nothing past 1e308.
+  if (filled.every((value) => NUMERIC.test(value) && Number.isFinite(Number(value)) && !(WHOLE.test(value) && digits(value) > 15))) return "REAL";
   if (filled.every((value) => BOOLEAN.test(value))) return "BOOLEAN";
   return "TEXT";
 }
@@ -117,6 +129,8 @@ export function sqlColumnType(values: readonly string[]): SqlType {
 function typeName(type: SqlType, dialect: SqlDialect): string {
   if (type === "REAL") return dialect === "postgres" ? "DOUBLE PRECISION" : dialect === "mysql" ? "DOUBLE" : "REAL";
   if (type === "BOOLEAN") return dialect === "sqlite" ? "INTEGER" : "BOOLEAN";
+  // SQLite's INTEGER is as wide as the value needs.
+  if (type === "BIGINT") return dialect === "sqlite" ? "INTEGER" : "BIGINT";
   return type;
 }
 
@@ -127,11 +141,8 @@ export function quoteIdentifier(name: string, dialect: SqlDialect): string {
 /** A cell as a literal of its column's type: NULL when empty, a number bare, text quoted. */
 export function sqlLiteral(value: string, type: SqlType, dialect: SqlDialect): string {
   if (value.trim() === "") return "NULL";
-  if (type === "INTEGER" || type === "REAL") {
-    const number = typedValue(value.trim());
-    if (typeof number === "number") return String(number);
-    return String(Number(value.trim()));
-  }
+  // The digits as they were typed: 1.50 stays 1.50, and a long one keeps its last.
+  if (type === "INTEGER" || type === "BIGINT" || type === "REAL") return value.trim();
   if (type === "BOOLEAN") {
     const truth = value.trim().toLowerCase() === "true";
     return dialect === "sqlite" ? (truth ? "1" : "0") : truth ? "TRUE" : "FALSE";

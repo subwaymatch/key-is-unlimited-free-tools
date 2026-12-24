@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 
+import { useResetSettings } from "@/lib/persist";
 import { usePerFile, type PerFileFields } from "@/lib/perFile";
 
 import { Button } from "./ui/Button";
@@ -57,13 +58,19 @@ interface SettingsPanelProps {
 export function SettingsPanel({ panel, title, summary, invalid, children, footer }: SettingsPanelProps) {
   const { open, setOpen, ref, filled, emptied, reveal, restore, perFile } = panel;
   /*
-   * A page list nobody has typed yet is a step to take, not a mistake, and it
-   * used to be the first thing on the page in red.
+   * What a page asks for before anything has been done on it is a step to
+   * take, not a mistake, and it used to be the first thing on the page in
+   * red. It stays a plain line, and anything it changes to once they are
+   * typing is about what they typed.
    */
-  const waiting = invalid !== null && perFile !== undefined && !filled;
+  const { changed, reset } = useResetSettings();
+  const [touched, setTouched] = useState(false);
+  const [firstStep, setFirstStep] = useState(invalid);
+  if (!touched && firstStep !== invalid) setFirstStep(invalid);
+  const waiting = invalid !== null && ((perFile !== undefined && !filled) || invalid === firstStep);
 
   return (
-    <div className={styles.settings} ref={ref}>
+    <div className={styles.settings} ref={ref} onInput={() => setTouched(true)} onClickCapture={() => setTouched(true)}>
       <button type="button" onClick={() => setOpen((previous) => !previous)} aria-expanded={open} className={styles.settingsToggle}>
         <span className={styles.settingsTitle}>
           {title}
@@ -71,7 +78,17 @@ export function SettingsPanel({ panel, title, summary, invalid, children, footer
         </span>
         <ChevronDown aria-hidden="true" size={18} className={`${styles.chevron} ${open ? styles.chevronOpen : ""}`} />
       </button>
-      {open && <div className={styles.settingsBody}>{children}</div>}
+      {open && (
+        <div className={styles.settingsBody}>
+          {children}
+          {/* What was typed for one file is not a setting, and it empties itself. */}
+          {changed && !emptied && !(perFile && filled) && (
+            <p className={styles.settingsReset}>
+              <Button onClick={reset}>Reset to defaults</Button>
+            </p>
+          )}
+        </div>
+      )}
       {emptied ? (
         <div role="status" className={styles.settingsNext}>
           <p className={styles.settingsNextText}>

@@ -235,11 +235,11 @@ export function CompressImageApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop photos and get them back under a size you choose - 200 KB for a form, 1 MB for an email - at the highest quality that fits, scaled down only when the lowest quality is still too large. Nothing is uploaded."
+      lead="Drop photos and get them back under a size you choose - 200 KB for a form, 1 MB for an email - at the highest quality that fits, scaled down only when the lowest quality is still too large."
       queue={queue}
       settings={toolSettings}
       busyLabel="Compressing"
-      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: customInvalid ? "Choose a size below before adding a picture" : `Each picture is brought under ${target} - change it below` }}
+      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: customInvalid ? "Choose a size below" : `Each picture is brought under ${target} - change it below` }}
       note="The picture is encoded several times at different qualities to find the one that fits, which takes a moment for a large photo. What comes out carries none of the source's metadata, and a rotated photo is turned the right way up. A PNG is written as JPEG or WebP here, since a PNG's size cannot be chosen; anything transparent is painted white in a JPEG and kept in a WebP."
     />
   );

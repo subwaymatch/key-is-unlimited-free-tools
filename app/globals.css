@@ -94,6 +94,9 @@
   --text-xl: 1.625rem;
   --text-2xl: 2.25rem;
 
+  /* What is typed into, on a phone: iOS zooms the page in on any field set smaller. */
+  --text-field: 1rem;
+
   --leading-sm: 1.45;
   --leading-base: 1.55;
   --leading-md: 1.5;
@@ -371,5 +374,19 @@ textarea::placeholder {
   .progress-indeterminate::after {
     animation-duration: 3s !important;
     animation-iteration-count: infinite !important;
+  }
+}
+
+/*
+ * Every field on a touch screen is set at 16px, whatever its component says.
+ * Under that iOS zooms in on a field when it is tapped and leaves the page
+ * zoomed, so each number typed ended in a pinch back out. The selectors are
+ * written to outrank a component's own class.
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  :root select,
+  :root textarea {
+    font-size: var(--text-field);
   }
 }

@@ -72,7 +72,7 @@ export function ComparePdfsApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop two versions of a PDF - a contract before and after a redline, a paper and its revision, a form and a filled copy - and get the lines of text that changed between them, page by page, as a unified diff. Nothing is uploaded."
+      lead="Drop two versions of a PDF - a contract before and after a redline, a paper and its revision, a form and a filled copy - and get the lines of text that changed between them, page by page, as a unified diff."
       queue={queue}
       action="Compare the two PDFs"
       minFiles={2}

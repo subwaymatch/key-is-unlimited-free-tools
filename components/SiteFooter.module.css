@@ -101,6 +101,31 @@
   color: var(--footer-heading);
 }
 
+.all {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: 550;
+  color: var(--footer-foreground);
+  transition: color 120ms;
+}
+
+.all:hover {
+  color: var(--footer-heading);
+}
+
+/* On a phone, one link a category: the page it leads to has the rest. */
+@media (max-width: 639px) {
+  .groups {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .groupTitle,
+  .list li:not(:last-child) {
+    display: none;
+  }
+}
+
 .bottom {
   margin-top: 3rem;
   display: flex;

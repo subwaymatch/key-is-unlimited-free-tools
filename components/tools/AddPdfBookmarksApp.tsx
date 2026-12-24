@@ -68,7 +68,7 @@ export function AddPdfBookmarksApp() {
     title: "Bookmarks",
     defaultOpen: true,
     perFile: perFileFields({ value: settings.text, blank: "", set: (text) => setSettings({ text }), cleared: "The bookmark list was cleared for the next PDF." }),
-    invalid: () => (preview.items.length === 0 ? "Type at least one bookmark before adding a file." : null),
+    invalid: () => (preview.items.length === 0 ? "Type at least one bookmark." : null),
     summary: () => (preview.items.length === 0 ? "none yet" : `${preview.items.length} ${preview.items.length === 1 ? "bookmark" : "bookmarks"}`),
     render: () => (
       <fieldset className={styles.fieldset}>
@@ -96,11 +96,11 @@ export function AddPdfBookmarksApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Type a table of contents - a page number and a title per line, indented to nest - and drop PDFs: each comes back with those bookmarks in its side panel, the way a viewer shows a book's chapters, opening on the panel. A scanned book, a merged report, a manual with no outline. Nothing is uploaded."
+      lead="Type a table of contents - a page number and a title per line, indented to nest - and drop PDFs: each comes back with those bookmarks in its side panel, the way a viewer shows a book's chapters, opening on the panel. A scanned book, a merged report, a manual with no outline."
       queue={queue}
       settings={toolSettings}
       busyLabel="Writing"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: preview.items.length > 0 ? `${preview.items.length} bookmarks written into each as it lands` : "Type the bookmarks below before adding PDFs" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: preview.items.length > 0 ? `${preview.items.length} bookmarks written into each as it lands` : "Type the bookmarks below" }}
       note="Bookmarks are the PDF's outline: a tree of titles each pointing at the top of a page, which every viewer shows in a side panel and which the file then opens on. The list typed here replaces any outline the file had, and the card says how many it had. Page numbers count from the first page of the file, not from what is printed on the page, so a book with a preface numbered in roman numerals wants the offset added. Pages are copied untouched."
     />
   );

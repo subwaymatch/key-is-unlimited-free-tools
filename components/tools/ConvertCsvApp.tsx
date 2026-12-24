@@ -8,7 +8,7 @@ import { fileChunks } from "@/lib/images/run";
 import { fileExtension, fileStem } from "@/lib/mediaTypes";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainOutputSpec, type PlainQueueOptions } from "@/lib/plainQueue";
-import { decodeChunks, detectEncoding, looksBinary } from "@/lib/text/encoding";
+import { decodeChunks, detectFileEncoding, looksBinary, guessNote } from "@/lib/text/encoding";
 import { requireTool } from "@/lib/tools";
 
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
@@ -109,7 +109,7 @@ export function ConvertCsvApp() {
         report("Looking at the first lines...", null);
         const sample = new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer());
         if (looksBinary(sample)) throw new PlainError("This is not a text file.", "It has bytes no text file has. A spreadsheet's own .xlsx is a ZIP; save it as CSV first.");
-        const encoding = detectEncoding(sample);
+        const encoding = await detectFileEncoding(file);
         const sampleText = new TextDecoder(encoding.encoding).decode(sample);
         const delimiter = current.delimiter === "auto" ? detectDelimiter(sampleText) : current.delimiter;
         const parser = new CsvParser(delimiter);
@@ -141,7 +141,7 @@ export function ConvertCsvApp() {
         }
         const notes: string[] = [];
         if (ragged > 0) notes.push(`${ragged.toLocaleString("en")} ${ragged === 1 ? "row has" : "rows have"} a different number of fields from the header; ${ragged === 1 ? "it is" : "they are"} written with the fields ${ragged === 1 ? "it has" : "they have"}.`);
-        if (!encoding.sure) notes.push(`The file is not UTF-8 and carries no mark, so it was read as ${encoding.label.split(",")[0]}; if accented letters look wrong, that guess was.`);
+        if (!encoding.sure) notes.push(guessNote(encoding));
         return { facts, notes, outputs: writers.map((writer) => finishWriter(writer, file, delimiter)) };
       },
     }),
@@ -151,7 +151,7 @@ export function ConvertCsvApp() {
   const toolSettings: PlainSettings = {
     title: "Outputs & how to read the file",
     defaultOpen: true,
-    invalid: () => (settings.outputs.length === 0 ? "Tick at least one output before adding a file." : null),
+    invalid: () => (settings.outputs.length === 0 ? "Tick at least one output." : null),
     summary: () => `${settings.outputs.map((id) => OUTPUTS.find((output) => output.id === id)?.label ?? id).join(", ") || "no output"}; ${settings.header ? "first row is the header" : "no header"}`,
     render: () => (
       <>

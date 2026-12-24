@@ -6,7 +6,7 @@ import { csvLine } from "@/lib/data/csv";
 import { formatBytes } from "@/lib/format-utils";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { CombineOptions } from "@/lib/plainQueue";
-import { detectEncoding, looksBinary } from "@/lib/text/encoding";
+import { detectFileEncoding, looksBinary } from "@/lib/text/encoding";
 import { buildPattern, grepLines, searchChunks, SearchError, type FileSearch, type SearchOptions } from "@/lib/text/search";
 import { requireTool } from "@/lib/tools";
 import { readZip } from "@/lib/zip/archive";
@@ -95,7 +95,7 @@ export function SearchFilesApp() {
             searched.push({ path, search: null, skipped: "binary" });
             return;
           }
-          const search = await searchChunks(blobText(blob, detectEncoding(sample).encoding), pattern, current.context, Math.max(0, Math.min(LIMIT_PER_FILE, LIMIT_TOTAL - kept)));
+          const search = await searchChunks(blobText(blob, (await detectFileEncoding(blob)).encoding), pattern, current.context, Math.max(0, Math.min(LIMIT_PER_FILE, LIMIT_TOTAL - kept)));
           kept += search.matches.length;
           searched.push({ path, search, skipped: null });
         };
@@ -174,7 +174,7 @@ export function SearchFilesApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop a folder's worth of files - code, logs, exports, a ZIP of them - and search them all at once for a word, a phrase or a regular expression, grep's way: every matching line with its file, line number and the lines around it. Nothing is uploaded."
+      lead="Drop a folder's worth of files - code, logs, exports, a ZIP of them - and search them all at once for a word, a phrase or a regular expression, grep's way: every matching line with its file, line number and the lines around it."
       queue={queue}
       settings={toolSettings}
       action="Search the files"

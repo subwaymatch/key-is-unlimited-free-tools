@@ -5,6 +5,7 @@
  * The arithmetic is pure and tested; the drawing needs a canvas.
  */
 import { drawImage, type DecodedImage, type Size } from "./canvas";
+import { type AnyCanvas, context2d, makeCanvas } from "./surface";
 
 /* ---- Turns -------------------------------------------------------------- */
 
@@ -49,23 +50,12 @@ export function turnPoint(size: Size, turn: Turn, x: number, y: number): { x: nu
   return { x: a * x + c * y + e, y: b * x + d * y + f };
 }
 
-type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
-type AnyContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-
-function makeCanvas(width: number, height: number): AnyCanvas {
-  if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(width, height);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  return canvas;
-}
-
 /** The picture drawn turned, on a background for the formats without transparency. */
 export function drawTurned(image: DecodedImage, turn: Turn, background: string | null): AnyCanvas {
   const size = { width: image.width, height: image.height };
   const turned = turnedSize(size, turn);
   const canvas = makeCanvas(turned.width, turned.height);
-  const context = canvas.getContext("2d") as AnyContext;
+  const context = context2d(canvas);
   if (background) {
     context.fillStyle = background;
     context.fillRect(0, 0, turned.width, turned.height);
@@ -117,14 +107,14 @@ export const PAD_BACKGROUNDS: readonly { id: PadBackground; label: string; blurb
  */
 export function drawPadded(image: DecodedImage, plan: PadPlan, background: PadBackground): AnyCanvas {
   const canvas = makeCanvas(plan.width, plan.height);
-  const context = canvas.getContext("2d") as AnyContext;
+  const context = context2d(canvas);
   if (background === "white" || background === "black") {
     context.fillStyle = background === "white" ? "#ffffff" : "#000000";
     context.fillRect(0, 0, plan.width, plan.height);
   } else if (background === "blur") {
     const cover = Math.max(plan.width / image.width, plan.height / image.height);
     const tiny = makeCanvas(Math.max(1, Math.round(image.width / 24)), Math.max(1, Math.round(image.height / 24)));
-    const tinyContext = tiny.getContext("2d") as AnyContext;
+    const tinyContext = context2d(tiny);
     tinyContext.imageSmoothingQuality = "high";
     tinyContext.drawImage(image.source, 0, 0, tiny.width, tiny.height);
     const width = image.width * cover;
@@ -204,7 +194,7 @@ export function adjustPixels(data: Uint8ClampedArray, adjustment: Adjustment): v
 export function drawAdjusted(image: DecodedImage, adjustment: Adjustment, background: string | null): AnyCanvas {
   const size = { width: image.width, height: image.height };
   const canvas = drawImage(image, size, background);
-  const context = canvas.getContext("2d") as AnyContext;
+  const context = context2d(canvas);
   const pixels = context.getImageData(0, 0, size.width, size.height);
   adjustPixels(pixels.data, adjustment);
   context.putImageData(pixels, 0, 0);

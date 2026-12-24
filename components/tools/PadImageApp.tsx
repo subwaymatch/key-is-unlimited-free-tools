@@ -90,7 +90,7 @@ export function PadImageApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop pictures and get them back fitted to a shape without cropping: square for a feed, 4:5 or 9:16 for a story, 16:9 for a thumbnail, with the picture whole in the middle and the rest filled with white, black, nothing, or a blurred blow-up of the picture itself. Nothing is uploaded."
+      lead="Drop pictures and get them back fitted to a shape without cropping: square for a feed, 4:5 or 9:16 for a story, 16:9 for a thumbnail, with the picture whole in the middle and the rest filled with white, black, nothing, or a blurred blow-up of the picture itself."
       queue={queue}
       settings={toolSettings}
       busyLabel="Padding"

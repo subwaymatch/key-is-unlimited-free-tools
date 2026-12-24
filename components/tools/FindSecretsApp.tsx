@@ -23,7 +23,7 @@ const MAX_ZIP_BYTES = 1024 * 1024 * 1024;
 function textOf(bytes: Uint8Array): string | null {
   const sample = bytes.subarray(0, 64 * 1024);
   if (looksBinary(sample)) return null;
-  return new TextDecoder(detectEncoding(sample).encoding).decode(bytes);
+  return new TextDecoder(detectEncoding(bytes).encoding).decode(bytes);
 }
 
 /** Credentials left in code, config, logs and exports, found before they are shared. */
@@ -87,7 +87,7 @@ export function FindSecretsApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop source code, a config file, a log or a ZIP of a project before sharing or publishing it, and find the API keys, tokens, private keys and passwords left in it: AWS, GitHub, Stripe, Google, OpenAI, Slack and more than twenty others, with the line each is on. Nothing is uploaded."
+      lead="Drop source code, a config file, a log or a ZIP of a project before sharing or publishing it, and find the API keys, tokens, private keys and passwords left in it: AWS, GitHub, Stripe, Google, OpenAI, Slack and more than twenty others, with the line each is on."
       queue={queue}
       busyLabel="Scanning"
       dropZone={{ accept: "*/*", inputLabel: "Choose files or ZIPs", headline: "Drop files or a ZIP here", subhead: "Scanned as they land; a ZIP's text files are scanned inside it" }}

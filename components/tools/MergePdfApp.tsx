@@ -33,7 +33,7 @@ export function MergePdfApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop two or more PDFs, put them in order, and get one document with every page of each: nothing is re-drawn, so a scan stays a scan and a form stays a form. Nothing is uploaded."
+      lead="Drop two or more PDFs, put them in order, and get one document with every page of each: nothing is re-drawn, so a scan stays a scan and a form stays a form."
       queue={queue}
       action="Merge the PDFs"
       minFiles={2}
@@ -44,7 +44,7 @@ export function MergePdfApp() {
         return files.length >= 2 ? `${files.length} documents, ${pages} pages in all, in the order above.` : null;
       }}
       dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files to join", headline: "Drop PDF files here", subhead: "Joined in the order below; add them all, then arrange them" }}
-      note="Pages are copied as they are, with their fonts, images and links; bookmarks and form fields do not carry over, since they belong to a document rather than a page. A password-protected PDF cannot be read and says so."
+      note="Pages are copied as they are, with their fonts, images and links; bookmarks and form fields do not carry over, since they belong to a document rather than a page. A password-protected PDF has to go through Unlock PDF first, and its row links there."
     />
   );
 }

@@ -3,11 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { fileKey, imageMimeType, readFileBytes } from "@/lib/chosenFile";
-import { BURN_FONT_URL } from "@/lib/engine/burn";
-import { DEFAULT_WATERMARK_SETTINGS, imageWatermarkFormat, textWatermarkFormat, WATERMARK_OPACITIES, WATERMARK_POSITIONS, WATERMARK_SIZES, type WatermarkImage, type WatermarkSettings } from "@/lib/engine/watermark";
+import { BURN_FONT_URL, textFingerprint } from "@/lib/engine/burn";
+import { DEFAULT_WATERMARK_SETTINGS, imageWatermarkFormat, textShare, textWatermarkFormat, WATERMARK_OPACITIES, WATERMARK_POSITIONS, WATERMARK_SIZES, type WatermarkImage, type WatermarkSettings } from "@/lib/engine/watermark";
+import type { OutputFormat } from "@/lib/engine/formats";
 import { IMAGE_ACCEPT } from "@/lib/mediaTypes";
+import { drawnText, type TextPicture } from "@/lib/pdf/textPicture";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { ToolFeatures } from "@/lib/toolFeatures";
+import { unsupportedScript } from "@/lib/subtitles/coverage";
 import { requireTool } from "@/lib/tools";
 import type { QueueOptions } from "@/lib/useConversionQueue";
 
@@ -41,6 +44,9 @@ export function AddWatermarkApp() {
   const [font, setFont] = useState<Uint8Array | null>(null);
   const [fontError, setFontError] = useState<string | null>(null);
 
+  /** The text as a picture, for scripts the shipped font has no letters for. */
+  const [drawn, setDrawn] = useState<{ text: string; picture: TextPicture } | null>(null);
+
   useStoredSettings(storageKey("settings", "add-watermark"), settings, setSettings, isPanelSettings);
 
   useEffect(() => {
@@ -62,6 +68,19 @@ export function AddWatermarkApp() {
     };
   }, [settings.mode, font]);
 
+  const text = settings.text.trim();
+  const needsDrawing = settings.mode === "text" && unsupportedScript(text) !== null;
+  useEffect(() => {
+    if (!needsDrawing) return;
+    let cancelled = false;
+    void drawnText(text, { fill: "#ffffff", edge: { colour: "#000000", ems: 0.05 } }).then((picture) => {
+      if (!cancelled) setDrawn({ text, picture });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsDrawing, text]);
+
   const chooseImage = useCallback((file: File) => {
     setImageError(null);
     const mimeType = imageMimeType(file);
@@ -80,7 +99,11 @@ export function AddWatermarkApp() {
 
   const queue = useMemo<QueueOptions>(() => {
     const base: WatermarkSettings = { position: settings.position, size: settings.size, opacity: settings.opacity, margin: settings.margin };
-    const format = settings.mode === "image" ? (image ? imageWatermarkFormat(image, base) : null) : font && settings.text.trim() ? textWatermarkFormat(settings.text, font, base) : null;
+    let format: OutputFormat | null = null;
+    if (settings.mode === "image") format = image && imageWatermarkFormat(image, base);
+    else if (needsDrawing) {
+      if (drawn?.text === text) format = imageWatermarkFormat({ name: `"${text}"`, bytes: drawn.picture.png, mimeType: "image/png", key: `text-${textFingerprint(text)}`, ofHeight: textShare(base) * drawn.picture.height }, base);
+    } else if (font && text) format = textWatermarkFormat(text, font, base);
     return {
       key: "add-watermark",
       formats: format ? [format] : [],
@@ -90,18 +113,18 @@ export function AddWatermarkApp() {
       sourcePreview: true,
       phase: () => "Drawing the watermark on every frame...",
     };
-  }, [settings, image, font]);
+  }, [settings, image, font, text, needsDrawing, drawn]);
 
   const invalid =
     settings.mode === "image"
       ? image
         ? null
-        : "Choose a picture above before adding a video."
+        : "Choose a picture."
       : fontError
         ? `The font could not be loaded (${fontError}), so no text can be drawn.`
-        : !settings.text.trim()
-          ? "Type the watermark text before adding a video."
-          : font === null
+        : !text
+          ? "Type the watermark text."
+          : font === null || (needsDrawing && drawn?.text !== text)
             ? "Loading the font..."
             : null;
 
@@ -154,12 +177,12 @@ export function AddWatermarkApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Choose a logo or type a line of text, drop a video, and get it back with the mark drawn over every frame in the corner you chose, at the size and opacity you chose. The sound is copied untouched. Nothing is uploaded."
+      lead="Choose a logo or type a line of text, drop a video, and get it back with the mark drawn over every frame in the corner you chose, at the size and opacity you chose. The sound is copied untouched."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
-      dropZone={{ subhead: invalid ? "Set the watermark below before adding a video" : "The watermark is drawn on each video you drop" }}
-      note="Drawing on every frame is a full re-encode of the picture, at a quality a notch above the converter's, so expect about real time for 1080p. A picture is scaled to a share of the frame's width with its own shape kept, so the same logo sits the same on a portrait and a landscape clip; a PNG's transparent parts stay transparent. Text is set in DejaVu Sans, the one font this site ships, which covers Latin, Greek and Cyrillic."
+      dropZone={{ subhead: invalid ? "Set the watermark below" : "The watermark is drawn on each video you drop" }}
+      note="Drawing on every frame is a full re-encode of the picture, at a quality a notch above the converter's, so expect about real time for 1080p. A picture is scaled to a share of the frame's width with its own shape kept, so the same logo sits the same on a portrait and a landscape clip; a PNG's transparent parts stay transparent. Text is set in DejaVu Sans, the one font this site ships, which covers Latin, Greek and Cyrillic; Korean, Chinese, Japanese and the rest are drawn with the fonts on your own computer."
     />
   );
 }

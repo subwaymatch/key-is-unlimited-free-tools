@@ -8,21 +8,7 @@
  * needs a canvas.
  */
 import type { DecodedImage, Size } from "./canvas";
-
-type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
-type AnyContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-
-function makeCanvas(width: number, height: number): AnyCanvas {
-  if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(width, height);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  return canvas;
-}
-
-function contextOf(canvas: AnyCanvas): AnyContext {
-  return canvas.getContext("2d") as AnyContext;
-}
+import { type AnyCanvas, type AnyContext, context2d, makeCanvas } from "./surface";
 
 export interface Rect {
   x: number;
@@ -89,7 +75,7 @@ export function roundedPath(context: AnyContext, x: number, y: number, width: nu
  */
 export function drawRounded(image: DecodedImage, plan: RoundPlan, borderColour: string, background: string | null): AnyCanvas {
   const canvas = makeCanvas(plan.width, plan.height);
-  const context = contextOf(canvas);
+  const context = context2d(canvas);
   if (background) {
     context.fillStyle = background;
     context.fillRect(0, 0, plan.width, plan.height);
@@ -181,7 +167,7 @@ export function tileSuffix(tile: Tile, plan: TilePlan): string {
 /** One tile of the picture, at its own size. */
 export function drawTile(image: DecodedImage, tile: Tile, background: string | null): AnyCanvas {
   const canvas = makeCanvas(Math.max(1, tile.width), Math.max(1, tile.height));
-  const context = contextOf(canvas);
+  const context = context2d(canvas);
   if (background) {
     context.fillStyle = background;
     context.fillRect(0, 0, canvas.width, canvas.height);

@@ -70,7 +70,7 @@ export function AdjustImageApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop pictures and get them back in black and white, in sepia, as a negative, a fifth lighter or darker, or with more or less contrast, as many at once as you like, in the format they came in. Nothing is uploaded."
+      lead="Drop pictures and get them back in black and white, in sepia, as a negative, a fifth lighter or darker, or with more or less contrast, as many at once as you like, in the format they came in."
       queue={queue}
       settings={toolSettings}
       busyLabel="Adjusting"

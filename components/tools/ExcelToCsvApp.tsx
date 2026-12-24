@@ -117,7 +117,7 @@ export function ExcelToCsvApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop an .xlsx workbook and get a CSV for every sheet in it, with dates written as dates rather than the serial numbers Excel keeps underneath, ready for anything that reads plain text. Nothing is uploaded."
+      lead="Drop an .xlsx workbook and get a CSV for every sheet in it, with dates written as dates rather than the serial numbers Excel keeps underneath, ready for anything that reads plain text."
       queue={queue}
       settings={toolSettings}
       busyLabel="Converting"

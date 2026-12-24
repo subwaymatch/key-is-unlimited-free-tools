@@ -136,7 +136,7 @@ export function LoopVideoApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop a video or an audio file and get it back played two, three or ten times over, or repeated until it is a minute, ten minutes or an hour long. Every stream is copied, so a loop takes as long as reading the file that many times. Nothing is uploaded."
+      lead="Drop a video or an audio file and get it back played two, three or ten times over, or repeated until it is a minute, ten minutes or an hour long. Every stream is copied, so a loop takes as long as reading the file that many times."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
@@ -144,7 +144,7 @@ export function LoopVideoApp() {
         accept: MEDIA_ACCEPT,
         inputLabel: "Choose video or audio files",
         headline: "Drop video or audio files here",
-        subhead: customInvalid ? "Choose a count below before adding a file" : `Each file will be played ${describeLoop(target)} - change it below`,
+        subhead: customInvalid ? "Choose a count below" : `Each file will be played ${describeLoop(target)} - change it below`,
       }}
       note="The file is read again from the start each time round, with the timestamps carried on, so the seam is wherever the file itself begins and ends: a clip that starts and ends on the same frame loops without a jump, and one that does not shows the cut. Nothing is re-encoded, so nothing is lost, and the output is as many times the size as it is the length. To loop part of a file, cut that part out with the trimmer first."
     />

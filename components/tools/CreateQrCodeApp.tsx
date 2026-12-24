@@ -206,7 +206,7 @@ export function CreateQrCodeApp() {
   return (
     <ToolFrame
       tool={tool}
-      lead="Type a link or text, or a Wi-Fi network's name and password, and get a QR code to print or share, as a crisp PNG or a scalable SVG. Paste a list to make hundreds at once. Nothing is uploaded, and the codes never expire."
+      lead="Type a link or text, or a Wi-Fi network's name and password, and get a QR code to print or share, as a crisp PNG or a scalable SVG. Paste a list to make hundreds at once. The codes never expire."
       footer={
         <PlainFootnote note="A QR code made here holds your text directly: there is no redirect service in between, so it keeps working forever and nobody counts the scans. Text is written in the densest mode it allows, the smallest version that holds it is chosen, and of the eight masks the standard defines the one that scans best is kept. The SVG is one path, sharp at any size; the PNG has whole pixels to a module. Wi-Fi codes use the format iPhone and Android cameras join networks from." />
       }

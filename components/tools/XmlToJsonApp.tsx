@@ -84,7 +84,7 @@ export function XmlToJsonApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop an XML file and get it as JSON, or drop a JSON file and get it as XML: attributes as keys starting with @, text beside them as #text, and an element that repeats as an array, the convention most converters share. Nothing is uploaded."
+      lead="Drop an XML file and get it as JSON, or drop a JSON file and get it as XML: attributes as keys starting with @, text beside them as #text, and an element that repeats as an array, the convention most converters share."
       queue={queue}
       settings={toolSettings}
       busyLabel="Converting"

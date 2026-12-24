@@ -125,7 +125,7 @@ export function SplitImageApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a picture and get it back cut into tiles - nine squares for a profile grid, three across for a carousel, halves, quarters or any grid you type - numbered so they post or print in order. Nothing is uploaded."
+      lead="Drop a picture and get it back cut into tiles - nine squares for a profile grid, three across for a carousel, halves, quarters or any grid you type - numbered so they post or print in order."
       queue={queue}
       settings={toolSettings}
       busyLabel="Cutting"

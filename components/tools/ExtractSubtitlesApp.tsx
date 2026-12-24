@@ -84,7 +84,7 @@ export function ExtractSubtitlesApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop an MKV or MP4 that carries its own subtitle tracks and get them out as SRT or WebVTT files, one per track, in seconds and without touching the video. Nothing is uploaded, however large the file."
+      lead="Drop an MKV or MP4 that carries its own subtitle tracks and get them out as SRT or WebVTT files, one per track, in seconds and without touching the video. The file can be any size."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}

@@ -4,12 +4,13 @@ import { useMemo, useState } from "react";
 
 import { PDF_ACCEPT, pdfBlob, pdfName, rejectNonPdf } from "@/lib/pdf/files";
 import { describePdf, isIdentityOrder, loadPdf, pagesInOrder, reversedOrder, typedOrder } from "@/lib/pdf/pages";
-import { pageIndices, parsePageRanges, rangeSyntaxProblem } from "@/lib/pdf/ranges";
+import { pageIndices, parsePageRanges, rangeMarks, rangeSyntaxProblem, toggledRanges } from "@/lib/pdf/ranges";
 import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
 
+import { PagePicker } from "../PagePicker";
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
 import { RadioCards } from "../ui/RadioCards";
 import styles from "../Settings.module.css";
@@ -31,7 +32,7 @@ function isOrderSettings(value: unknown): value is OrderSettings {
 
 const MODE_OPTIONS = [
   { value: "reverse", label: "Reverse the pages", blurb: "Last page first: a scan fed in backwards" },
-  { value: "typed", label: "The order I type", blurb: "3, 1, 2 or 5-8, 1-4: the pages named go first, the rest follow" },
+  { value: "typed", label: "The order I choose", blurb: "Clicked, or typed as 3, 1, 2: the pages named go first, the rest follow" },
 ];
 
 /** Pages put in another order. */
@@ -85,7 +86,7 @@ export function ReorderPdfPagesApp() {
     title: "New order",
     defaultOpen: true,
     perFile: perFileFields({ value: settings.mode === "typed" ? settings.order : "", blank: "", set: (order) => setSettings((previous) => ({ ...previous, order })), cleared: "The order was cleared for the next PDF." }),
-    invalid: () => (empty ? "Type the order before adding a PDF." : unreadable),
+    invalid: () => (empty ? "Click the pages in the order they should come, or type it here." : unreadable),
     summary: () => (settings.mode === "reverse" ? "reversed" : settings.order.trim() || "no order yet"),
     render: () => (
       <fieldset className={styles.fieldset}>
@@ -107,11 +108,27 @@ export function ReorderPdfPagesApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a PDF and get its pages back in another order: reversed, for a scan that went through backwards, or in the order you type, with the pages you do not name following in their own. Nothing is re-drawn, and nothing is uploaded."
+      lead="Drop a PDF and get its pages back in another order: reversed, for a scan that went through backwards, or in the order you click them, with the pages you leave out following in their own. Nothing is re-drawn."
+      before={{
+        always: true,
+        action: () => (settings.mode === "reverse" ? "Reverse the pages" : "Reorder the pages"),
+        render: (files) => (
+          <PagePicker
+            file={files[0]}
+            hint={
+              settings.mode === "reverse"
+                ? "The number on each page is the place it moves to. Click a page to choose an order of your own, starting with it."
+                : `Click the pages in the order they should come. The ones you leave out follow.${files.length > 1 ? ` These are the pages of ${files[0].name}; the others get the same order.` : ""}`
+            }
+            marks={(count) => (settings.mode === "reverse" ? (index) => String(count - index) : rangeMarks(settings.order, count))}
+            onToggle={(index, count) => setSettings((previous) => ({ mode: "typed", order: toggledRanges(previous.mode === "typed" ? previous.order : "", index, count, true) }))}
+          />
+        ),
+      }}
       queue={queue}
       settings={toolSettings}
       busyLabel="Reordering"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: unreadable ?? "Reordered as they land - choose how below" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: "Then choose the new order" }}
       note="The pages are copied with their fonts, images and links, and the document keeps its title and author; bookmarks do not carry over, since they point at page numbers that have just changed. A page named twice comes out once, and a page past the end is skipped with a note."
     />
   );

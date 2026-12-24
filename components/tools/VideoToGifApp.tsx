@@ -147,7 +147,7 @@ export function VideoToGifApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop a video, pick the seconds you want, and get a looping GIF with a palette built from the clip itself, so it does not look like it was made in 1998. Choose the frame rate and the width. Nothing is uploaded."
+      lead="Drop a video, pick the seconds you want, and get a looping GIF with a palette built from the clip itself, so it does not look like it was made in 1998. Choose the frame rate and the width."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}

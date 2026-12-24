@@ -177,7 +177,7 @@ export function InspectFontApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a font file - .ttf, .otf, .woff or a collection - and see what it is: its name and version, its licence and whether it may be embedded, how many glyphs it has, which languages it can set and which characters are missing, its OpenType features and variable axes, with a specimen drawn in it. Nothing is uploaded."
+      lead="Drop a font file - .ttf, .otf, .woff or a collection - and see what it is: its name and version, its licence and whether it may be embedded, how many glyphs it has, which languages it can set and which characters are missing, its OpenType features and variable axes, with a specimen drawn in it."
       queue={queue}
       busyLabel="Reading"
       dropZone={{ accept: ACCEPT, inputLabel: "Choose fonts", headline: "Drop font files here", subhead: ".ttf, .otf, .ttc, .woff and .woff2" }}

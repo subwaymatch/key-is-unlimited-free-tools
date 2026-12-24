@@ -55,7 +55,7 @@ export function ImageToBase64App() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a picture and get it back as a Base64 data URI, with the img tag and the CSS rule to paste it into: for an icon or a small graphic that has to live inside a page, an email or a stylesheet rather than as a file beside it. Nothing is uploaded."
+      lead="Drop a picture and get it back as a Base64 data URI, with the img tag and the CSS rule to paste it into: for an icon or a small graphic that has to live inside a page, an email or a stylesheet rather than as a file beside it."
       queue={queue}
       busyLabel="Encoding"
       dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: "Encoded as they land; copy the text from each card" }}

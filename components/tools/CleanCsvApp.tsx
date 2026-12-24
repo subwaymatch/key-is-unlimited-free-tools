@@ -3,13 +3,11 @@
 import { useMemo, useState } from "react";
 
 import { cleanRows, DEFAULT_CLEAN_OPTIONS, type CleanOptions } from "@/lib/data/clean";
-import { CsvParser, csvLine, describeDelimiter, detectDelimiter } from "@/lib/data/csv";
-import { formatBytes } from "@/lib/format-utils";
-import { fileChunks } from "@/lib/images/run";
+import { csvLine, describeDelimiter } from "@/lib/data/csv";
+import { CSV_ACCEPT, readCsvRows, rejectNonCsv } from "@/lib/data/readCsv";
 import { fileExtension, fileStem } from "@/lib/mediaTypes";
 import { storageKey, useStoredSettings } from "@/lib/persist";
-import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
-import { decodeChunks, detectEncoding, looksBinary } from "@/lib/text/encoding";
+import type { PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
 
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
@@ -18,8 +16,6 @@ import { RadioCards } from "../ui/RadioCards";
 import styles from "../Settings.module.css";
 
 const tool = requireTool("clean-csv");
-
-const ACCEPT = ".csv,.tsv,.tab,.txt,text/csv,text/tab-separated-values,text/plain";
 
 type Step = "trim" | "dropEmptyRows" | "dedupe" | "dropEmptyColumns";
 
@@ -47,28 +43,9 @@ export function CleanCsvApp() {
     () => ({
       key: "clean-csv",
       settings,
-      reject: (file) => (file.size === 0 ? { message: "This file is empty.", hint: "It is 0 bytes, so there are no rows in it." } : null),
+      reject: rejectNonCsv,
       run: async (file, current, report, signal) => {
-        report("Looking at the first lines...", null);
-        const sample = new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer());
-        if (looksBinary(sample)) throw new PlainError("This is not a text file.", "It has bytes no text file has. A workbook wants Excel to CSV first.");
-        const encoding = detectEncoding(sample);
-        const delimiter = detectDelimiter(new TextDecoder(encoding.encoding).decode(sample));
-        const parser = new CsvParser(delimiter);
-        const rows: string[][] = [];
-        let done = 0;
-        async function* counted() {
-          for await (const chunk of fileChunks(file, 4 * 1024 * 1024)) {
-            done += chunk.length;
-            report(`Reading... ${formatBytes(done)} of ${formatBytes(file.size)}, ${rows.length.toLocaleString("en")} rows`, done / file.size);
-            yield chunk;
-          }
-        }
-        for await (const text of decodeChunks(counted(), encoding.encoding)) {
-          if (signal.aborted) throw new PlainError("Cancelled.");
-          rows.push(...parser.push(text));
-        }
-        rows.push(...parser.end());
+        const { rows, delimiter, encoding } = await readCsvRows(file, report, signal);
         if (rows.length === 0) return { outputs: [], nothing: { message: "No rows were found.", hint: "The file has no lines with anything on them." } };
         report("Cleaning...", null);
         const result = cleanRows(rows, current);
@@ -79,7 +56,7 @@ export function CleanCsvApp() {
         if (result.emptyRows > 0) changes.push(`${result.emptyRows.toLocaleString("en")} empty ${result.emptyRows === 1 ? "row" : "rows"} dropped`);
         if (result.emptyColumns.length > 0) changes.push(`${result.emptyColumns.length} empty ${result.emptyColumns.length === 1 ? "column" : "columns"} dropped (${result.emptyColumns.join(", ")})`);
         if (result.padded > 0) changes.push(`${result.padded.toLocaleString("en")} short ${result.padded === 1 ? "row" : "rows"} padded to the full width`);
-        if (changes.length === 0) return { facts, outputs: [], nothing: { message: "This file is already clean.", hint: "Nothing ticked above found anything to change." } };
+        if (changes.length === 0) return { facts, outputs: [], nothing: { message: "This file is already clean.", hint: "None of the ticked steps found anything to change." } };
         const body = `${result.rows.map((row) => csvLine(row, delimiter)).join("\r\n")}\r\n`;
         const extension = fileExtension(file.name) === "tsv" || delimiter === "\t" ? "tsv" : "csv";
         return {
@@ -95,7 +72,7 @@ export function CleanCsvApp() {
   const toolSettings: PlainSettings = {
     title: "What to clean",
     defaultOpen: true,
-    invalid: () => (chosen.length === 0 ? "Tick at least one step before adding a file." : null),
+    invalid: () => (chosen.length === 0 ? "Tick at least one step." : null),
     summary: () => `${chosen.map((step) => STEPS.find((entry) => entry.value === step)?.label.toLowerCase()).join(", ")}; ${settings.header ? "first row is the header" : "no header"}`,
     render: () => (
       <>
@@ -123,11 +100,11 @@ export function CleanCsvApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a CSV and get it back tidied: cells trimmed of stray spaces, duplicate rows removed, empty rows and empty columns dropped, every row the same width, written back with the delimiter it came with. Nothing is uploaded."
+      lead="Drop a CSV and get it back tidied: cells trimmed of stray spaces, duplicate rows removed, empty rows and empty columns dropped, every row the same width, written back with the delimiter it came with."
       queue={queue}
       settings={toolSettings}
       busyLabel="Cleaning"
-      dropZone={{ accept: ACCEPT, inputLabel: "Choose CSV files", headline: "Drop CSV or TSV files here", subhead: "Cleaned as they land - tick the steps below" }}
+      dropZone={{ accept: CSV_ACCEPT, inputLabel: "Choose CSV files", headline: "Drop CSV or TSV files here", subhead: "Cleaned as they land - tick the steps below" }}
       note="Two rows are duplicates when every cell matches exactly, after trimming when that is on, so a row that differs only in capitalisation stays. The card counts what changed; a file that needed nothing is reported rather than written. The whole table is held in memory, so a file of a few hundred megabytes needs that much room in the browser."
     />
   );

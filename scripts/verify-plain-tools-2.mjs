@@ -347,11 +347,17 @@ async function main() {
     check("the file says AES-256", protectedPdf.bytes.toString("latin1").includes("/AESV3"));
     await shot("protect-pdf");
 
-    log("\nUnlock PDF - with the password, then a wrong one:");
+    log("\nUnlock PDF - asked on the card: a wrong password, then the right one:");
     await open("unlock-pdf");
-    await page.getByLabel("Password", { exact: true }).fill("s3cret pass");
     await drop(protectedPdf.path);
     const unlockCard = cardFor("plain-protected.pdf");
+    const askedFor = unlockCard.getByLabel("Password of plain-protected.pdf");
+    await askedFor.fill("wrong");
+    await askedFor.press("Enter");
+    await unlockCard.getByText(/That password does not open this PDF/).waitFor({ timeout: 30_000 });
+    check("a wrong password is refused, and asked for again", (await askedFor.count()) === 1);
+    await askedFor.fill("s3cret pass");
+    await unlockCard.getByRole("button", { name: "Try again" }).click();
     await done(unlockCard);
     const unlockText = await unlockCard.innerText();
     check("names the encryption and the restriction", /AES-256/.test(unlockText) && /no copying text/.test(unlockText), unlockText.slice(0, 300));
@@ -359,12 +365,6 @@ async function main() {
     const unlockedDocument = await PDFDocument.load(unlocked.bytes);
     check("the copy opens without a password, all three pages there", !unlockedDocument.isEncrypted && unlockedDocument.getPageCount() === 3 && unlockedDocument.getTitle() === "Secret plans");
     check("and PDF.js reads its text", (await pdfText(unlocked.bytes)).pages[2] === "Page 3 says hello");
-    await openSettings(/^Password/);
-    await page.getByLabel("Password", { exact: true }).fill("wrong");
-    await drop(protectedPdf.path);
-    const wrongCard = cardFor("plain-protected.pdf");
-    await wrongCard.getByText("Failed", { exact: true }).waitFor({ timeout: 30_000 });
-    check("a wrong password is refused", /That password does not open this PDF/.test(await wrongCard.innerText()));
     await shot("unlock-pdf");
 
     // ---- Forms, e-books, e-mail ------------------------------------------

@@ -10,7 +10,7 @@
 import { BURN_FONT_PATH } from "./burn";
 import { pictureAudioArgs, pictureContainer } from "./picture";
 import type { OutputFormat, ScratchFile } from "./types";
-import { containerArgs, estimateEncodedBytes, H264_ENCODE, sizeBlocker } from "./video";
+import { containerArgs, estimateEncodedBytes, EVEN_FRAME, h264Filters, H264_ENCODE, hasOddSide, sizeBlocker } from "./video";
 
 export type WatermarkPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right" | "center";
 
@@ -27,6 +27,8 @@ export interface WatermarkImage {
   bytes: Uint8Array;
   mimeType: string;
   key: string;
+  /** The height it is drawn at, as a share of the frame's, in place of a share of its width. */
+  ofHeight?: number;
 }
 
 export interface WatermarkSettings {
@@ -104,21 +106,29 @@ export function textPosition(position: WatermarkPosition, margin: number): { x: 
  * video), while main_w, main_h and mdar are the picture being scaled. A
  * width written as main_w*0.2 is a fifth of the logo's own width - a
  * 16-pixel mark on a 4K frame - which is what the browser run measured.
+ *
+ * A line of text drawn as a picture is sized by the frame's height instead,
+ * the way drawtext sizes one: a long line is wide, not small.
  */
-export function imageWatermarkGraph(settings: WatermarkSettings): string {
+export function imageWatermarkGraph(settings: WatermarkSettings, odd = false, ofHeight?: number): string {
   const { x, y } = overlayPosition(settings.position, settings.margin);
+  const scaled = ofHeight === undefined ? `w='iw*${settings.size}':h='ow/mdar'` : `w='oh*mdar':h='ih*${ofHeight}'`;
   return (
     `[1:v]format=rgba,colorchannelmixer=aa=${settings.opacity}[mark];` +
-    `[mark][0:v:0]scale2ref=w='iw*${settings.size}':h='ow/mdar'[scaled][base];` +
-    `[base][scaled]overlay=x='${x}':y='${y}':format=auto[v]`
+    `[mark][0:v:0]scale2ref=${scaled}[scaled][base];` +
+    `[base][scaled]overlay=x='${x}':y='${y}':format=auto${odd ? `,${EVEN_FRAME}` : ""}[v]`
   );
 }
 
-/** The filter for a line of text, white with a dark edge so it reads on anything. */
+/**
+ * The filter for a line of text, white with a dark edge so it reads on
+ * anything. Without expansion=none drawtext reads "%" as the start of a
+ * variable, and "100% organic" draws nothing at all.
+ */
 export function textWatermarkFilter(settings: WatermarkSettings): string {
   const { x, y } = textPosition(settings.position, settings.margin);
   return (
-    `drawtext=fontfile=${BURN_FONT_PATH}:textfile=${WATERMARK_TEXT_PATH}:fontsize=h*${settings.size / 4}` +
+    `drawtext=fontfile=${BURN_FONT_PATH}:textfile=${WATERMARK_TEXT_PATH}:expansion=none:fontsize=h*${textShare(settings)}` +
     `:fontcolor=white@${settings.opacity}:borderw=2:bordercolor=black@${settings.opacity}:x='${x}':y='${y}'`
   );
 }
@@ -136,7 +146,7 @@ export function imageWatermarkFormat(image: WatermarkImage, settings: WatermarkS
     plan(probe, context) {
       const container = pictureContainer(probe, context);
       return {
-        args: ["-i", path, "-filter_complex", imageWatermarkGraph(settings), "-map", "[v]", "-map", "0:a:0?", "-sn", "-dn", ...H264_ENCODE, "-crf", "20", ...pictureAudioArgs(probe, container), ...containerArgs(container)],
+        args: ["-i", path, "-filter_complex", imageWatermarkGraph(settings, hasOddSide(probe.video), image.ofHeight), "-map", "[v]", "-map", "0:a:0?", "-sn", "-dn", ...H264_ENCODE, "-crf", "20", ...pictureAudioArgs(probe, container), ...containerArgs(container)],
         scratchFiles,
         ...container,
         mode: "encode",
@@ -151,6 +161,11 @@ export function imageWatermarkFormat(image: WatermarkImage, settings: WatermarkS
   };
 }
 
+/** The font size of a line of text, as a share of the frame's height. */
+export function textShare(settings: WatermarkSettings): number {
+  return settings.size / 4;
+}
+
 /** A line of text drawn on every frame. */
 export function textWatermarkFormat(text: string, font: Uint8Array, settings: WatermarkSettings): OutputFormat {
   const line = text.replace(/\r?\n/g, " ").trim();
@@ -163,7 +178,7 @@ export function textWatermarkFormat(text: string, font: Uint8Array, settings: Wa
     plan(probe, context) {
       const container = pictureContainer(probe, context);
       return {
-        args: ["-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn", "-vf", textWatermarkFilter(settings), ...H264_ENCODE, "-crf", "20", ...pictureAudioArgs(probe, container), ...containerArgs(container)],
+        args: ["-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn", ...h264Filters(probe.video, textWatermarkFilter(settings)), ...H264_ENCODE, "-crf", "20", ...pictureAudioArgs(probe, container), ...containerArgs(container)],
         scratchFiles: [
           { path: BURN_FONT_PATH, contents: font },
           { path: WATERMARK_TEXT_PATH, contents: line },
@@ -176,7 +191,7 @@ export function textWatermarkFormat(text: string, font: Uint8Array, settings: Wa
     },
     blocker(probe, context) {
       if (!probe.video) return { message: "This file has no picture to mark.", hint: "It is audio only.", retryable: false };
-      if (!line) return { message: "There is no text to draw.", hint: "Type the watermark in the panel above.", retryable: false };
+      if (!line) return { message: "There is no text to draw.", hint: "Type the watermark in the settings.", retryable: false };
       return sizeBlocker(estimateEncodedBytes(probe, context, 160), "The watermarked video");
     },
   };

@@ -142,7 +142,7 @@ export function ExcelToJsonApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop an .xlsx workbook and get every sheet back as JSON: an array of objects keyed by the header row, numbers as numbers and dates as dates, or one object per line for tools that stream. Nothing is uploaded."
+      lead="Drop an .xlsx workbook and get every sheet back as JSON: an array of objects keyed by the header row, numbers as numbers and dates as dates, or one object per line for tools that stream."
       queue={queue}
       settings={toolSettings}
       busyLabel="Converting"

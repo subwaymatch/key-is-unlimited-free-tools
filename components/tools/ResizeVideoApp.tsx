@@ -148,7 +148,7 @@ export function ResizeVideoApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop a video and get it back smaller - 1080p, 720p, half size - or cropped to a shape: vertical for Stories and Shorts, square for a feed, 16:9 for everything else. The picture is scaled cleanly and never enlarged; the audio is copied untouched. Nothing is uploaded, however large the file."
+      lead="Drop a video and get it back smaller - 1080p, 720p, half size - or cropped to a shape: vertical for Stories and Shorts, square for a feed, 16:9 for everything else. The picture is scaled cleanly and never enlarged; the audio is copied untouched. The file can be any size."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}

@@ -199,3 +199,10 @@ describe("outlines", () => {
     expect(await countOutline(await loadPdf(again))).toBe(1);
   });
 });
+
+describe("a contents page pasted as bookmarks", () => {
+  it("takes the page from the end when the line starts with a section number", () => {
+    const { items } = parseOutline("1 Introduction ..... 3\n1.2 Background ..... 5\n2.1 Method 7\n4 Results\n", 10);
+    expect(items.map(({ title, page }) => [title, page + 1])).toEqual([["1 Introduction", 3], ["1.2 Background", 5], ["2.1 Method", 7], ["Results", 4]]);
+  });
+});

@@ -1,10 +1,13 @@
 "use client";
 
+import { useMemo } from "react";
+
 import { OUTPUT_FORMATS } from "@/lib/engine/formats";
 import { MEDIA_ACCEPT } from "@/lib/mediaTypes";
 import type { ToolFeatures } from "@/lib/toolFeatures";
 import { requireTool } from "@/lib/tools";
 import type { QueueOptions } from "@/lib/useConversionQueue";
+import { conversionTool, type ConversionPageProps } from "@/lib/variant";
 
 import { FormatPicker } from "../FormatPicker";
 import { ToolApp, type ToolSettings } from "../ToolApp";
@@ -60,12 +63,13 @@ const SETTINGS: ToolSettings = {
  * audio job there is, and it deserves a page that says so rather than one
  * about videos that happens to accept a WAV.
  */
-export function ConvertAudioApp() {
+export function ConvertAudioApp({ page }: { page?: ConversionPageProps }) {
+  const queue = useMemo(() => (page ? { ...QUEUE, key: page.slug } : QUEUE), [page]);
   return (
     <ToolApp
-      tool={tool}
-      lead="Drop a WAV, FLAC, M4A, OGG, Opus, MP3 or any other audio file - or a video, whose soundtrack is taken - and get it back as MP3, M4A, WAV, FLAC or Opus, whole or clipped to a range. A file already in the format you ask for is copied rather than re-encoded, so nothing is lost. Nothing is uploaded, however large the file."
-      queue={QUEUE}
+      tool={conversionTool(tool, page)}
+      lead={page?.lead ?? "Drop a WAV, FLAC, M4A, OGG, Opus, MP3 or any other audio file - or a video, whose soundtrack is taken - and get it back as MP3, M4A, WAV, FLAC or Opus, whole or clipped to a range. A file already in the format you ask for is copied rather than re-encoded, so nothing is lost. The file can be any size."}
+      queue={queue}
       features={FEATURES}
       settings={SETTINGS}
       dropZone={{

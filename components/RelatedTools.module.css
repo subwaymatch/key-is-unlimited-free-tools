@@ -32,6 +32,42 @@
   text-underline-offset: 3px;
 }
 
+/* Links in a row, for a list whose names say it all. */
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.names a {
+  font-weight: 500;
+  color: var(--link);
+}
+
+.names a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.about {
+  margin-top: 0.875rem;
+}
+
+.about dt {
+  font-weight: 600;
+}
+
+.about dd {
+  margin: 0.25rem 0 0;
+  max-width: 44rem;
+  color: var(--muted-foreground);
+}
+
+.about dd + dt {
+  margin-top: 1rem;
+}
+
 .list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));

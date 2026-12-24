@@ -57,11 +57,11 @@ export function ExtractZipApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a ZIP archive and see every file inside with its size, each one a click away, or all of them at once - on a phone, a locked-down laptop or anywhere else with nothing installed. Nothing is uploaded."
+      lead="Drop a ZIP archive and see every file inside with its size, each one a click away, or all of them at once - on a phone, a locked-down laptop or anywhere else with nothing installed."
       queue={queue}
       busyLabel="Unpacking"
       dropZone={{ accept: ".zip,application/zip,application/x-zip-compressed", inputLabel: "Choose ZIP files", headline: "Drop ZIP files here", subhead: "Unpacked as they land; every file inside is listed" }}
-      note="The archive is unpacked in memory, so one that holds several gigabytes needs that much room in the browser. Password-protected archives and ZIP64 archives - the kind past 4 GB - are not opened, and say so. Folder structure is shown in each file's name; the files themselves save flat, since a browser download is one file at a time."
+      note="The archive is unpacked in memory, so one that holds several gigabytes needs that much room in the browser. Password-protected archives are not opened, and say so. Folder structure is shown in each file's name; the files themselves save flat, since a browser download is one file at a time."
     />
   );
 }

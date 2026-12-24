@@ -6,7 +6,7 @@ import { BLANK_DPI, BLANK_OPTIONS, describePages, inkShare, isBlank, type BlankS
 import { pagePixels } from "@/lib/pdf/extract";
 import { PDF_ACCEPT, pdfBlob, pdfName, rejectNonPdf } from "@/lib/pdf/files";
 import { describePdf, loadPdf, removePages } from "@/lib/pdf/pages";
-import { closePdf, openPdf } from "@/lib/pdf/render";
+import { closePdf, openPdf, pageSaysSomething, renderPage } from "@/lib/pdf/render";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -35,32 +35,49 @@ export function RemoveBlankPagesApp() {
       key: "remove-blank-pages",
       settings,
       reject: rejectNonPdf,
-      run: async (file, current, report, signal) => {
+      run: async (file, current, report, signal, answer) => {
         report("Opening...", null);
         const bytes = new Uint8Array(await file.arrayBuffer());
         const source = await loadPdf(bytes);
         const count = source.getPageCount();
         const facts = [describePdf(source)];
+        if (Array.isArray(answer)) {
+          const blank = answer as number[];
+          if (blank.length === count) throw new PlainError("That is every page of the PDF.", "There would be nothing left. Leave at least one page.", { retryable: true });
+          report("Writing...", null);
+          const out = await removePages(source, blank);
+          return {
+            facts,
+            notes: [`${blank.length} ${blank.length === 1 ? "page" : "pages"} removed: ${describePages(blank)}.`],
+            outputs: [{ label: "Without the blank pages", fileName: pdfName(file, "-no-blank-pages"), blob: pdfBlob(out), kind: "pdf", note: `${count - blank.length} ${count - blank.length === 1 ? "page" : "pages"} left of ${count}` }],
+          };
+        }
+        const pictures: { index: number; label: string; picture: Blob }[] = [];
         const rendered = await openPdf(bytes.slice());
-        const blank: number[] = [];
         try {
           for (let index = 0; index < count; index += 1) {
             if (signal.aborted) throw new PlainError("Cancelled.");
             report(`Looking at page ${index + 1} of ${count}...`, index / count);
             const pixels = await pagePixels(rendered, index, BLANK_DPI);
-            if (isBlank(inkShare(pixels.data, pixels.width, pixels.height), current.sensitivity)) blank.push(index);
+            if (!isBlank(inkShare(pixels.data, pixels.width, pixels.height), current.sensitivity)) continue;
+            if (await pageSaysSomething(rendered, index)) continue;
+            pictures.push({ index, label: `Page ${index + 1}`, picture: (await renderPage(rendered, index, BLANK_DPI, "image/png", null)).blob });
           }
         } finally {
           await closePdf(rendered);
         }
-        if (blank.length === 0) return { facts, outputs: [], nothing: { message: "No page in this PDF is blank.", hint: "Every page has something on it at this sensitivity. A looser one counts a page with only a speck or a page number as blank." } };
-        if (blank.length === count) return { facts, outputs: [], nothing: { message: "Every page in this PDF is blank.", hint: "There would be nothing left. If the pages are not blank, the sensitivity is too loose." } };
-        report("Writing...", null);
-        const out = await removePages(source, blank);
+        if (pictures.length === 0) return { facts, outputs: [], nothing: { message: "No page in this PDF is blank.", hint: "Every page has something on it at this sensitivity. A looser one counts a page with only specks or a punch hole as blank; a page with text on it is never blank." } };
         return {
           facts,
-          notes: [`${blank.length} blank ${blank.length === 1 ? "page" : "pages"} removed: ${describePages(blank)}.`],
-          outputs: [{ label: "Without the blank pages", fileName: pdfName(file, "-no-blank-pages"), blob: pdfBlob(out), kind: "pdf", note: `${count - blank.length} ${count - blank.length === 1 ? "page" : "pages"} left of ${count}` }],
+          ask: {
+            kind: "pages",
+            message: pictures.length === 1 ? "1 page looks blank." : `${pictures.length} pages look blank.`,
+            hint: "Click a page to keep it. Nothing is removed until you press the button.",
+            pages: pictures,
+            noun: "page",
+            verb: "Remove",
+          },
+          outputs: [],
         };
       },
     }),
@@ -81,12 +98,12 @@ export function RemoveBlankPagesApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a scanned PDF and get it back without its blank pages: the backs of single-sided sheets a duplex scanner adds, the separator sheets, the empty page at the end. Each page is drawn and its ink measured, so a page with a speck of scanner noise still counts as blank. Nothing is uploaded."
+      lead="Drop a scanned PDF and get it back without its blank pages: the backs of single-sided sheets a duplex scanner adds, the separator sheets, the empty page at the end. You see the pages found before any of them goes, and a page with text on it is never one of them."
       queue={queue}
       settings={toolSettings}
       busyLabel="Looking"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: "Their blank pages are found and removed as they land" }}
-      note="Every page is drawn small by PDF.js and the share of dark pixels counted: under the threshold chosen above, the page goes. A page carrying nothing but a page number or a punch hole is a judgement call, which is what the sensitivity is for; the card names the pages removed so the call can be checked. The pages that stay are copied as they are, nothing redrawn."
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: "You see the blank pages before they are removed" }}
+      note="Every page is drawn small by PDF.js and the share of dark pixels counted: under the threshold chosen above, the page is shown to you as blank. A page with text that can be selected, a form field or a comment never is, however little ink it has. The pages that stay are copied as they are, nothing redrawn."
     />
   );
 }

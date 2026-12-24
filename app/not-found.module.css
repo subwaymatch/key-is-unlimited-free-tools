@@ -44,6 +44,10 @@
   text-wrap: pretty;
 }
 
+.categories {
+  margin-bottom: 2.5rem;
+}
+
 .list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));

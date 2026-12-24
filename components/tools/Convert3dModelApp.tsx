@@ -135,7 +135,7 @@ export function Convert3dModelApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a 3D model - STL, OBJ, PLY, glTF (.glb) or 3MF - and get it back in another of them: 3MF or STL for a slicer, glTF for the web, OBJ for Blender. Units can be changed on the way, and the model is kept upright. Nothing is uploaded."
+      lead="Drop a 3D model - STL, OBJ, PLY, glTF (.glb) or 3MF - and get it back in another of them: 3MF or STL for a slicer, glTF for the web, OBJ for Blender. Units can be changed on the way, and the model is kept upright."
       queue={queue}
       settings={toolSettings}
       busyLabel="Converting"

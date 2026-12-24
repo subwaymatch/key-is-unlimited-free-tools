@@ -283,6 +283,39 @@ describe("the combine queue", () => {
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   });
 
+  it("keeps showing the run when a file is added during it", async () => {
+    let finish!: (value: PlainResult) => void;
+    const run = vi.fn(() => new Promise<PlainResult>((resolve) => (finish = resolve)));
+    const hook = renderHook(() => useCombineQueue({ key: "during", run, settings: {} }));
+    act(() => hook.result.current.addFiles([file("a.pdf"), file("b.pdf")]));
+    act(() => void hook.result.current.run());
+    await waitFor(() => expect(hook.result.current.status).toBe("working"));
+    act(() => hook.result.current.addFiles([file("c.pdf")]));
+    expect(hook.result.current.status).toBe("working");
+    await act(async () => finish({ outputs: [{ label: "Out", fileName: "out.pdf", blob: new Blob(["x"]), kind: "file" }] }));
+    await waitFor(() => expect(hook.result.current.status).not.toBe("working"));
+  });
+
+  it("asks before the page is closed on a run, and not after", async () => {
+    const asks = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    let finish!: (value: PlainResult) => void;
+    const hook = renderHook(() => useCombineQueue({ key: "unload", run: () => new Promise<PlainResult>((resolve) => (finish = resolve)), settings: {} }));
+    act(() => hook.result.current.addFiles([file("a.pdf")]));
+    expect(asks()).toBe(false);
+    act(() => void hook.result.current.run());
+    await waitFor(() => expect(hook.result.current.status).toBe("working"));
+    expect(asks()).toBe(true);
+    await act(async () => finish({ outputs: [] }));
+    await waitFor(() => expect(asks()).toBe(false));
+  });
+
+  it("never shows a programming error as the reason", async () => {
+    const hook = renderHook(() => useCombineQueue({ key: "raw", settings: {}, run: async () => { throw new TypeError("Cannot read properties of undefined (reading 'x')"); } }));
+    act(() => hook.result.current.addFiles([file("a.pdf")]));
+    await act(async () => hook.result.current.run());
+    expect(JSON.stringify(hook.result.current.error)).not.toMatch(/properties of undefined/);
+  });
+
   it("reports a failed run on the whole job", async () => {
     const run = vi.fn(async () => {
       throw new PlainError("Broke.", "Why.");

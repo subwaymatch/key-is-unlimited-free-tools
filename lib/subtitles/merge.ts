@@ -65,7 +65,7 @@ export function combineCues(primary: readonly Cue[], secondary: readonly Cue[]):
     cues.push({ ...cue, text: extra ? `${cue.text}\n${extra}` : cue.text });
   }
 
-  cues.push(...remaining);
+  for (const cue of remaining) cues.push(cue);
   return { cues: cues.sort(byStart), unmatched: remaining.length };
 }
 

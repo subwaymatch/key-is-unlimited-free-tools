@@ -11,7 +11,7 @@
  *
  * Pure, on byte arrays; the ZIP goes through fflate.
  */
-import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { strFromU8, strToU8, unzipSync, Zip, ZipDeflate } from "fflate";
 
 import { typedValue } from "./csv";
 
@@ -123,15 +123,32 @@ function cellXml(ref: string, raw: string, typed: boolean, style: number): strin
   return `<c r="${ref}"${styleAttribute} t="inlineStr"><is><t xml:space="preserve">${escapeXml(text)}</t></is></c>`;
 }
 
+/** Rows of XML made into one string at a time. */
+const ROWS_AT_ONCE = 2_000;
+
+/**
+ * The worksheet XML for a sheet's rows, in pieces.
+ *
+ * Never one string: a browser's longest is about half a gigabyte, and a
+ * sheet of a few million cells is more than that.
+ */
+export function* sheetXmlPieces(rows: readonly (readonly string[])[], options: WriteOptions): Generator<string> {
+  yield '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+  for (let from = 0; from < rows.length; from += ROWS_AT_ONCE) {
+    const parts: string[] = [];
+    for (let rowIndex = from; rowIndex < Math.min(rows.length, from + ROWS_AT_ONCE); rowIndex += 1) {
+      const style = options.boldHeader && rowIndex === 0 ? 1 : 0;
+      const cells = rows[rowIndex].map((raw, columnIndex_) => cellXml(`${columnLetter(columnIndex_)}${rowIndex + 1}`, raw, options.typed, style)).join("");
+      parts.push(`<row r="${rowIndex + 1}">${cells}</row>`);
+    }
+    yield parts.join("");
+  }
+  yield "</sheetData></worksheet>";
+}
+
 /** The worksheet XML for a sheet's rows. */
 export function sheetXml(rows: readonly (readonly string[])[], options: WriteOptions): string {
-  const parts = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'];
-  rows.forEach((row, rowIndex) => {
-    const cells = row.map((raw, columnIndex_) => cellXml(`${columnLetter(columnIndex_)}${rowIndex + 1}`, raw, options.typed, options.boldHeader && rowIndex === 0 ? 1 : 0)).join("");
-    parts.push(`<row r="${rowIndex + 1}">${cells}</row>`);
-  });
-  parts.push("</sheetData></worksheet>");
-  return parts.join("");
+  return [...sheetXmlPieces(rows, options)].join("");
 }
 
 const CONTENT_TYPES = (count: number) =>
@@ -189,10 +206,34 @@ export function buildXlsx(sheets: readonly SheetToWrite[], options: WriteOptions
     ].join(""),
   );
   files["xl/styles.xml"] = strToU8(STYLES);
-  sheets.forEach((sheet, index) => {
-    files[`xl/worksheets/sheet${index + 1}.xml`] = strToU8(sheetXml(sheet.rows, options));
+  // The parts around the sheets are small and the sheets are not, so each
+  // sheet goes into the archive a piece at a time.
+  const chunks: Uint8Array[] = [];
+  let failure: Error | null = null;
+  const zip = new Zip((error, chunk) => {
+    if (error) failure ??= error;
+    else chunks.push(chunk);
   });
-  return zipSync(files, { level: 6 });
+  for (const [name, bytes] of Object.entries(files)) {
+    const entry = new ZipDeflate(name, { level: 6 });
+    zip.add(entry);
+    entry.push(bytes, true);
+  }
+  sheets.forEach((sheet, index) => {
+    const entry = new ZipDeflate(`xl/worksheets/sheet${index + 1}.xml`, { level: 6 });
+    zip.add(entry);
+    for (const piece of sheetXmlPieces(sheet.rows, options)) entry.push(strToU8(piece), false);
+    entry.push(new Uint8Array(0), true);
+  });
+  zip.end();
+  if (failure) throw failure;
+  const out = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0));
+  let at = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, at);
+    at += chunk.length;
+  }
+  return out;
 }
 
 /* ---- Reading ------------------------------------------------------------ */
@@ -228,7 +269,8 @@ function attributes(text: string): Map<string, string> {
 /** The text of every `<t>` inside an element, joined: a rich-text string is several runs. */
 function textOf(inner: string): string {
   let text = "";
-  for (const match of inner.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)) text += unescapeXml(match[1]);
+  // The reading Excel keeps beside Japanese text is not part of it.
+  for (const match of inner.replace(/<rPh\b[\s\S]*?<\/rPh>/g, "").matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)) text += unescapeXml(match[1]);
   // Excel writes a return as this escape inside a string.
   return text.replace(/_x000D_/g, "\r");
 }
@@ -317,12 +359,12 @@ export function readSheetXml(xml: string, shared: readonly string[], dateStyles:
   let maxColumn = -1;
   let maxRow = -1;
   let fallbackRow = 0;
-  for (const rowMatch of xml.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
+  for (const rowMatch of xml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
     const rowAttrs = attributes(rowMatch[1]);
     const rowIndex = rowAttrs.has("r") ? Number(rowAttrs.get("r")) - 1 : fallbackRow;
     fallbackRow = rowIndex + 1;
     let fallbackColumn = 0;
-    for (const cellMatch of rowMatch[2].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+    for (const cellMatch of (rowMatch[2] ?? "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       const attrs = attributes(cellMatch[1]);
       const ref = attrs.get("r");
       const parsed = ref ? parseCellRef(ref) : null;

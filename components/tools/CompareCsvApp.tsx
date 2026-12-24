@@ -111,7 +111,7 @@ export function CompareCsvApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop two versions of a CSV - last month's export and this month's, a price list before and after - and get the rows that were added, removed or changed, with each changed cell written old -> new. Nothing is uploaded."
+      lead="Drop two versions of a CSV - last month's export and this month's, a price list before and after - and get the rows that were added, removed or changed, with each changed cell written old -> new."
       queue={queue}
       settings={toolSettings}
       action="Compare the files"

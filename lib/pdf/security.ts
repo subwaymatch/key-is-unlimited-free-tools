@@ -495,6 +495,21 @@ async function recoverObjectStreams(pdf: PdfLib, context: PDFContextType, decryp
   return plain;
 }
 
+/** The PDF needs a password that was not given, or was given wrong. The visitor can put either right. */
+export class PasswordError extends PlainError {
+  readonly wrong: boolean;
+
+  constructor(wrong: boolean) {
+    super(
+      wrong ? "That password does not open this PDF." : "This PDF needs its password to open.",
+      `${wrong ? "Check the case and the keyboard layout. " : ""}Either password works: the one that opens it, or the owner's.`,
+      { retryable: true },
+    );
+    this.name = "PasswordError";
+    this.wrong = wrong;
+  }
+}
+
 /** A copy of an encrypted PDF with the encryption taken off, given either password. */
 export async function unlockPdf(bytes: Uint8Array, password: string, report?: PlainReport): Promise<UnlockResult | null> {
   const { pdf, document, context } = await loadEncrypted(bytes);
@@ -508,10 +523,7 @@ export async function unlockPdf(bytes: Uint8Array, password: string, report?: Pl
   const openedWithoutPassword = opened !== null && !opened.owner;
   if (password !== "") opened = (await fileKey(password, handler)) ?? (openedWithoutPassword ? opened : null);
   if (!opened) {
-    throw new PlainError(
-      password === "" ? "This PDF needs its password to open." : "That password does not open this PDF.",
-      password === "" ? "Type it in the settings above and drop the file again. Either password works: the one that opens it, or the owner's." : "Check the case and the keyboard layout. Either password works: the one that opens it, or the owner's.",
-    );
+    throw new PasswordError(password !== "");
   }
   const key = opened.key;
   const fileCryptoKey = handler.r >= 5 ? aesKey(key) : null;

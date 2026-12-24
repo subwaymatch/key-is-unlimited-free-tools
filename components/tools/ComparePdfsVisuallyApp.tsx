@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 
 import { encodeCanvas } from "@/lib/images/canvas";
 import { describeShare, DIFF_TOLERANCES, type DiffTolerance } from "@/lib/images/shape";
+import { context2d, makeCanvas } from "@/lib/images/surface";
 import { fileStem } from "@/lib/mediaTypes";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type CombineOptions } from "@/lib/plainQueue";
@@ -32,8 +33,8 @@ function isSettings(value: unknown): value is VisualSettings {
 }
 
 async function png(pixels: Uint8ClampedArray<ArrayBuffer>, width: number, height: number): Promise<Uint8Array> {
-  const canvas = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(width, height) : Object.assign(document.createElement("canvas"), { width, height });
-  (canvas.getContext("2d") as CanvasRenderingContext2D).putImageData(new ImageData(pixels, width, height), 0, 0);
+  const canvas = makeCanvas(width, height);
+  context2d(canvas).putImageData(new ImageData(pixels, width, height), 0, 0);
   return new Uint8Array(await (await encodeCanvas(canvas, "image/png")).arrayBuffer());
 }
 
@@ -115,7 +116,7 @@ export function ComparePdfsVisuallyApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop two versions of a PDF - a contract before and after, a drawing revision, a proof and its reprint - and see every change as it looks on the page: what was removed in red, what was added in green, page by page. Nothing is uploaded."
+      lead="Drop two versions of a PDF - a contract before and after, a drawing revision, a proof and its reprint - and see every change as it looks on the page: what was removed in red, what was added in green, page by page."
       queue={queue}
       settings={toolSettings}
       action="Compare the two PDFs"

@@ -5,6 +5,7 @@
  * The arithmetic is pure and tested; the drawing needs a canvas.
  */
 import { drawImage, type DecodedImage, type Size } from "./canvas";
+import { type AnyCanvas, context2d, makeCanvas } from "./surface";
 
 /* ---- Crop --------------------------------------------------------------- */
 
@@ -53,21 +54,11 @@ export function isAlreadyShape(size: Size, aspect: { width: number; height: numb
   return rect.width === size.width && rect.height === size.height;
 }
 
-type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
-
-function makeCanvas(width: number, height: number): AnyCanvas {
-  if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(width, height);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  return canvas;
-}
-
 /** The rectangle of the picture, drawn at a size. */
 export function drawCrop(image: DecodedImage, rect: CropRect, size: Size, background: string | null): AnyCanvas {
   // The crop is a picture of its own; the size-stepping draw works on it.
   const cropped = makeCanvas(rect.width, rect.height);
-  const context = cropped.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+  const context = context2d(cropped);
   context.drawImage(image.source, rect.x, rect.y, rect.width, rect.height, 0, 0, rect.width, rect.height);
   const asImage: DecodedImage = { source: cropped, width: rect.width, height: rect.height, close: () => {} };
   return drawImage(asImage, size, background);
@@ -107,7 +98,7 @@ export function drawExact(image: DecodedImage, target: Size, fit: ExactFit, back
   const plan = exactPlan({ width: image.width, height: image.height }, target, fit);
   const drawn = drawCrop(image, plan.crop, { width: plan.width, height: plan.height }, null);
   const canvas = makeCanvas(target.width, target.height);
-  const context = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+  const context = context2d(canvas);
   if (background) {
     context.fillStyle = background;
     context.fillRect(0, 0, target.width, target.height);
@@ -159,7 +150,7 @@ export function drawImageMark(canvas: AnyCanvas, mark: DecodedImage, style: Mark
   const width = Math.max(1, Math.round(base.width * style.size));
   const height = Math.max(1, Math.round((mark.height / mark.width) * width));
   const { x, y } = markPlacement(base, { width, height }, style.corner, style.margin);
-  const context = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+  const context = context2d(canvas);
   context.save();
   context.globalAlpha = style.opacity;
   context.imageSmoothingQuality = "high";
@@ -171,7 +162,7 @@ export function drawImageMark(canvas: AnyCanvas, mark: DecodedImage, style: Mark
 export function drawTextMark(canvas: AnyCanvas, text: string, style: MarkStyle): void {
   const base = { width: canvas.width, height: canvas.height };
   const fontSize = Math.max(8, Math.round(base.height * style.size * 0.25));
-  const context = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+  const context = context2d(canvas);
   context.save();
   context.font = `600 ${fontSize}px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
   context.textBaseline = "top";

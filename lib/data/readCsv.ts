@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * A CSV or TSV file read whole into rows: the encoding and delimiter
- * worked out from its first 64 KB, the bytes decoded and parsed a piece
- * at a time, and the rows kept.
+ * A CSV or TSV file read whole into rows: the delimiter worked out from
+ * its first 64 KB and the encoding from its first accented letter, the
+ * bytes decoded and parsed a piece at a time, and the rows kept.
  *
  * What the table tools share: merging, splitting, sorting and rewriting
  * a table all want every row in memory, and all want the same care over
@@ -12,7 +12,7 @@
 import { formatBytes } from "../format-utils";
 import { fileChunks } from "../images/run";
 import { PlainError, type FileRejection, type PlainReport } from "../plainQueue";
-import { decodeChunks, detectEncoding, looksBinary, type DetectedEncoding } from "../text/encoding";
+import { decodeChunks, detectFileEncoding, looksBinary, type DetectedEncoding } from "../text/encoding";
 import { CsvParser, detectDelimiter, type Delimiter } from "./csv";
 
 export const CSV_ACCEPT = ".csv,.tsv,.tab,.txt,text/csv,text/tab-separated-values,text/plain";
@@ -33,11 +33,11 @@ export interface CsvSample {
   delimiter: Delimiter;
 }
 
-/** The encoding and delimiter of a file, from its first 64 KB. */
+/** The delimiter of a file, from its first 64 KB, and its encoding, from wherever that shows. */
 export async function sampleCsv(file: File): Promise<CsvSample> {
   const sample = new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer());
   if (looksBinary(sample)) throw new PlainError("This is not a text file.", "It has bytes no text file has. A workbook wants Excel to CSV first.");
-  const encoding = detectEncoding(sample);
+  const encoding = await detectFileEncoding(file);
   const delimiter = detectDelimiter(new TextDecoder(encoding.encoding).decode(sample));
   return { encoding, delimiter };
 }

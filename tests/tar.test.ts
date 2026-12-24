@@ -95,9 +95,14 @@ describe("TAR headers", () => {
   });
 
   it("reads pax records", () => {
-    const records = parsePaxRecords("11 path=ab\n14 size=12345\n");
+    const bytes = (text: string) => new TextEncoder().encode(text);
+    const records = parsePaxRecords(bytes("11 path=ab\n14 size=12345\n"));
     expect(records.get("path")).toBe("ab");
     expect(records.get("size")).toBe("12345");
+    // The length counts bytes, and an accented letter is two of them.
+    const accented = parsePaxRecords(bytes("18 path=caf\u00e9.txt\n14 size=12345\n"));
+    expect(accented.get("path")).toBe("caf\u00e9.txt");
+    expect(accented.get("size")).toBe("12345");
   });
 });
 

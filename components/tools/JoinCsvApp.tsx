@@ -112,7 +112,7 @@ export function JoinCsvApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop two CSVs that share a column - customers and orders, products and prices, an export and a lookup list - and get one table with the second file's columns added to each matching row of the first, the way VLOOKUP or a SQL join does it. Nothing is uploaded."
+      lead="Drop two CSVs that share a column - customers and orders, products and prices, an export and a lookup list - and get one table with the second file's columns added to each matching row of the first, the way VLOOKUP or a SQL join does it."
       queue={queue}
       settings={toolSettings}
       action="Join the files"

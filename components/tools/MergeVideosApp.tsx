@@ -202,7 +202,7 @@ export function MergeVideosApp() {
   return (
     <ToolFrame
       tool={tool}
-      lead="Drop two or more videos, put them in order, and join them into one file. Clips with the same codec, frame size and frame rate are joined without re-encoding, in seconds and losslessly; anything else is re-encoded to fit the first clip. Nothing is uploaded."
+      lead="Drop two or more videos, put them in order, and join them into one file. Clips with the same codec, frame size and frame rate are joined without re-encoding, in seconds and losslessly; anything else is re-encoded to fit the first clip."
       footer={
         <EngineFootnote
           note="A copy needs every clip to match exactly: same codec and profile, same frame size and pixel format, same frame rate, same audio. Clips from one phone or one camera usually do; a mix of sources usually does not, and is re-encoded to H.264 at the first clip's size instead. The output is built in memory and caps out near 1.5 GB, so a join of several long copies may need re-encoding or a shorter list."

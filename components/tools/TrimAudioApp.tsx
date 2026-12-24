@@ -40,7 +40,7 @@ export function TrimAudioApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop an MP3, a WAV, an M4A or any audio file - or a video, whose soundtrack is taken - set the start and the end on the waveform, and cut. The file's own format is cut without re-encoding, so nothing is lost; or take the range as MP3, M4A, WAV, FLAC or Opus. Nothing is uploaded, however long the recording."
+      lead="Drop an MP3, a WAV, an M4A or any audio file - or a video, whose soundtrack is taken - set the start and the end on the waveform, and cut. The file's own format is cut without re-encoding, so nothing is lost; or take the range as MP3, M4A, WAV, FLAC or Opus. The recording can be any length."
       queue={QUEUE}
       features={FEATURES}
       dropZone={{

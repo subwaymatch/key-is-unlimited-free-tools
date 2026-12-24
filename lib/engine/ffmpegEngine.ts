@@ -97,6 +97,15 @@ const WAVEFORM_BUCKETS = 600;
 /** Retained log lines per command, so a chatty run cannot grow without bound. */
 const MAX_LOG_LINES = 400;
 
+/**
+ * Enough of the probe's own output for any file.
+ *
+ * ffmpeg lists the chapters, three lines each, before the streams, so with
+ * the usual cap an audiobook of a hundred and forty chapters was cut off
+ * before its audio track was named, and refused for having none.
+ */
+const MAX_PROBE_LINES = 60_000;
+
 /** Lines an analysis pass may hand back to its plan; the plan's filter keeps these few. */
 const MAX_ANALYSIS_LINES = 200;
 
@@ -619,7 +628,7 @@ export class FFmpegEngine implements AudioExtractor {
     inputPath: string,
     expects: MediaExpectation,
   ): Promise<ProbeResult> {
-    const log = this.#capture();
+    const log = this.#capture(MAX_PROBE_LINES);
     // No output file is given, so ffmpeg prints the stream table and exits
     // non-zero. The exit code carries no information here; the log does.
     try {

@@ -9,7 +9,7 @@ import { fileChunks } from "@/lib/images/run";
 import { fileStem } from "@/lib/mediaTypes";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
-import { decodeChunks, detectEncoding, looksBinary } from "@/lib/text/encoding";
+import { decodeChunks, detectFileEncoding, looksBinary, guessNote } from "@/lib/text/encoding";
 import { requireTool } from "@/lib/tools";
 
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
@@ -47,7 +47,7 @@ export function CsvToExcelApp() {
         report("Looking at the first lines...", null);
         const sample = new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer());
         if (looksBinary(sample)) throw new PlainError("This is not a text file.", "It has bytes no text file has. If it is already a workbook, it needs no converting.");
-        const encoding = detectEncoding(sample);
+        const encoding = await detectFileEncoding(file);
         const delimiter = detectDelimiter(new TextDecoder(encoding.encoding).decode(sample));
         const parser = new CsvParser(delimiter);
         const rows: string[][] = [];
@@ -77,7 +77,7 @@ export function CsvToExcelApp() {
         const bytes = buildXlsx([{ name: sheetName(stem), rows }], { typed: current.typed, boldHeader: current.boldHeader });
         return {
           facts: [`${rows.length.toLocaleString("en")} ${rows.length === 1 ? "row" : "rows"}, ${columns} ${columns === 1 ? "column" : "columns"}`, `Delimiter: ${describeDelimiter(delimiter)} (detected)`, `Encoding: ${encoding.label}`],
-          notes: encoding.sure ? [] : [`The file is not UTF-8 and carries no mark, so it was read as ${encoding.label.split(",")[0]}; if accented letters look wrong, that guess was.`],
+          notes: encoding.sure ? [] : [guessNote(encoding)],
           outputs: [{ label: "Excel workbook", fileName: `${stem}.xlsx`, blob: new Blob([bytes as BlobPart], { type: XLSX_MIME }), kind: "file", note: `One sheet, "${sheetName(stem)}", ${rows.length.toLocaleString("en")} rows` }],
         };
       },
@@ -123,7 +123,7 @@ export function CsvToExcelApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a CSV or TSV and get an .xlsx workbook that Excel, Numbers and Google Sheets open as a proper table: the delimiter and encoding worked out for you, accents intact, numbers as numbers and leading zeros kept. Nothing is uploaded."
+      lead="Drop a CSV or TSV and get an .xlsx workbook that Excel, Numbers and Google Sheets open as a proper table: the delimiter and encoding worked out for you, accents intact, numbers as numbers and leading zeros kept."
       queue={queue}
       settings={toolSettings}
       busyLabel="Converting"

@@ -164,7 +164,7 @@ export function audioVideoFormat(settings: AudioVideoSettings, image: BackdropIm
         return { message: "This file has no sound.", hint: "There is no audio stream in it.", retryable: false };
       }
       if (settings.backdrop === "image" && !image) {
-        return { message: "No image has been chosen.", hint: "Choose one in the panel above, or pick a colour or the waveform instead.", retryable: false };
+        return { message: "No image has been chosen.", hint: "Choose one in the settings, or pick a colour or the waveform instead.", retryable: false };
       }
       if (image && image.bytes.length > MAX_BACKDROP_BYTES) {
         return { message: `${image.name} is too large.`, hint: `Images are capped at ${Math.round(MAX_BACKDROP_BYTES / 1_000_000)} MB.`, retryable: false };

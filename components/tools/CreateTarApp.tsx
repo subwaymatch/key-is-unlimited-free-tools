@@ -72,7 +72,7 @@ export function CreateTarApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop files and get them back as one .tar.gz or .tar, the archive a Linux server, a Docker build, a Python package or a Unix colleague expects, written the way tar writes it. Nothing is uploaded."
+      lead="Drop files and get them back as one .tar.gz or .tar, the archive a Linux server, a Docker build, a Python package or a Unix colleague expects, written the way tar writes it."
       queue={queue}
       settings={toolSettings}
       action="Create the archive"

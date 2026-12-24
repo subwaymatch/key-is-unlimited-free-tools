@@ -115,7 +115,7 @@ export function RoundImageApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop pictures and get them back with rounded corners, or cut to a circle for a profile picture, with a border in a colour you choose if you like, as many at once as you like. The corners are see-through in PNG and WebP, so the picture sits on any background. Nothing is uploaded."
+      lead="Drop pictures and get them back with rounded corners, or cut to a circle for a profile picture, with a border in a colour you choose if you like, as many at once as you like. The corners are see-through in PNG and WebP, so the picture sits on any background."
       queue={queue}
       settings={toolSettings}
       busyLabel="Drawing"

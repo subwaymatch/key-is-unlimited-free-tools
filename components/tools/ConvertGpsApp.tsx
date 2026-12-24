@@ -43,7 +43,7 @@ export function ConvertGpsApp() {
         const facts = gpsFacts(data, format);
         if (isEmpty(data)) return { facts, outputs: [], nothing: { message: "No tracks, routes or places were found in this file.", hint: "It reads as the right format but holds no points with a latitude and longitude." } };
         const wanted = current.formats.filter((entry) => entry !== format);
-        if (wanted.length === 0) return { facts, outputs: [], nothing: { message: `This file is already ${format.toUpperCase()}.`, hint: "Tick another format in the settings above." } };
+        if (wanted.length === 0) return { facts, outputs: [], nothing: { message: `This file is already ${format.toUpperCase()}.`, hint: "Tick another format in the settings." } };
         const outputs: PlainOutputSpec[] = wanted.map((entry) => {
           const spec = OUTPUT_FORMATS.find((option) => option.id === entry)!;
           const text = writeGeo(data, entry);
@@ -74,7 +74,7 @@ export function ConvertGpsApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a GPX, KML, GeoJSON, TCX or CSV file and get it back in the others: a Strava ride for Google Earth, a My Maps export for a GPS watch, a track for a web map, every point in a spreadsheet. Distance, climb and time are on the card. Nothing is uploaded."
+      lead="Drop a GPX, KML, GeoJSON, TCX or CSV file and get it back in the others: a Strava ride for Google Earth, a My Maps export for a GPS watch, a track for a web map, every point in a spreadsheet. Distance, climb and time are on the card."
       queue={queue}
       settings={toolSettings}
       busyLabel="Converting"

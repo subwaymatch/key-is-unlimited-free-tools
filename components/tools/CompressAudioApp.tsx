@@ -149,7 +149,7 @@ export function CompressAudioApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop an audio file - or a video, whose soundtrack is taken - and get it back much smaller: Opus for speech, which stays clear at a tenth of an MP3's size, AAC or MP3 for music, or a size to land under for an email or a chat app. Nothing is uploaded, however large the file."
+      lead="Drop an audio file - or a video, whose soundtrack is taken - and get it back much smaller: Opus for speech, which stays clear at a tenth of an MP3's size, AAC or MP3 for music, or a size to land under for an email or a chat app. The file can be any size."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
@@ -157,7 +157,7 @@ export function CompressAudioApp() {
         accept: MEDIA_ACCEPT,
         inputLabel: "Choose audio or video files",
         headline: "Drop audio files here",
-        subhead: customInvalid ? "Choose a size below before adding a file" : `Compression starts automatically (${summary}) - change it below`,
+        subhead: customInvalid ? "Choose a size below" : `Compression starts automatically (${summary}) - change it below`,
       }}
       note="Opus plays in every browser and messaging app and in most players from the last decade; MP3 plays in everything ever made. A voice preset folds the sides to mono, since a spoken recording gains nothing from stereo and the file halves. A file already under a target size is left alone and its card offers the presets."
     />

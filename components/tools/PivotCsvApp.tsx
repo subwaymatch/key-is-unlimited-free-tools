@@ -34,7 +34,7 @@ export function PivotCsvApp() {
   const [settings, setSettings] = useState<PivotSettings>({ rows: "", columns: "", values: "", aggregate: "count" });
   useStoredSettings(storageKey("settings", "pivot-csv"), settings, setSettings, isPivotSettings);
 
-  const invalid = settings.rows.trim() === "" ? "Name the column to group rows by before adding a file." : settings.aggregate !== "count" && settings.values.trim() === "" ? "Name the column to take the values from." : null;
+  const invalid = settings.rows.trim() === "" ? "Name the column to group rows by." : settings.aggregate !== "count" && settings.values.trim() === "" ? "Name the column to take the values from." : null;
 
   const queue = useMemo<PlainQueueOptions<PivotSettings>>(
     () => ({
@@ -99,7 +99,7 @@ export function PivotCsvApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a CSV and get it summarised: rows grouped by one column, counted, summed or averaged, and spread across the values of a second column if you like - sales by region and month, tickets by status and team - with totals. Nothing is uploaded."
+      lead="Drop a CSV and get it summarised: rows grouped by one column, counted, summed or averaged, and spread across the values of a second column if you like - sales by region and month, tickets by status and team - with totals."
       queue={queue}
       settings={toolSettings}
       busyLabel="Summarising"

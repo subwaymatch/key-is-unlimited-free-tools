@@ -1,49 +1,56 @@
-import Link from "next/link";
 
+import { allOfCategory, CATEGORY_PAGE_LIST, categoryPath, popularTools } from "@/lib/categories";
 import { PROMISE, PROMISE_QUALIFIER, SITE_NAME } from "@/lib/site";
-import { CATEGORY_LABELS, liveToolsByCategory, toolPath } from "@/lib/tools";
+import { CATEGORY_LABELS, liveTools, toolPath } from "@/lib/tools";
 
 import { Logo } from "./Logo";
+import { HoverLink } from "./ui/HoverLink";
 import styles from "./SiteFooter.module.css";
 
 /*
- * Every live tool, as ordinary anchors in the server-rendered HTML.
+ * The way to every tool, as ordinary anchors in the server-rendered HTML:
+ * the most wanted of each category, and the page with all of them.
  *
  * This is the list that does not depend on hydration: if the header menu ever
  * fails to open, or a crawler ignores JavaScript entirely, the whole catalogue
- * is still reachable from every page.
+ * is still two steps away from every page. It used to be all of it, which was
+ * seven screens of links at the end of every page on a phone.
  *
  * Navy in both colour schemes, so the page ends on something solid.
  */
 export function SiteFooter() {
-  const groups = liveToolsByCategory();
-  const count = groups.reduce((total, group) => total + group.tools.length, 0);
+  const count = liveTools().length;
 
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <div className={styles.top}>
           <div className={styles.brand}>
-            <Link href="/" className={styles.wordmark}>
+            <HoverLink href="/" className={styles.wordmark}>
               <Logo className={styles.mark} />
               {SITE_NAME}
-            </Link>
+            </HoverLink>
             <p className={styles.promise}>{PROMISE}</p>
             <p className={styles.qualifier}>{PROMISE_QUALIFIER}</p>
           </div>
 
-          <nav aria-label="All tools" className={styles.groups}>
-            {groups.map(({ category, tools }) => (
+          <nav aria-label="Tools by category" className={styles.groups}>
+            {CATEGORY_PAGE_LIST.map(({ category }) => (
               <section key={category} className={styles.group}>
                 <h2 className={styles.groupTitle}>{CATEGORY_LABELS[category]}</h2>
                 <ul className={styles.list}>
-                  {tools.map((tool) => (
+                  {popularTools(category).map((tool) => (
                     <li key={tool.slug}>
-                      <Link href={toolPath(tool)} className={styles.link}>
+                      <HoverLink href={toolPath(tool)} className={styles.link}>
                         {tool.name}
-                      </Link>
+                      </HoverLink>
                     </li>
                   ))}
+                  <li>
+                    <HoverLink href={categoryPath(category)} className={styles.all}>
+                      {allOfCategory(category)}
+                    </HoverLink>
+                  </li>
                 </ul>
               </section>
             ))}
@@ -52,10 +59,10 @@ export function SiteFooter() {
 
         <div className={styles.bottom}>
           <p className={styles.privacy}>
-            {SITE_NAME} runs entirely in your browser. Your files are never uploaded.{" "}
-            <Link href="/privacy" className={styles.privacyLink}>
+            {SITE_NAME} runs entirely in your browser.{" "}
+            <HoverLink href="/privacy" className={styles.privacyLink}>
               Privacy
-            </Link>
+            </HoverLink>
           </p>
           <p className={styles.count}>
             {count} tools, all free, no account.

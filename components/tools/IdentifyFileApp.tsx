@@ -72,7 +72,7 @@ export function IdentifyFileApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop any file and see what it really is, from its first bytes rather than its name: the PNG called .jpg, the ZIP called .docx that is really an EPUB, the file with no extension at all, the download that was an HTML error page. With the first bytes as a hex dump for anything it does not know. Nothing is uploaded."
+      lead="Drop any file and see what it really is, from its first bytes rather than its name: the PNG called .jpg, the ZIP called .docx that is really an EPUB, the file with no extension at all, the download that was an HTML error page. With the first bytes as a hex dump for anything it does not know."
       queue={queue}
       busyLabel="Reading"
       dropZone={{ accept: "*/*", inputLabel: "Choose files", headline: "Drop any files here", subhead: "Read as they land: the first and last 64 KB of each" }}

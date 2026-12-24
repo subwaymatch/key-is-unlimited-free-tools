@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import { decryptBlob, DEFAULT_CHUNK_BYTES, DEFAULT_ITERATIONS, encryptBlob, HEADER_BYTES, isSealed, MIN_PASSPHRASE_LENGTH, sealedName, sealedSize, unsealedName } from "@/lib/crypto/passphrase";
 import { formatBytes } from "@/lib/format-utils";
-import type { PlainQueueOptions } from "@/lib/plainQueue";
+import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
 
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
@@ -15,6 +15,8 @@ const tool = requireTool("encrypt-file");
 
 interface PassphraseSettings {
   passphrase: string;
+  /** The same again. Only needed to encrypt: a wrong one opens nothing, but a mistyped one locks the file for good. */
+  confirm: string;
 }
 
 /**
@@ -26,11 +28,13 @@ interface PassphraseSettings {
  * this component's state for as long as the page is open.
  */
 export function EncryptFileApp() {
-  const [settings, setSettings] = useState<PassphraseSettings>({ passphrase: "" });
+  const [settings, setSettings] = useState<PassphraseSettings>({ passphrase: "", confirm: "" });
   const [shown, setShown] = useState(false);
 
   const tooShort = settings.passphrase.length > 0 && settings.passphrase.length < MIN_PASSPHRASE_LENGTH;
-  const invalid = settings.passphrase.length === 0 ? "Type a passphrase before adding a file." : tooShort ? `A passphrase needs at least ${MIN_PASSPHRASE_LENGTH} characters.` : null;
+  const invalid = settings.passphrase.length === 0 ? "Type a passphrase." : tooShort ? `A passphrase needs at least ${MIN_PASSPHRASE_LENGTH} characters.` : null;
+
+  const matches = settings.confirm === settings.passphrase;
 
   const queue = useMemo<PlainQueueOptions<PassphraseSettings>>(
     () => ({
@@ -44,6 +48,12 @@ export function EncryptFileApp() {
             facts: ["sealed on this page, so decrypting"],
             outputs: [{ label: "Decrypted file", fileName: unsealedName(file.name), blob, kind: "file", note: `${formatBytes(blob.size)}, every block checked` }],
           };
+        }
+        if (current.confirm !== current.passphrase) {
+          throw new PlainError(
+            current.confirm === "" ? "Type the passphrase a second time to encrypt." : "The two passphrases do not match.",
+            "A typing mistake here would lock the file for good, so it is asked for twice. Nothing was encrypted.",
+          );
         }
         const blob = await encryptBlob(file, current.passphrase, {}, report, signal);
         const blocks = Math.max(1, Math.ceil(file.size / DEFAULT_CHUNK_BYTES));
@@ -61,7 +71,7 @@ export function EncryptFileApp() {
     title: "Passphrase",
     defaultOpen: true,
     invalid: () => invalid,
-    summary: () => (settings.passphrase.length === 0 ? "none yet" : `${settings.passphrase.length} characters`),
+    summary: () => (settings.passphrase.length === 0 ? "none yet" : `${settings.passphrase.length} characters${matches ? "" : ", not confirmed"}`),
     render: () => (
       <fieldset className={styles.fieldset}>
         <legend className={styles.legend}>Passphrase</legend>
@@ -75,7 +85,20 @@ export function EncryptFileApp() {
               autoComplete="off"
               spellCheck={false}
               aria-invalid={tooShort}
-              onChange={(event) => setSettings({ passphrase: event.target.value })}
+              onChange={(event) => setSettings((previous) => ({ ...previous, passphrase: event.target.value }))}
+              className={styles.input}
+              style={{ width: "20rem", fontFamily: shown ? "var(--font-mono)" : undefined }}
+            />
+          </label>
+          <label>
+            <span className={styles.fieldLabel}>Again, to encrypt</span>
+            <input
+              type={shown ? "text" : "password"}
+              value={settings.confirm}
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={settings.confirm !== "" && !matches}
+              onChange={(event) => setSettings((previous) => ({ ...previous, confirm: event.target.value }))}
               className={styles.input}
               style={{ width: "20rem", fontFamily: shown ? "var(--font-mono)" : undefined }}
             />
@@ -84,6 +107,7 @@ export function EncryptFileApp() {
             {shown ? "Hide" : "Show"}
           </Button>
         </div>
+        {settings.confirm !== "" && !matches && <p className={styles.panelNote}>The two do not match yet.</p>}
         <p className={styles.panelNote}>A sentence of several unrelated words is stronger than a short string with symbols in it, and easier to keep.</p>
       </fieldset>
     ),
@@ -92,11 +116,11 @@ export function EncryptFileApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Type a passphrase and drop a file: it comes back encrypted, and can only be opened here, with the same passphrase. Drop an encrypted file with its passphrase and the original comes back. Any size, checked block by block, and nothing is uploaded."
+      lead="Type a passphrase and drop a file: it comes back encrypted, and can only be opened here, with the same passphrase. Drop an encrypted file with its passphrase and the original comes back. Any size, checked block by block."
       queue={queue}
       settings={toolSettings}
       busyLabel="Working"
-      dropZone={{ accept: "*/*", inputLabel: "Choose files", headline: "Drop files here", subhead: invalid ? "Type the passphrase below first" : "Encrypted as they land; a file from this page is decrypted instead" }}
+      dropZone={{ accept: "*/*", inputLabel: "Choose files", headline: "Drop files here", subhead: invalid ? "Type the passphrase below first" : !matches ? "Type the passphrase a second time to encrypt; once is enough to decrypt" : "Encrypted as they land; a file from this page is decrypted instead" }}
       note={`The key is derived from the passphrase with PBKDF2 (SHA-256, ${DEFAULT_ITERATIONS.toLocaleString("en")} rounds, a random salt) and the file is sealed with AES-256-GCM, both from the browser's own Web Crypto and nothing written here; a large file is sealed in ${formatBytes(DEFAULT_CHUNK_BYTES)} blocks, each with its own nonce and check, so a block that is changed, dropped or swapped is caught. The strength is the passphrase's: a short one is guessed. The file format is this page's own, so decrypt here.`}
     />
   );

@@ -125,7 +125,7 @@ export function DecodeJwtApp() {
   return (
     <ToolFrame
       tool={tool}
-      lead="Paste a JSON Web Token to see what it carries: the header, every claim with its dates as dates, whether it has expired, and whether its signature checks out against a secret or a public key. Nothing is uploaded."
+      lead="Paste a JSON Web Token to see what it carries: the header, every claim with its dates as dates, whether it has expired, and whether its signature checks out against a secret or a public key."
       footer={
         <PlainFootnote note="Reading a JWT takes no key: the header and claims are base64url, not encryption, which is why a token should never carry anything secret. Checking the signature takes the key it was signed with, the shared secret for HS256, HS384 and HS512, or the public key for RS, PS, ES and EdDSA, pasted as a PEM public key, a certificate, or a JWK or JWK set as an identity provider publishes it at its jwks_uri, where the key whose kid matches the token is used. Signatures are checked by the browser's own Web Crypto. Nothing typed here is saved, not even in this browser." />
       }

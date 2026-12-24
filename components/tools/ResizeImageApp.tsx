@@ -228,11 +228,11 @@ export function ResizeImageApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop pictures and get them back scaled down to a longest side of 1920, 1280, 1024 or 800 pixels, to half or a quarter, or to a number you type, or at an exact width and height, cropped, fitted or stretched to it - in the format they came in or another, as many at once as you like. Nothing is uploaded."
+      lead="Drop pictures and get them back scaled down to a longest side of 1920, 1280, 1024 or 800 pixels, to half or a quarter, or to a number you type, or at an exact width and height, cropped, fitted or stretched to it - in the format they came in or another, as many at once as you like."
       queue={queue}
       settings={toolSettings}
       busyLabel="Resizing"
-      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: customInvalid ? "Choose a size below before adding a picture" : `Each picture is scaled to ${describeRule(settings.rule)} - change it below` }}
+      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: customInvalid ? "Choose a size below" : `Each picture is scaled to ${describeRule(settings.rule)} - change it below` }}
       note="Only an exact size ever enlarges a picture. Scaling is done in halves down to the size asked for, so every step averages the pixels it drops and a 6000-pixel photo scaled to 800 stays smooth. JPEG and WebP are written at high quality; what comes out carries none of the source's metadata, and a rotated photo is turned the right way up on the way through."
     />
   );

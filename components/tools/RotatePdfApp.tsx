@@ -4,12 +4,13 @@ import { useMemo, useState } from "react";
 
 import { PDF_ACCEPT, pdfBlob, pdfName, rejectNonPdf } from "@/lib/pdf/files";
 import { describePdf, loadPdf, rotatePages } from "@/lib/pdf/pages";
-import { pageIndices, parsePageRanges, rangeSyntaxProblem } from "@/lib/pdf/ranges";
+import { describePicked, pageIndices, parsePageRanges, rangeMarks, rangeSyntaxProblem, toggledRanges } from "@/lib/pdf/ranges";
 import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
 
+import { PagePicker } from "../PagePicker";
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
 import { RadioCards } from "../ui/RadioCards";
 import styles from "../Settings.module.css";
@@ -38,7 +39,7 @@ const TURN_OPTIONS = [
 
 const PAGE_OPTIONS = [
   { value: "all", label: "Every page", blurb: "The whole document turned" },
-  { value: "some", label: "The pages I name", blurb: "2, 5-7: only those, the rest as they were" },
+  { value: "some", label: "The pages I choose", blurb: "Clicked, or typed as 2, 5-7: only those, the rest as they were" },
 ];
 
 function describeTurn(degrees: number): string {
@@ -87,7 +88,7 @@ export function RotatePdfApp() {
     title: "Turn & pages",
     defaultOpen: true,
     perFile: perFileFields({ value: settings.pages === "some" ? settings.ranges : "", blank: "", set: (ranges) => setSettings((previous) => ({ ...previous, ranges })), cleared: "The page list was cleared for the next PDF." }),
-    invalid: () => (rangesInvalid ? "Name at least one page before adding a PDF." : rangesUnreadable),
+    invalid: () => (rangesInvalid ? "Choose at least one page, or type it here." : rangesUnreadable),
     summary: () => `${describeTurn(settings.degrees)}, ${settings.pages === "all" ? "every page" : settings.ranges.trim() || "no pages yet"}`,
     render: () => (
       <>
@@ -114,11 +115,28 @@ export function RotatePdfApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a PDF whose pages came out sideways or upside down and get it back the right way up: every page, or only the ones you name, turned a quarter or a half. The turn is written into the page, so every viewer honours it. Nothing is uploaded."
+      lead="Drop a PDF whose pages came out sideways or upside down and get it back the right way up: every page, or only the ones you name, turned a quarter or a half. The turn is written into the page, so every viewer honours it."
+      before={{
+        always: true,
+        action: () => (settings.pages === "all" ? "Turn every page" : rangesInvalid || rangesUnreadable ? "Turn pages" : `Turn ${describePicked(settings.ranges)}`),
+        render: (files) => (
+          <PagePicker
+            file={files[0]}
+            hint={`The pages as they will be. ${settings.pages === "all" ? "Click one to turn only the pages you choose." : "Click the pages to turn."}${files.length > 1 ? ` These are the pages of ${files[0].name}; the others are turned the same way.` : ""}`}
+            marks={(count) => (settings.pages === "all" ? () => null : rangeMarks(settings.ranges, count, "Turn"))}
+            turns={(count) => {
+              if (settings.pages === "all") return () => settings.degrees;
+              const chosen = rangeMarks(settings.ranges, count, "Turn");
+              return (index) => (chosen(index) === null ? 0 : settings.degrees);
+            }}
+            onToggle={(index, count) => setSettings((previous) => ({ ...previous, pages: "some", ranges: toggledRanges(previous.pages === "some" ? previous.ranges : "", index, count) }))}
+          />
+        ),
+      }}
       queue={queue}
       settings={toolSettings}
       busyLabel="Turning"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: `Every page turned ${describeTurn(settings.degrees)} as they land - change it below` }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: "Then see the pages turned before you save them" }}
       note="The rotation is set on the page rather than the content re-drawn, which is how PDF means it to be done: the file barely changes size and nothing is lost. A turn is added to whatever the page already had, so a page stored on its side and turned back reads as upright."
     />
   );

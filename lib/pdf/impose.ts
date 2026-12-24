@@ -100,6 +100,23 @@ export function shownSize(face: PageFace): { width: number; height: number } {
   return quarter ? { width: face.height, height: face.width } : { width: face.width, height: face.height };
 }
 
+/**
+ * A point on the page as shown, y up, back in the coordinates the page is
+ * stored in, with the turn that keeps what is drawn there upright.
+ */
+export function storedPoint(face: PageFace, x: number, y: number): { x: number; y: number; rotate: number } {
+  switch (normalRotation(face.rotation)) {
+    case 90:
+      return { x: face.width - y, y: x, rotate: 90 };
+    case 180:
+      return { x: face.width - x, y: face.height - y, rotate: 180 };
+    case 270:
+      return { x: y, y: face.height - x, rotate: 270 };
+    default:
+      return { x, y, rotate: 0 };
+  }
+}
+
 /** Every sheet, with where each page lands on it. */
 export function imposePlan(faces: readonly PageFace[], settings: ImposeSettings): ImposePlan {
   const { columns, rows } = grid(settings.layout);

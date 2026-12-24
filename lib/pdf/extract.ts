@@ -12,6 +12,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 import { encodeCanvas, type ImageMime } from "../images/canvas";
 import { rgbaFrom, type PixelKind } from "./pixels";
+import { context2d, makeCanvas } from "../images/surface";
 
 type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 
@@ -39,14 +40,6 @@ export interface PageImage {
   index: number;
 }
 
-function makeCanvas(width: number, height: number): HTMLCanvasElement | OffscreenCanvas {
-  if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(width, height);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  return canvas;
-}
-
 /** The kind PDF.js names, as this module names it. */
 function kindOf(lib: PdfJs, kind: number | undefined): PixelKind | null {
   if (kind === lib.ImageKind.GRAYSCALE_1BPP) return "gray1";
@@ -58,7 +51,7 @@ function kindOf(lib: PdfJs, kind: number | undefined): PixelKind | null {
 /** One of PDF.js's images as a canvas, or null for a layout it does not describe. */
 function canvasOf(lib: PdfJs, image: RawImage): HTMLCanvasElement | OffscreenCanvas | null {
   const canvas = makeCanvas(image.width, image.height);
-  const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+  const context = context2d(canvas) as CanvasRenderingContext2D;
   if (image.bitmap) {
     context.drawImage(image.bitmap, 0, 0);
     return canvas;
@@ -129,7 +122,7 @@ export async function pageImages(document: PDFDocumentProxy, index: number, mime
     if (mime === "image/jpeg") {
       // A JPEG has no transparency: what was see-through is painted white first.
       const flat = makeCanvas(canvas.width, canvas.height);
-      const context = flat.getContext("2d") as CanvasRenderingContext2D;
+      const context = context2d(flat) as CanvasRenderingContext2D;
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, flat.width, flat.height);
       context.drawImage(canvas, 0, 0);
@@ -158,7 +151,7 @@ export async function pagePixels(document: PDFDocumentProxy, index: number, dpi:
   const width = Math.max(1, Math.round(viewport.width));
   const height = Math.max(1, Math.round(viewport.height));
   const canvas = makeCanvas(width, height);
-  const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+  const context = context2d(canvas) as CanvasRenderingContext2D;
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, width, height);
   await page.render({ canvasContext: context, viewport, canvas: canvas as HTMLCanvasElement }).promise;

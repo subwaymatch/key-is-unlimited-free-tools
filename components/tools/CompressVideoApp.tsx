@@ -272,7 +272,7 @@ export function CompressVideoApp() {
       settings={toolSettings}
       dropZone={{
         subhead: customInvalid
-          ? "Choose a target size below before adding a file"
+          ? "Choose a target size below"
           : `Compression starts automatically at ${megabytes} MB - change it below`,
       }}
       note="Encoding runs on one core in your browser, so expect real time or slower for 1080p, and twice that with two passes. A smaller resolution is much faster as well as much smaller, which is why Auto is the default. A file that is already under the target is left alone and its card offers the smaller sizes."

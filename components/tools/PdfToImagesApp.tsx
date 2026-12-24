@@ -9,6 +9,7 @@ import { DPI_OPTIONS, closePdf, openPdf, renderPage } from "@/lib/pdf/render";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
+import { conversionTool, type ConversionPageProps } from "@/lib/variant";
 
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
 import { RadioCards } from "../ui/RadioCards";
@@ -31,13 +32,14 @@ function isRenderSettings(value: unknown): value is RenderSettings {
 }
 
 /** Every page as a picture. */
-export function PdfToImagesApp() {
+export function PdfToImagesApp({ page }: { page?: ConversionPageProps }) {
+  const key = page?.slug ?? "pdf-to-images";
   const [settings, setSettings] = useState<RenderSettings>({ dpi: 150, mime: "image/jpeg" });
-  useStoredSettings(storageKey("settings", "pdf-to-images"), settings, setSettings, isRenderSettings);
+  useStoredSettings(storageKey("settings", key), settings, setSettings, isRenderSettings);
 
   const queue = useMemo<PlainQueueOptions<RenderSettings>>(
     () => ({
-      key: "pdf-to-images",
+      key,
       settings,
       reject: rejectNonPdf,
       run: async (file, current, report, signal) => {
@@ -50,13 +52,13 @@ export function PdfToImagesApp() {
           for (let index = 0; index < count; index += 1) {
             if (signal.aborted) break;
             report(`Drawing page ${index + 1} of ${count}...`, index / count);
-            const page = await renderPage(document, index, current.dpi, current.mime, current.mime === "image/jpeg" ? 0.9 : null);
+            const drawn = await renderPage(document, index, current.dpi, current.mime, current.mime === "image/jpeg" ? 0.9 : null);
             outputs.push({
               label: `Page ${index + 1}`,
-              fileName: `${fileStem(file.name, "document")}-page-${String(index + 1).padStart(2, "0")}.${extension}`,
-              blob: page.blob,
+              fileName: `${fileStem(file.name, "document")}-page-${String(index + 1).padStart(count > 99 ? 3 : 2, "0")}.${extension}`,
+              blob: drawn.blob,
               kind: "image" as const,
-              note: `${page.width}x${page.height}`,
+              note: `${drawn.width}x${drawn.height}`,
             });
           }
           return {
@@ -69,7 +71,7 @@ export function PdfToImagesApp() {
         }
       },
     }),
-    [settings],
+    [key, settings],
   );
 
   const toolSettings: PlainSettings = {
@@ -101,8 +103,8 @@ export function PdfToImagesApp() {
 
   return (
     <PlainToolApp
-      tool={tool}
-      lead="Drop a PDF and get every page back as a picture, at screen, e-book or print resolution, as JPEG or PNG: for a slide to paste somewhere, a page to send as a photo, or a scan to get out of its wrapper. Nothing is uploaded."
+      tool={conversionTool(tool, page)}
+      lead={page?.lead ?? "Drop a PDF and get every page back as a picture, at screen, e-book or print resolution, as JPEG or PNG: for a slide to paste somewhere, a page to send as a photo, or a scan to get out of its wrapper."}
       queue={queue}
       settings={toolSettings}
       busyLabel="Drawing"

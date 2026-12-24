@@ -30,6 +30,9 @@ export const HEADER_BYTES = MAGIC.length + 1 + SALT_BYTES + 4 + 4 + NONCE_PREFIX
 
 /** OWASP's 2023 figure for PBKDF2 with SHA-256; a second or so on a phone. */
 export const DEFAULT_ITERATIONS = 600_000;
+
+/** More than this is not a file this page wrote, and would hang the tab before the passphrase was ever checked. */
+const MAX_ITERATIONS = 20_000_000;
 export const DEFAULT_CHUNK_BYTES = 1024 * 1024;
 
 /** Fewer characters than this is a passphrase a laptop guesses in an afternoon. */
@@ -74,7 +77,7 @@ export function readHeader(bytes: Uint8Array): SealHeader {
   const iterations = view.getUint32(MAGIC.length + 1 + SALT_BYTES);
   const chunkBytes = view.getUint32(MAGIC.length + 1 + SALT_BYTES + 4);
   const noncePrefix = bytes.slice(MAGIC.length + 1 + SALT_BYTES + 8, HEADER_BYTES);
-  if (iterations < 1000 || chunkBytes < 1 || chunkBytes > 64 * 1024 * 1024) {
+  if (iterations < 1000 || iterations > MAX_ITERATIONS || chunkBytes < 1 || chunkBytes > 64 * 1024 * 1024) {
     throw new PlainError("This file's header is damaged.", "The parameters in it are not ones this page writes.");
   }
   return { salt, iterations, chunkBytes, noncePrefix, bytes: bytes.slice(0, HEADER_BYTES) };

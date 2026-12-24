@@ -21,13 +21,6 @@ interface DropZoneProps {
   headline?: string;
   /** Shown under the headline; what happens once a file lands. */
   subhead?: string;
-  /** Refuses files while the tool's settings cannot start a job. */
-  disabled?: boolean;
-  /**
-   * A click or a drop on the zone while it is disabled. Without it the zone
-   * just sits there; with it the page can go to the setting that is missing.
-   */
-  onBlocked?: () => void;
   /** Prefetch the ffmpeg core when the zone is reached for. Off for the tools that never load it. */
   warmsEngine?: boolean;
 }
@@ -36,7 +29,7 @@ interface DropZoneProps {
 const WARM_UP_DWELL_MS = 400;
 
 /**
- * Drag-and-drop target that also accepts drops anywhere on the page.
+ * Drag-and-drop target that also accepts drops, and pastes, anywhere on the page.
  *
  * Dropping onto a small rectangle is a needless aim test when the whole window
  * is available, but the visible zone stays as the affordance and the
@@ -58,8 +51,6 @@ export function DropZone({
   inputLabel = "Choose video files",
   headline = "Drop video files here",
   subhead = "Conversion starts automatically, multi-gigabyte files supported",
-  disabled = false,
-  onBlocked,
   again,
   warmsEngine = true,
 }: DropZoneProps) {
@@ -67,16 +58,12 @@ export function DropZone({
   // dragenter/dragleave fire for every child element, so nesting is counted
   // rather than treating the first dragleave as "the pointer left".
   const dragDepth = useRef(0);
-  const disabledRef = useRef(disabled);
-  disabledRef.current = disabled;
-
   const handleFiles = useCallback(
     (fileList: FileList | null) => {
       if (!fileList || fileList.length === 0) return;
-      if (disabledRef.current) onBlocked?.();
-      else onFiles(Array.from(fileList));
+      onFiles(Array.from(fileList));
     },
-    [onBlocked, onFiles],
+    [onFiles],
   );
 
   /**
@@ -93,7 +80,7 @@ export function DropZone({
    * the file input with the keyboard is already deliberate.
    */
   const start = useCallback(() => {
-    if (disabledRef.current || !warmsEngine) return;
+    if (!warmsEngine) return;
     void import("@/lib/engine/coreLoader")
       .then((module) => module.loadCoreUrls())
       .catch(() => {});
@@ -152,22 +139,38 @@ export function DropZone({
     };
   }, [handleFiles]);
 
+  /*
+   * A picture on the clipboard, or files copied in a file manager, pasted
+   * anywhere on the page. Text pasted into a field is left to the field.
+   */
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      const files = Array.from(event.clipboardData?.files ?? []);
+      if (files.length === 0) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest("input, textarea, [contenteditable]") && event.clipboardData?.getData("text")) return;
+      event.preventDefault();
+      // Browsers call every copied picture image.png; say what it is instead.
+      onFiles(files.map((file) => (file.name === "image.png" ? new File([file], "pasted-image.png", { type: file.type }) : file)));
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [onFiles]);
+
   return (
     <label
-      onClick={disabled ? onBlocked : undefined}
       onPointerEnter={warmUpAfterDwell}
       onPointerLeave={cancelWarmUp}
       onFocus={start}
       className={`${styles.zone} ${compact ? styles.compact : ""} ${
         isDraggingOver ? styles.dragging : ""
-      } ${disabled ? styles.disabled : ""}`}
+      }`}
     >
       <input
         type="file"
         multiple
         aria-label={inputLabel}
         accept={accept}
-        disabled={disabled}
         className="visually-hidden"
         onChange={(event) => {
           handleFiles(event.target.files);

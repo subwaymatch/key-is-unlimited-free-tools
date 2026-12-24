@@ -73,7 +73,7 @@ export function WatermarkImageApp() {
     [settings, logo],
   );
 
-  const invalid = settings.mode === "image" ? (logo ? null : "Choose a logo above before adding pictures.") : settings.text.trim() ? null : "Type the watermark text before adding pictures.";
+  const invalid = settings.mode === "image" ? (logo ? null : "Choose a logo.") : settings.text.trim() ? null : "Type the watermark text.";
 
   const toolSettings: PlainSettings = {
     title: "Watermark",
@@ -142,11 +142,11 @@ export function WatermarkImageApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Type a line of text or choose a logo, then drop photos: each comes back with the mark in the corner you chose, at the size and opacity you chose, in the format it came in, as many at once as you like. Nothing is uploaded."
+      lead="Type a line of text or choose a logo, then drop photos: each comes back with the mark in the corner you chose, at the size and opacity you chose, in the format it came in, as many at once as you like."
       queue={queue}
       settings={toolSettings}
       busyLabel="Marking"
-      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: invalid ? "Set the watermark below before adding pictures" : "The watermark is drawn on each picture you drop" }}
+      dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: invalid ? "Set the watermark below" : "The watermark is drawn on each picture you drop" }}
       note="The mark is scaled to a share of each picture's width, so it sits the same on a portrait and a landscape photo. Text is set in the system's own sans-serif, which is what a browser draws on a canvas; a logo keeps its transparent parts. What comes out carries none of the source's metadata."
     />
   );

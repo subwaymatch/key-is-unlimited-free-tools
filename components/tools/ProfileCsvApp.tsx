@@ -9,7 +9,7 @@ import { fileChunks } from "@/lib/images/run";
 import { fileStem } from "@/lib/mediaTypes";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
-import { decodeChunks, detectEncoding, looksBinary } from "@/lib/text/encoding";
+import { decodeChunks, detectFileEncoding, looksBinary } from "@/lib/text/encoding";
 import { requireTool } from "@/lib/tools";
 
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
@@ -44,7 +44,7 @@ export function ProfileCsvApp() {
         report("Looking at the first lines...", null);
         const sample = new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer());
         if (looksBinary(sample)) throw new PlainError("This is not a text file.", "It has bytes no text file has. A workbook wants Excel to CSV first.");
-        const encoding = detectEncoding(sample);
+        const encoding = await detectFileEncoding(file);
         const delimiter = detectDelimiter(new TextDecoder(encoding.encoding).decode(sample));
         const parser = new CsvParser(delimiter);
         let profiler: Profiler | null = null;
@@ -113,7 +113,7 @@ export function ProfileCsvApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a CSV and see what is in it before you trust it: every column's type, how many cells are empty, the range of the numbers, how many distinct values there are and which come up most, in one pass over a file of any size. Nothing is uploaded."
+      lead="Drop a CSV and see what is in it before you trust it: every column's type, how many cells are empty, the range of the numbers, how many distinct values there are and which come up most, in one pass over a file of any size."
       queue={queue}
       settings={toolSettings}
       busyLabel="Profiling"

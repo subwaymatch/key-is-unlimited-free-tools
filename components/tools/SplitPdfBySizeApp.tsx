@@ -112,7 +112,7 @@ export function SplitPdfBySizeApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a PDF too large to attach and get it back as several PDFs that each fit under the limit - 10 MB, 25 MB or a number you type - each a run of whole pages in order, each one a document that opens on its own. Nothing is uploaded."
+      lead="Drop a PDF too large to attach and get it back as several PDFs that each fit under the limit - 10 MB, 25 MB or a number you type - each a run of whole pages in order, each one a document that opens on its own."
       queue={queue}
       settings={toolSettings}
       busyLabel="Measuring"

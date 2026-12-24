@@ -416,3 +416,13 @@ describe("merging two languages", () => {
     expect(cues.map((cue) => cue.text)).toEqual(["A", "B"]);
   });
 });
+
+describe("a file without blank lines between its cues", () => {
+  it("reads every cue, and keeps numbers that are part of the text", () => {
+    const { cues, warnings } = parseSrt("1\n00:00:01,000 --> 00:00:02,000\nFirst\n2\n00:00:03,000 --> 00:00:04,000\nIn\n1984\n00:00:05,000 --> 00:00:06,000\nThird\n");
+    expect(warnings).toEqual([]);
+    expect(cues.map((cue) => cue.text)).toEqual(["First", "In", "Third"]);
+    const spaced = parseSrt("1\n00:00:01,000 --> 00:00:02,000\nIn\n1984\n\n2\n00:00:03,000 --> 00:00:04,000\nNext\n");
+    expect(spaced.cues.map((cue) => cue.text)).toEqual(["In\n1984", "Next"]);
+  });
+});

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { SITE_NAME } from "@/lib/site";
+import { HOME_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
 /*
  * The web app manifest.
@@ -19,8 +19,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: `${SITE_NAME}: free browser tools with no file size limit`,
     short_name: SITE_NAME,
-    description:
-      "Convert, compress and edit files entirely in your browser. Nothing is uploaded, so there is no file size limit and nothing to pay.",
+    description: HOME_DESCRIPTION,
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

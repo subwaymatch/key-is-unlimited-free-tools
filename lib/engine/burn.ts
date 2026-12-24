@@ -15,7 +15,7 @@
 import { isBitmapSubtitle } from "./captions";
 import { pictureAudioArgs, pictureContainer } from "./picture";
 import type { FormatBlocker, OutputFormat, PlanContext, ProbeResult, ScratchFile } from "./types";
-import { containerArgs, estimateEncodedBytes, H264_ENCODE, SELECT_VIDEO, sizeBlocker } from "./video";
+import { containerArgs, estimateEncodedBytes, h264Filters, H264_ENCODE, SELECT_VIDEO, sizeBlocker } from "./video";
 
 /** Where the font lives, on the site and in the core alike. */
 export const BURN_FONT_URL = "/fonts/DejaVuSans.ttf";
@@ -56,13 +56,26 @@ export function textFingerprint(text: string): string {
   return (hash >>> 0).toString(36);
 }
 
-function burnArgs(filter: string, probe: ProbeResult, context: PlanContext | undefined) {
+/**
+ * The filter for a clip that does not start at the beginning.
+ *
+ * The engine seeks before it opens the file, so the first frame of a clip
+ * from 0:05 arrives as time zero, and the cue drawn on it would be the one
+ * for time zero. The frames are given the file's own times while the cues
+ * are drawn, and the clip's back afterwards.
+ */
+function onSourceClock(filter: string, context: PlanContext | undefined): string {
+  const start = context?.trim?.startSeconds ?? 0;
+  return start > 0 ? `setpts=PTS+${start}/TB,${filter},setpts=PTS-${start}/TB` : filter;
+}
+
+function burnArgs(subtitles: string, probe: ProbeResult, context: PlanContext | undefined) {
   const container = pictureContainer(probe, context);
+  const filter = onSourceClock(subtitles, context);
   return {
     args: [
       ...SELECT_VIDEO,
-      "-vf",
-      filter,
+      ...h264Filters(probe.video, filter),
       ...H264_ENCODE,
       "-crf",
       "20",
@@ -134,7 +147,7 @@ export function burnTrackFormat(track: number, font: Uint8Array): OutputFormat {
       if (!stream) {
         return {
           message: `This file has no subtitle track ${track + 1}.`,
-          hint: "Add a subtitle file in the panel above to burn one in.",
+          hint: "Add a subtitle file in the settings to burn one in.",
           retryable: false,
         };
       }

@@ -14,6 +14,7 @@
  * second root. It does not read a DTD beyond skipping it, so an entity a
  * DTD declares is kept as written rather than expanded.
  */
+import { markedNumber, unmarkNumbers } from "../data/exactNumbers";
 
 export interface XmlAttribute {
   name: string;
@@ -543,7 +544,7 @@ export function xmlName(key: string): string {
 
 function scalarText(value: unknown): string {
   if (value === null || value === undefined) return "";
-  return typeof value === "string" ? value : typeof value === "object" ? JSON.stringify(value) : String(value);
+  return typeof value === "string" ? (markedNumber(value) ?? value) : typeof value === "object" ? unmarkNumbers(JSON.stringify(value)) : String(value);
 }
 
 /**

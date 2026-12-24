@@ -126,11 +126,11 @@ export function PdfMetadataApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a PDF and see what it says about itself - the title, the author, the software that made it, when it was made and last changed - then save a copy with all of it removed, or with a title and author of your own. Every page is left exactly as it was. Nothing is uploaded."
+      lead="Drop a PDF and see what it says about itself - the title, the author, the software that made it, when it was made and last changed - then save a copy with all of it removed, or with a title and author of your own. Every page is left exactly as it was."
       queue={queue}
       settings={toolSettings}
       busyLabel="Reading"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Fill in a field below before adding a PDF" : "Read as they land; what each file carries is listed on its card" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: invalid ? "Fill in a field below" : "Read as they land; what each file carries is listed on its card" }}
       note="Removing everything empties the document's information dictionary and takes out every XMP block, the document's own and those inside its pictures, which is where an editor's name, a company or a camera tends to hide, along with the document ID and the working data design programs leave behind. The pages themselves can still carry names in their text, in form fields or in annotations, which this does not read."
     />
   );

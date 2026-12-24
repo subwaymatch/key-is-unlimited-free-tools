@@ -45,7 +45,7 @@ export function RedactPdfApp() {
   useStoredSettings(storageKey("settings", "redact-pdf"), settings, setSettings, isSettings);
   const options = useMemo<Options>(() => ({ ...settings, terms }), [settings, terms]);
 
-  const invalid = settings.patterns.length === 0 && termsPattern(terms) === null ? "Type something to remove, or tick a kind of detail, before adding a file." : null;
+  const invalid = settings.patterns.length === 0 && termsPattern(terms) === null ? "Type something to remove, or tick a kind of detail." : null;
 
   const queue = useMemo<PlainQueueOptions<Options>>(
     () => ({
@@ -140,7 +140,7 @@ export function RedactPdfApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Type the names and words to hide, or tick e-mail addresses, phone, card and ID numbers, then drop a PDF: every match is blacked out and the text under the box is removed, not just covered, so it cannot be copied back out. Nothing is uploaded."
+      lead="Type the names and words to hide, or tick e-mail addresses, phone, card and ID numbers, then drop a PDF: every match is blacked out and the text under the box is removed, not just covered, so it cannot be copied back out."
       queue={queue}
       settings={toolSettings}
       busyLabel="Redacting"

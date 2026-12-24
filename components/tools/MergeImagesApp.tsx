@@ -149,7 +149,7 @@ export function MergeImagesApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop pictures, put them in order, and get one picture back: side by side at the same height, one above another at the same width, or in a grid, with a gap and a background you choose. Before-and-after pairs, contact sheets, a strip for a post. Nothing is uploaded."
+      lead="Drop pictures, put them in order, and get one picture back: side by side at the same height, one above another at the same width, or in a grid, with a gap and a background you choose. Before-and-after pairs, contact sheets, a strip for a post."
       queue={queue}
       settings={toolSettings}
       action="Merge the pictures"

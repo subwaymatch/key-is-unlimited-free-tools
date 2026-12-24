@@ -79,7 +79,7 @@ export function PdfBookletApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a PDF and get its pages laid two or four to a sheet, or paired the way a booklet needs so that double-sided sheets fold in half into a book, with the pages in the right order once folded. Nothing is uploaded."
+      lead="Drop a PDF and get its pages laid two or four to a sheet, or paired the way a booklet needs so that double-sided sheets fold in half into a book, with the pages in the right order once folded."
       queue={queue}
       settings={toolSettings}
       busyLabel="Laying out"

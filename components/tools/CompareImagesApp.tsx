@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { describeSize, drawImage, encodeCanvas, IMAGE_ACCEPT, rejectNonImage } from "@/lib/images/canvas";
 import { readPicture } from "@/lib/images/run";
 import { describeShare, DIFF_TOLERANCES, diffPixels, type DiffTolerance } from "@/lib/images/shape";
+import { context2d, makeCanvas } from "@/lib/images/surface";
 import { fileStem } from "@/lib/mediaTypes";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type CombineOptions } from "@/lib/plainQueue";
@@ -33,7 +34,7 @@ async function pixelsOf(file: File, width: number, height: number): Promise<Uint
   const image = await readPicture(file);
   try {
     const canvas = drawImage(image, { width: image.width, height: image.height }, null);
-    const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+    const context = context2d(canvas);
     return context.getImageData(0, 0, width, height).data;
   } finally {
     image.close();
@@ -81,8 +82,8 @@ export function CompareImagesApp() {
           return { outputs: [], notes, nothing: { message: sameSize ? "The two pictures are the same." : "The part the two pictures share is the same.", hint: tolerance > 0 ? `No pixel differs by more than ${tolerance} on any channel.` : "Every pixel matches exactly." } };
         }
         report("Drawing the difference...", null);
-        const canvas = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(width, height) : Object.assign(document.createElement("canvas"), { width, height });
-        const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+        const canvas = makeCanvas(width, height);
+        const context = context2d(canvas);
         context.putImageData(new ImageData(diff.out, width, height), 0, 0);
         const blob = await encodeCanvas(canvas, "image/png");
         const where = diff.bounds ? `within ${describeSize(diff.bounds)} from (${diff.bounds.x}, ${diff.bounds.y})` : "";
@@ -110,7 +111,7 @@ export function CompareImagesApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop two versions of a picture - two screenshots, a design and its render, a photo before and after an edit - and get back a picture of where they differ, with every changed pixel in red over a faded copy of the first, and a count. Nothing is uploaded."
+      lead="Drop two versions of a picture - two screenshots, a design and its render, a photo before and after an edit - and get back a picture of where they differ, with every changed pixel in red over a faded copy of the first, and a count."
       queue={queue}
       settings={toolSettings}
       action="Compare the two pictures"

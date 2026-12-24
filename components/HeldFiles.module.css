@@ -1,0 +1,54 @@
+/* Files that have arrived and wait for a setting, a choice or a look. */
+
+.held {
+  margin-top: 1.5rem;
+}
+
+.list {
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  padding: 0.5rem 0;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+}
+
+.size {
+  flex: 1;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  white-space: nowrap;
+  color: var(--muted-foreground);
+}
+
+/* A ghost button has no edge at rest, so it is its text that lines up with the column. */
+.file > :last-child {
+  margin-right: -0.8125rem;
+}
+
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 0.875rem;
+  margin-top: 1rem;
+}
+
+.reason {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--muted-foreground);
+}

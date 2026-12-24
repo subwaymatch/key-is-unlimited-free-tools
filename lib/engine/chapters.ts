@@ -203,7 +203,7 @@ export function chaptersFormat(text: string, leadIn = true): OutputFormat {
       if (parsed.chapters.length === 0) {
         return {
           message: "There are no chapters to add.",
-          hint: "Type one per line in the panel above, a time and then a title: 1:23 Part one.",
+          hint: "Type one per line in the settings, a time and then a title: 1:23 Part one.",
           retryable: false,
         };
       }

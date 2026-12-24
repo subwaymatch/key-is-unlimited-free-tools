@@ -76,7 +76,7 @@ export function ExtractPdfImagesApp() {
             notes: capped ? [`Only the first ${MAX_IMAGES} pictures are here; split the document to get the rest.`] : [],
             outputs: found.map((image) => ({
               label: `Page ${image.page}, picture ${image.index}`,
-              fileName: `${stem}-page-${String(image.page).padStart(2, "0")}-image-${String(image.index).padStart(2, "0")}.${MIME_EXTENSIONS[current.mime]}`,
+              fileName: `${stem}-page-${String(image.page).padStart(count > 99 ? 3 : 2, "0")}-image-${String(image.index).padStart(2, "0")}.${MIME_EXTENSIONS[current.mime]}`,
               blob: image.blob,
               kind: "image" as const,
               note: `${image.width}x${image.height}`,
@@ -119,7 +119,7 @@ export function ExtractPdfImagesApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a PDF and get every picture placed in it as a file of its own, at the size it was stored, page by page: the photos in a report, the figures in a paper, the scans in a form. Nothing is uploaded."
+      lead="Drop a PDF and get every picture placed in it as a file of its own, at the size it was stored, page by page: the photos in a report, the figures in a paper, the scans in a form."
       queue={queue}
       settings={toolSettings}
       busyLabel="Looking"

@@ -251,7 +251,7 @@ export function PreviewSiteApp() {
   return (
     <ToolFrame
       tool={tool}
-      lead="Drop a website's files - a ZIP of a build, a folder, a docs or report export someone sent - and click through it as if it were online, with its scripts running in a locked-down sandbox, then see its broken links, missing files and errors. Nothing is uploaded and nothing is fetched."
+      lead="Drop a website's files - a ZIP of a build, a folder, a docs or report export someone sent - and click through it as if it were online, with its scripts running in a locked-down sandbox, then see its broken links, missing files and errors."
       footer={
         <PlainFootnote note="Each page is shown in a sandboxed frame with no origin of its own, so the site's scripts cannot read this site's storage or pages, and a policy in every page lets it load nothing from the network: its pictures, styles, scripts and fonts come from the files you dropped, turned into in-memory addresses. Addresses on other sites - fonts from Google, a script from a CDN - are listed rather than fetched, which is also a check that a site stands on its own. Root-relative links, folders with an index.html and addresses without .html work as they do on Netlify, GitHub Pages or Cloudflare. Single-page apps that route by the address rather than a # show their first page only, since the preview has no real address to route by." />
       }

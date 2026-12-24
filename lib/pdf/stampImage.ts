@@ -14,7 +14,7 @@ import type { PDFDocument as PDFDocumentType } from "pdf-lib";
 import type { Corner } from "../images/edit";
 import type { Size } from "../images/canvas";
 import { PlainError } from "../plainQueue";
-import { normalRotation, shownSize, type PageFace } from "./impose";
+import { normalRotation, shownSize, storedPoint, type PageFace } from "./impose";
 import { parsePageRanges, pageIndices } from "./ranges";
 
 export type PageChoice = "all" | "first" | "last" | "ranges";
@@ -93,18 +93,7 @@ export function stampPlacement(face: PageFace, mark: Size, settings: { corner: C
       sx = (shown.width - width) / 2;
       sy = (shown.height - height) / 2;
   }
-  const rotation = normalRotation(face.rotation);
-  // The shown point back in stored coordinates: the page's own turn undone.
-  switch (rotation) {
-    case 90:
-      return { x: face.width - sy, y: sx, width, height, rotate: 90 };
-    case 180:
-      return { x: face.width - sx, y: face.height - sy, width, height, rotate: 180 };
-    case 270:
-      return { x: sy, y: face.height - sx, width, height, rotate: 270 };
-    default:
-      return { x: sx, y: sy, width, height, rotate: 0 };
-  }
+  return { ...storedPoint(face, sx, sy), width, height };
 }
 
 /** The 0-based pages the choice names, or the reason it names none. */

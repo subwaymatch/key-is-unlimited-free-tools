@@ -109,7 +109,7 @@ export function AnonymizeCsvApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a CSV before sharing it with a vendor, a colleague or a chatbot, and get it back with the personal data replaced: names, e-mail addresses, phone numbers, street and IP addresses, card and ID numbers and birth dates, found by their headers and by what their values look like. Nothing is uploaded."
+      lead="Drop a CSV before sharing it with a vendor, a colleague or a chatbot, and get it back with the personal data replaced: names, e-mail addresses, phone numbers, street and IP addresses, card and ID numbers and birth dates, found by their headers and by what their values look like."
       queue={queue}
       settings={toolSettings}
       busyLabel="Anonymising"

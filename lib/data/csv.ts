@@ -13,6 +13,7 @@
  *
  * Pure, and tested with the chunk boundary in every awkward place.
  */
+import { markedNumber, unmarkNumbers } from "./exactNumbers";
 
 export type Delimiter = "," | ";" | "\t" | "|";
 
@@ -175,20 +176,17 @@ const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
  * A field as JSON: a number when it reads as one, a boolean when it is one,
  * null when it is empty, and the text otherwise.
  *
- * A number is only a number when JSON would give it back unchanged: "007"
- * and "1,000" stay text, and so does an integer of more than fifteen
- * digits, which is an identifier or a card number and would lose its last
- * digits as a double.
+ * A number is only a number when it would not lose anything by it: "007"
+ * and "1,000" stay text, and so does one of more than fifteen digits that a
+ * double would round, which is an identifier or a card number.
  */
 export function typedValue(raw: string): CsvValue {
   if (raw === "") return null;
   if (NUMBER.test(raw)) {
-    const digits = raw.replace(/^-/, "").split(/[.eE]/)[0];
-    if (raw.includes(".") || /[eE]/.test(raw) || digits.length <= 15) {
-      const value = Number(raw);
-      if (Number.isFinite(value)) return value;
-    }
-    return raw;
+    const value = Number(raw);
+    const digits = raw.split(/[eE]/)[0].replace(/[-.]/g, "").replace(/^0+/, "");
+    const integer = /^-?\d+$/.test(raw);
+    return Number.isFinite(value) && (digits.length <= 15 || (!integer && String(value) === raw)) ? value : raw;
   }
   const lower = raw.toLowerCase();
   if (lower === "true") return true;
@@ -196,19 +194,29 @@ export function typedValue(raw: string): CsvValue {
   return raw;
 }
 
+/**
+ * The same names with each repeat numbered, "a", "a_2", and never with a
+ * number that another of the names already has.
+ */
+export function numberRepeats(names: readonly string[]): string[] {
+  const taken = new Set(names);
+  const seen = new Set<string>();
+  return names.map((name) => {
+    let unique = name;
+    for (let count = 2; seen.has(unique) || (unique !== name && taken.has(unique)); count += 1) unique = `${name}_${count}`;
+    seen.add(unique);
+    return unique;
+  });
+}
+
 /** Column names from a header row, or made up, with a repeated name told apart by a number. */
 export function columnNames(header: readonly string[] | null, columnCount: number): string[] {
   const names: string[] = [];
-  const seen = new Map<string, number>();
   for (let index = 0; index < Math.max(columnCount, header?.length ?? 0); index += 1) {
     const raw = header?.[index]?.trim() ?? "";
-    let name = raw === "" ? `column${index + 1}` : raw;
-    const times = seen.get(name) ?? 0;
-    seen.set(name, times + 1);
-    if (times > 0) name = `${name}_${times + 1}`;
-    names.push(name);
+    names.push(raw === "" ? `column${index + 1}` : raw);
   }
-  return names;
+  return numberRepeats(names);
 }
 
 /** One row as an object under the column names, typed or as text. */
@@ -221,6 +229,18 @@ export function rowRecord(names: readonly string[], row: readonly string[], type
     record[name] = typed ? typedValue(raw) : raw;
   }
   return record;
+}
+
+/**
+ * The most cells any row has.
+ *
+ * A loop rather than Math.max(...lengths): a call takes about 125,000
+ * arguments before the stack runs out, and a table has more rows than that.
+ */
+export function widestRow(rows: Iterable<readonly unknown[]>): number {
+  let width = 0;
+  for (const row of rows) if (row.length > width) width = row.length;
+  return width;
 }
 
 /* ---- Writing ------------------------------------------------------------ */
@@ -241,12 +261,12 @@ export function csvLine(fields: readonly string[], delimiter: Delimiter): string
 /** What a value becomes in a CSV cell: text as it is, everything else as JSON would print it. */
 export function cellText(value: unknown): string {
   if (value === null || value === undefined) return "";
-  if (typeof value === "string") return value;
+  if (typeof value === "string") return markedNumber(value) ?? value;
   if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);
   if (Array.isArray(value)) {
-    return value.every((entry) => entry === null || typeof entry !== "object") ? value.map(cellText).join("; ") : JSON.stringify(value);
+    return value.every((entry) => entry === null || typeof entry !== "object") ? value.map(cellText).join("; ") : unmarkNumbers(JSON.stringify(value));
   }
-  return JSON.stringify(value);
+  return unmarkNumbers(JSON.stringify(value));
 }
 
 /* ---- Records from JSON -------------------------------------------------- */
@@ -277,12 +297,15 @@ export function flattenRecord(record: unknown, prefix = ""): Map<string, string>
 /**
  * The records in a parsed JSON value: an array of them, an object that
  * holds one array of them under some key (an API's "data" or "results"),
- * or a single object as the one record.
+ * or a single object as the one record. A list of plain values beside other
+ * fields, a person's tags, is one of the record's fields and not the records.
  */
 export function recordsOf(value: unknown): { records: unknown[]; from: string } {
   if (Array.isArray(value)) return { records: value, from: "an array" };
   if (value !== null && typeof value === "object") {
-    const lists = Object.entries(value as Record<string, unknown>).filter(([, entry]) => Array.isArray(entry)) as [string, unknown[]][];
+    const entries = Object.entries(value as Record<string, unknown>);
+    const arrays = entries.filter(([, entry]) => Array.isArray(entry)) as [string, unknown[]][];
+    const lists = arrays.length === entries.length ? arrays : arrays.filter(([, list]) => list.length === 0 || list.some((item) => item !== null && typeof item === "object"));
     if (lists.length === 1) return { records: lists[0][1], from: `the "${lists[0][0]}" list` };
     if (lists.length > 1) {
       const longest = lists.reduce((best, entry) => (entry[1].length > best[1].length ? entry : best));

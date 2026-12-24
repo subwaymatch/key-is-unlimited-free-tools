@@ -40,7 +40,7 @@ export function SplitChaptersApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop a podcast, an audiobook or a video that carries chapter markers and get one file per chapter, each named after its chapter, every stream copied as it is. A three-hour audiobook comes apart in the time it takes to read it. Nothing is uploaded."
+      lead="Drop a podcast, an audiobook or a video that carries chapter markers and get one file per chapter, each named after its chapter, every stream copied as it is. A three-hour audiobook comes apart in the time it takes to read it."
       queue={QUEUE}
       features={FEATURES}
       dropZone={{

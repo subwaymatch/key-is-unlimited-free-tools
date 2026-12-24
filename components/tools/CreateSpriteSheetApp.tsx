@@ -6,6 +6,7 @@ import { canEncode, encodeCanvas, IMAGE_ACCEPT, rejectNonImage, type DecodedImag
 import { readPicture } from "@/lib/images/run";
 import { layoutSprites, spriteCss, spriteJson, type SpriteLayout } from "@/lib/images/sprites";
 import { formatBytes } from "@/lib/format-utils";
+import { context2d, makeCanvas } from "@/lib/images/surface";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type CombineOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -72,8 +73,8 @@ export function CreateSpriteSheetApp() {
             throw new PlainError(`The sheet would be ${sheet.width} x ${sheet.height} pixels, more than a browser can draw.`, "Use fewer or smaller pictures, or the packed layout, which makes the smallest sheet.");
           }
           report("Drawing the sheet...", 0.6);
-          const canvas = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(sheet.width, sheet.height) : Object.assign(document.createElement("canvas"), { width: sheet.width, height: sheet.height });
-          const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+          const canvas = makeCanvas(sheet.width, sheet.height);
+          const context = context2d(canvas);
           sheet.frames.forEach((frame, index) => context.drawImage(pictures[index].image.source, frame.x, frame.y, frame.width, frame.height));
           const mime = current.mime === "image/webp" && !canEncode("image/webp") ? "image/png" : current.mime;
           const blob = await encodeCanvas(canvas, mime, mime === "image/webp" ? 1 : undefined);
@@ -128,7 +129,7 @@ export function CreateSpriteSheetApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop a set of icons, game frames or UI pictures and get them packed onto one sprite sheet, with the CSS classes for a website and the JSON a game engine reads to find each one. Nothing is uploaded."
+      lead="Drop a set of icons, game frames or UI pictures and get them packed onto one sprite sheet, with the CSS classes for a website and the JSON a game engine reads to find each one."
       queue={queue}
       settings={toolSettings}
       action="Make the sprite sheet"

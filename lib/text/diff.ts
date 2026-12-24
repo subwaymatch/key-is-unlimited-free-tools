@@ -59,7 +59,8 @@ function diffRange(a: readonly string[], aLo: number, aHi: number, b: readonly s
     } else {
       const edits = myers(a.slice(aLo, aEnd), b.slice(bLo, bEnd));
       if (edits) {
-        out.push(...edits);
+        // One at a time: a long file has more lines than a call takes arguments.
+        for (const edit of edits) out.push(edit);
       } else {
         for (let index = aLo; index < aEnd; index += 1) out.push({ kind: "delete", text: a[index] });
         for (let index = bLo; index < bEnd; index += 1) out.push({ kind: "insert", text: b[index] });

@@ -139,22 +139,74 @@
   color: var(--accent);
 }
 
-.chip[data-empty] {
-  opacity: 0.45;
-  pointer-events: none;
-}
-
-.chipDot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: var(--radius-full);
-  background: var(--accent);
+.chipArt {
+  display: block;
+  width: 1rem;
+  height: 1rem;
 }
 
 .chipCount {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--subtle);
+}
+
+/* ---- The few most people come for --------------------------------------- */
+
+.popular {
+  margin-top: 2.5rem;
+}
+
+.popularTitle {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+}
+
+/* Twelve, in columns twelve divides into, so that the last row is a full one. */
+.popularList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0 0;
+}
+
+@media (min-width: 640px) {
+  .popularList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 2rem;
+  }
+}
+
+@media (min-width: 960px) {
+  .popularList {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.popularLink {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.375rem 0;
+  font-weight: 550;
+  transition: color 120ms;
+}
+
+.popularLink:hover {
+  color: var(--accent);
+}
+
+.popularIcon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--accent);
+}
+
+.found {
+  margin-top: 1.5rem;
 }
 
 /* ---- Empty state ------------------------------------------------------- */
@@ -233,6 +285,14 @@
   letter-spacing: var(--tracking-tight);
 }
 
+.groupLink {
+  transition: color 120ms;
+}
+
+.groupLink:hover {
+  color: var(--accent);
+}
+
 .groupCount {
   font-size: var(--text-sm);
   font-weight: 500;
@@ -254,8 +314,26 @@
   margin: 0;
 }
 
+/* The way to the whole category, needed where the list below is cut short. */
+.all {
+  display: none;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.75rem 0 0 2.125rem;
+  font-weight: 550;
+  color: var(--accent);
+}
+
 @media (max-width: 640px) {
   .grid {
     grid-template-columns: 1fr;
+  }
+
+  .rest {
+    display: none;
+  }
+
+  .all {
+    display: inline-flex;
   }
 }

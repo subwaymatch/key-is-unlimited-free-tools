@@ -306,12 +306,22 @@ export async function digestStream(
   return out;
 }
 
-/** Whether a typed hash is one of these, and which. */
+/**
+ * The hashes in what was pasted: the hash alone, "SHA-256: ...", a line of
+ * a checksum file with the name after it, or the BSD kind with it before.
+ */
+function pastedDigests(expected: string): string[] {
+  const words = expected.toLowerCase().split(/[^0-9a-z]+/);
+  return words.filter((word) => /^[0-9a-f]+$/.test(word) && [8, 32, 40, 64].includes(word.length));
+}
+
+/** Whether a pasted hash is one of these, and which. */
 export function matchDigest(expected: string, digests: Partial<Record<HashAlgorithm, string>>): HashAlgorithm | null {
-  const wanted = expected.trim().toLowerCase().replace(/^(sha256|sha1|md5|crc32)[:=\s]+/, "");
-  if (!/^[0-9a-f]{8,64}$/.test(wanted)) return null;
-  for (const algorithm of Object.keys(digests) as HashAlgorithm[]) {
-    if (digests[algorithm] === wanted) return algorithm;
-  }
-  return null;
+  const wanted = pastedDigests(expected);
+  return (Object.keys(digests) as HashAlgorithm[]).find((algorithm) => wanted.includes(digests[algorithm] ?? "")) ?? null;
+}
+
+/** Whether what was pasted holds a hash this long, right or wrong. */
+export function hasDigestLike(expected: string, digest: string): boolean {
+  return pastedDigests(expected).some((word) => word.length === digest.length);
 }

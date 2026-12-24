@@ -146,11 +146,11 @@ export function SyncAudioApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop a video whose sound is out of step with its picture, say how far and which way, and get it back in sync: every stream is copied and only the timing changes, so a two-hour film takes as long as reading it. Nothing is uploaded."
+      lead="Drop a video whose sound is out of step with its picture, say how far and which way, and get it back in sync: every stream is copied and only the timing changes, so a two-hour film takes as long as reading it."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
-      dropZone={{ subhead: customInvalid ? "Choose a shift below before adding a file" : `The sound will be moved ${describeSync(settings.offsetMs)} - change it below` }}
+      dropZone={{ subhead: customInvalid ? "Choose a shift below" : `The sound will be moved ${describeSync(settings.offsetMs)} - change it below` }}
       note="The shift is written into the timing rather than the streams, so nothing is re-encoded and nothing is lost. Sound moved later leaves the first fraction of a second silent; sound moved earlier makes the picture start that much later, which players show as a moment of the first frame. A file whose sync drifts, in step at the start and out by the end, has a different problem: its picture and sound run at different rates, and a fixed shift will not cure it."
     />
   );

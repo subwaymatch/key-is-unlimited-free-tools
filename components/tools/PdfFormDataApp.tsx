@@ -56,7 +56,7 @@ export function PdfFormDataApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop a filled PDF form, or a folder of them, and get what was typed in as a spreadsheet: one row per form and one column per field, for a pile of applications, registrations or surveys that arrived as PDFs. Nothing is uploaded."
+      lead="Drop a filled PDF form, or a folder of them, and get what was typed in as a spreadsheet: one row per form and one column per field, for a pile of applications, registrations or surveys that arrived as PDFs."
       queue={queue}
       action="Extract the form data"
       minFiles={1}

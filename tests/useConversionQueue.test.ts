@@ -233,7 +233,9 @@ vi.mock("@/lib/engine/ffmpegEngine", () => ({
   },
 }));
 
+import { OUTPUT_FORMATS } from "@/lib/engine/formats";
 import { frameAtFormat } from "@/lib/engine/frames";
+import { resetEngineState, WAITING_FOR_ENGINE } from "@/lib/engineState";
 import { planRerun, resetQueueStores, useConversionQueue, type Job, type JobOutput } from "@/lib/useConversionQueue";
 
 type Hook = ReturnType<typeof renderHook<ReturnType<typeof useConversionQueue>, unknown>>;
@@ -323,6 +325,7 @@ beforeEach(() => {
   // storage so a tool remembers how it was left. A test has to start from
   // neither, or it inherits the previous test's files and its format picks.
   resetQueueStores();
+  resetEngineState();
   window.localStorage.clear();
   fake.state.engines = [];
   fake.state.current = null;
@@ -1057,5 +1060,45 @@ describe("the strip switch", () => {
     expect(window.localStorage.getItem("key.is:strip-metadata")).toBe("false");
     expect(shared.result.current.stripMetadata).toBe(false);
     expect(tagger.result.current.stripMetadata).toBe(true);
+  });
+});
+
+describe("two tools at once", () => {
+  const second = () => renderHook(() => useConversionQueue({ key: "second", formats: OUTPUT_FORMATS, defaultFormatIds: ["original"] }));
+
+  it("has the second wait its turn, then run", async () => {
+    const one = setup();
+    const two = second();
+    await act(async () => one.result.current.setSelectedFormats(["original"]));
+    await act(async () => one.result.current.addFiles([file("one.mp4")]));
+    const running = await nextCall(await session(0));
+    await act(async () => two.result.current.addFiles([file("two.mp4")]));
+    await waitFor(() => expect(job(two).phase).toBe(WAITING_FOR_ENGINE));
+    expect(job(two).status).toBe("queued");
+    expect(fake.state.engines[0].sessions).toHaveLength(1);
+
+    await finish(running);
+    await waitFor(() => expect(job(one).status).toBe("done"));
+    await finish(await nextCall(await session(1)));
+    await waitFor(() => expect(job(two).status).toBe("done"));
+    expect(fake.state.engines).toHaveLength(1);
+  });
+
+  it("does not stop the first when the one waiting is removed", async () => {
+    const one = setup();
+    const two = second();
+    await act(async () => one.result.current.setSelectedFormats(["original"]));
+    await act(async () => one.result.current.addFiles([file("one.mp4")]));
+    const running = await nextCall(await session(0));
+    await act(async () => two.result.current.addFiles([file("two.mp4")]));
+    await waitFor(() => expect(job(two).phase).toBe(WAITING_FOR_ENGINE));
+    await act(async () => two.result.current.removeJob(job(two).id));
+    expect(fake.state.engines[0].terminated).toBe(false);
+    await finish(running);
+    await waitFor(() => expect(job(one).status).toBe("done"));
+    // And the engine is free again for whatever comes next.
+    await act(async () => one.result.current.addFiles([file("three.mp4")]));
+    await finish(await nextCall(await session(1)));
+    await waitFor(() => expect(one.result.current.jobs.every((entry) => entry.status === "done")).toBe(true));
   });
 });

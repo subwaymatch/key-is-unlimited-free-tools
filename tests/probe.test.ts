@@ -193,7 +193,13 @@ describe("summarizeFailure", () => {
       "  Stream #0:0: Video: h264",
     ]);
 
-    expect(reason).toBe("/input/source.mp4: Invalid data found when processing input");
+    expect(reason).toBe("It may be damaged, cut short, or a different kind of file from what its name says.");
+  });
+
+  it("never names the engine's own folders", () => {
+    expect(summarizeFailure(["/input/source.mkv: Permission denied"])).toBe("Permission denied");
+    expect(summarizeFailure(["Error opening input file /input/source.mkv."])).toBe("Error opening input file the file");
+    expect(summarizeFailure(["[out#0/webm @ 0x1] Could not write header for '/out.webm': Invalid argument"])).not.toContain("/out");
   });
 
   it("returns null when there is nothing but noise", () => {
@@ -208,7 +214,7 @@ describe("summarizeFailure", () => {
       "Aborted()",
     ]);
 
-    expect(reason).toBe("/input/source.mp4: Invalid data found when processing input");
+    expect(reason).toBe("It may be damaged, cut short, or a different kind of file from what its name says.");
   });
 
   it("returns null when the trap is the only thing in the log", () => {

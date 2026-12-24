@@ -39,7 +39,7 @@ export function RemoveMetadataApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop a video or audio file and get a copy with the metadata gone: title, artist, comments, the date and time it was recorded, the location, chapters, and any data tracks such as a camera's GPS log. The streams themselves are copied untouched, so it takes seconds. Nothing is uploaded."
+      lead="Drop a video or audio file and get a copy with the metadata gone: title, artist, comments, the date and time it was recorded, the location, chapters, and any data tracks such as a camera's GPS log. The streams themselves are copied untouched, so it takes seconds."
       queue={QUEUE}
       features={FEATURES}
       dropZone={{

@@ -42,7 +42,7 @@ export function TrimVideoApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop a video, set the start and the end, and cut. A fast cut copies the streams and lands on the nearest keyframe in seconds, losing nothing; a precise cut re-encodes to land on the exact frame. Nothing is uploaded, however large the file."
+      lead="Drop a video, set the start and the end, and cut. A fast cut copies the streams and lands on the nearest keyframe in seconds, losing nothing; a precise cut re-encodes to land on the exact frame. The file can be any size."
       queue={QUEUE}
       features={FEATURES}
       dropZone={{ subhead: "The file is read first; then set the range to keep" }}

@@ -3,11 +3,8 @@ import { Inter } from "next/font/google";
 
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
-
-const SITE_DESCRIPTION =
-  "Convert, compress and edit files entirely in your browser. Nothing is uploaded, so there is no file size limit and nothing to pay.";
 
 /*
  * Inter, self-hosted by next/font: the files are fetched at build time and
@@ -24,34 +21,22 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  /* The home page's own; every other page brings its own in place of it. */
+  ...pageMetadata({ path: "/", title: HOME_TITLE, description: HOME_DESCRIPTION, image: "/og/home.png" }),
   metadataBase: new URL(SITE_URL),
   /*
    * Tool pages set a bare `title` and this wraps it, so a page stays
    * responsible for naming itself and nothing repeats the site name by hand.
    */
   title: {
-    default: "Free browser tools with no file size limit",
+    default: `${HOME_TITLE} | ${SITE_NAME}`,
     template: `%s | ${SITE_NAME}`,
   },
-  description: SITE_DESCRIPTION,
-  alternates: { canonical: "/" },
   applicationName: SITE_NAME,
   /* app/favicon.ico is added to these by Next, for browsers that take no SVG. */
   icons: {
     icon: [{ url: "/logo.svg", type: "image/svg+xml", sizes: "any" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-  },
-  openGraph: {
-    type: "website",
-    url: "/",
-    siteName: SITE_NAME,
-    title: `${SITE_NAME}: free browser tools with no file size limit`,
-    description: SITE_DESCRIPTION,
-  },
-  twitter: {
-    card: "summary",
-    title: `${SITE_NAME}: free browser tools with no file size limit`,
-    description: SITE_DESCRIPTION,
   },
 };
 

@@ -129,7 +129,7 @@ export function JsonToExcelApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a JSON file - an array of objects, an API response with a list inside it, or JSON Lines - and get an .xlsx back that opens as a proper table, a column for every field, nested objects flattened into dotted names, numbers as numbers. Nothing is uploaded."
+      lead="Drop a JSON file - an array of objects, an API response with a list inside it, or JSON Lines - and get an .xlsx back that opens as a proper table, a column for every field, nested objects flattened into dotted names, numbers as numbers."
       queue={queue}
       settings={toolSettings}
       busyLabel="Converting"

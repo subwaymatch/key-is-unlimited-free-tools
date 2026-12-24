@@ -96,7 +96,7 @@ export function MergeGpsApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop the GPX, KML, GeoJSON, TCX or CSV files of a trip - the days of a tour, the legs of a ride, a watch that stopped and started - and get one file: joined into a single track in time order, or kept as separate tracks side by side. Nothing is uploaded."
+      lead="Drop the GPX, KML, GeoJSON, TCX or CSV files of a trip - the days of a tour, the legs of a ride, a watch that stopped and started - and get one file: joined into a single track in time order, or kept as separate tracks side by side."
       queue={queue}
       settings={toolSettings}
       action="Merge the files"

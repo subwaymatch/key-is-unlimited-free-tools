@@ -97,7 +97,7 @@ export function MergeAudioApp() {
   return (
     <ToolFrame
       tool={tool}
-      lead="Drop two or more audio files, put them in order, and join them into one. Files that share a codec, sample rate and channel layout are joined without re-encoding, in seconds and losslessly; a mix of formats is decoded and joined into the first file's format. Nothing is uploaded."
+      lead="Drop two or more audio files, put them in order, and join them into one. Files that share a codec, sample rate and channel layout are joined without re-encoding, in seconds and losslessly; a mix of formats is decoded and joined into the first file's format."
       footer={
         <EngineFootnote
           note="A copy needs every file to match: the same codec, sample rate and channels. Files from one recorder or one album usually do; a mix of MP3s and M4As does not, and is decoded and joined into the first file's format instead. Chapter markers are not written; the chapter tool adds them to the joined file from a typed list."

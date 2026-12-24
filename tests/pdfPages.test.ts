@@ -133,6 +133,9 @@ describe("PDF pages", () => {
   });
 });
 
+/** One black pixel. */
+const PIXEL_PNG = new Uint8Array(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==", "base64"));
+
 describe("stamps and metadata", () => {
   it("places a stamp along the diagonal, in the middle, or at the foot", async () => {
     const { stampPlacement, stampPages, DEFAULT_STAMP_SETTINGS } = await import("@/lib/pdf/pages");
@@ -146,6 +149,24 @@ describe("stamps and metadata", () => {
     const stamped = await loadPdf(await stampPages(await loadPdf(await pdfOf([[400, 300], [300, 400]])), DEFAULT_STAMP_SETTINGS));
     expect(stamped.getPageCount()).toBe(2);
     expect(stamped.getPage(0).node.Contents()).toBeDefined();
+  });
+
+  it("draws a stamp in a script the PDF's own font lacks as a picture, and any other as text", async () => {
+    const { stampPages, DEFAULT_STAMP_SETTINGS } = await import("@/lib/pdf/pages");
+    const drawn: string[] = [];
+    const draw = async (text: string) => {
+      drawn.push(text);
+      return { png: PIXEL_PNG, textWidth: 2, width: 2.2, height: 1.2, left: 0.1, below: 0.3 };
+    };
+    const pictures = async (text: string) => {
+      const stamped = await loadPdf(await stampPages(await loadPdf(await pdfOf([[400, 300], [300, 400]])), { ...DEFAULT_STAMP_SETTINGS, text }, draw));
+      return stamped.getPages().map((page) => (page.node.normalizedEntries().XObject?.keys().length ?? 0) > 0);
+    };
+    expect(await pictures("\uae30\ubc00 \ubb38\uc11c")).toEqual([true, true]);
+    // One picture serves every page.
+    expect(drawn).toEqual(["\uae30\ubc00 \ubb38\uc11c"]);
+    expect(await pictures("Caf\u00e9 \u20ac5")).toEqual([false, false]);
+    expect(drawn).toHaveLength(1);
   });
 
   it("reads what a document says of itself, clears it, and sets what was typed", async () => {

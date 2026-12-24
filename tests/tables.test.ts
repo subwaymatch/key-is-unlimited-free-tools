@@ -13,9 +13,10 @@ describe("merging tables", () => {
       ],
       { header: true, sourceColumn: false },
     );
-    expect(merged.columns).toEqual(["id", "name", "city"]);
-    expect(merged.rows).toEqual([["1", "Ann", ""], ["2", "Bob", "Rome"], ["3", "Cy", ""]]);
-    expect(merged.added).toEqual(["city"]);
+    // The third file has a cell with no header over it, which gets a column and is not lost.
+    expect(merged.columns).toEqual(["id", "name", "city", "Column 4"]);
+    expect(merged.rows).toEqual([["1", "Ann", "", ""], ["2", "Bob", "Rome", ""], ["3", "Cy", "", "extra"]]);
+    expect(merged.added).toEqual(["city", "Column 4"]);
     expect(merged.matching).toBe(2);
   });
 
@@ -115,7 +116,20 @@ describe("sql", () => {
     expect(sqlColumnType(["true", "FALSE"])).toBe("BOOLEAN");
     expect(sqlColumnType(["1", "x"])).toBe("TEXT");
     expect(sqlColumnType(["", ""])).toBe("TEXT");
-    expect(sqlColumnType(["12345678901234567890"])).toBe("REAL");
+    expect(sqlColumnType(["3000000000", "1"])).toBe("BIGINT");
+  });
+
+  it("keeps as text the digits a number would change", () => {
+    expect(sqlColumnType(["02139", "10001"])).toBe("TEXT");
+    expect(sqlColumnType(["+15551234567"])).toBe("TEXT");
+    expect(sqlColumnType(["007.50", "1.25"])).toBe("TEXT");
+    expect(sqlColumnType(["12345678901234567890"])).toBe("TEXT");
+    expect(sqlColumnType(["12345678901234567", "1.5"])).toBe("TEXT");
+    expect(sqlColumnType(["1e400"])).toBe("TEXT");
+    expect(sqlColumnType(["0", "0.5", "-0.25"])).toBe("REAL");
+    const script = sqlStatements([["zip", "id", "price"], ["02139", "12345678901234567", "1.50"]], { table: "t", dialect: "postgres", header: true, createTable: true, rowsPerInsert: 500 });
+    expect(script.types).toEqual(["TEXT", "BIGINT", "REAL"]);
+    expect(script.sql).toContain("('02139', 12345678901234567, 1.50)");
   });
 
   it("writes literals by type and dialect", () => {
@@ -138,5 +152,26 @@ describe("sql", () => {
     expect(script.sql).toContain("  (1, 'pear', 1.5),\n  (2, 'fig', NULL);");
     const plain = sqlStatements(rows, { table: "", dialect: "generic", header: true, createTable: false, rowsPerInsert: 500 });
     expect(plain.sql.startsWith('INSERT INTO "imported" ("id", "name", "price") VALUES')).toBe(true);
+  });
+});
+
+describe("merging files with awkward headers", () => {
+  it("keeps blank and repeated columns apart, and cells past the header", () => {
+    const merged = mergeTables(
+      [
+        { name: "a.csv", rows: [["id", "", ""], ["1", "x", "y"]] },
+        { name: "b.csv", rows: [["id", "note", "note"], ["2", "p", "q", "extra"]] },
+      ],
+      { header: true, sourceColumn: false },
+    );
+    expect(merged.rows).toEqual([
+      ["1", "x", "y", "", ""],
+      ["2", "extra", "", "p", "q"],
+    ]);
+  });
+
+  it("takes three hundred thousand rows without running out of stack", () => {
+    const rows = [["n", "v"], ...Array.from({ length: 300_000 }, (_, index) => [String(index), "x"])];
+    expect(mergeTables([{ name: "big.csv", rows }], { header: true, sourceColumn: false }).rows).toHaveLength(300_000);
   });
 });

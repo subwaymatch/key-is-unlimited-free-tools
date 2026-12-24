@@ -136,7 +136,7 @@ export function DecodeProtobufApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a binary protobuf message - a captured request, a saved cache entry, a .bin or .pb file, even as base64 or hex text - and see what is inside, field by field, the way protoc --decode_raw shows it, or with names when you add its .proto file. Nothing is uploaded."
+      lead="Drop a binary protobuf message - a captured request, a saved cache entry, a .bin or .pb file, even as base64 or hex text - and see what is inside, field by field, the way protoc --decode_raw shows it, or with names when you add its .proto file."
       queue={queue}
       settings={toolSettings}
       busyLabel="Decoding"

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { canEncode, describeSize, drawImage, encodeCanvas, IMAGE_ACCEPT, MIME_LABELS, rejectNonImage, type ImageMime } from "@/lib/images/canvas";
 import { pictureName, readPicture } from "@/lib/images/run";
 import { describeShare, hexOf, KEY_TARGETS, KEY_TOLERANCES, keyOut, parseHexColour, samplePixel, type Colour, type KeyTarget, type KeyTolerance } from "@/lib/images/shape";
+import { context2d } from "@/lib/images/surface";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
@@ -56,7 +57,7 @@ export function MakeTransparentApp() {
         try {
           const size = { width: image.width, height: image.height };
           const canvas = drawImage(image, size, null);
-          const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+          const context = context2d(canvas);
           const pixels = context.getImageData(0, 0, size.width, size.height);
           const colour: Colour =
             current.target === "white" ? { r: 255, g: 255, b: 255 }
@@ -138,7 +139,7 @@ export function MakeTransparentApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a logo on a white background, a scan, a sticker on a flat colour, and get it back with that colour see-through, as a PNG or WebP, as many at once as you like. Pick the colour, how close a match counts, and whether only the background around the edges goes or every pixel of that colour. Nothing is uploaded."
+      lead="Drop a logo on a white background, a scan, a sticker on a flat colour, and get it back with that colour see-through, as a PNG or WebP, as many at once as you like. Pick the colour, how close a match counts, and whether only the background around the edges goes or every pixel of that colour."
       queue={queue}
       settings={toolSettings}
       busyLabel="Keying"

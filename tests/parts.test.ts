@@ -41,7 +41,7 @@ describe("ordering pieces", () => {
 
   it("writes the commands to join them elsewhere", () => {
     expect(joinCommands("video.mp4", 3)).toEqual({ unix: "cat video.mp4.??? > video.mp4", windows: "copy /b video.mp4.??? video.mp4" });
-    expect(joinCommands("my file.zip", 1200).unix).toBe("cat 'my file.zip.????' > 'my file.zip'");
+    expect(joinCommands("my file.zip", 1200).unix).toBe("cat 'my file.zip'.???? > 'my file.zip'");
     expect(joinCommands("my file.zip", 2).windows).toBe('copy /b "my file.zip.???" "my file.zip"');
   });
 });

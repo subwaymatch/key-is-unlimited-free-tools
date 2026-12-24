@@ -105,7 +105,7 @@ export function OptimizeSvgApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop an SVG from Illustrator, Inkscape, Figma or Sketch and get it back smaller: the editor's own data, metadata and comments taken out, numbers rounded, whitespace gone, and anything that could run code removed so it is safe to put on a page. Nothing is uploaded."
+      lead="Drop an SVG from Illustrator, Inkscape, Figma or Sketch and get it back smaller: the editor's own data, metadata and comments taken out, numbers rounded, whitespace gone, and anything that could run code removed so it is safe to put on a page."
       queue={queue}
       settings={toolSettings}
       busyLabel="Optimising"

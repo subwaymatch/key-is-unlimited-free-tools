@@ -53,7 +53,7 @@ export function SortLinesApp() {
         report("Reading...", null);
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (looksBinary(bytes.subarray(0, 64 * 1024))) throw new PlainError("This is not a text file.", "It has bytes no text file has.");
-        const encoding = detectEncoding(bytes.subarray(0, 64 * 1024));
+        const encoding = detectEncoding(bytes);
         const text = new TextDecoder(encoding.encoding).decode(bytes);
         report("Sorting...", null);
         const result = processLines(text, current);
@@ -78,7 +78,7 @@ export function SortLinesApp() {
   const toolSettings: PlainSettings = {
     title: "Order & steps",
     defaultOpen: true,
-    invalid: () => (settings.order === "keep" && !settings.dedupe && !settings.dropBlank && !settings.trim ? "Choose an order, or tick a step, before adding a file." : null),
+    invalid: () => (settings.order === "keep" && !settings.dedupe && !settings.dropBlank && !settings.trim ? "Choose an order, or tick a step." : null),
     summary: () => `${LINE_ORDERS.find((order) => order.id === settings.order)?.label.toLowerCase()}${chosen.length > 0 ? `; ${chosen.map((step) => STEPS.find((entry) => entry.value === step)?.label.toLowerCase()).join(", ")}` : ""}`,
     render: () => (
       <>
@@ -97,7 +97,7 @@ export function SortLinesApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a text file - a word list, a log, a list of names or addresses or URLs - and get its lines back sorted A to Z with numbers in order, reversed, shuffled or by length, with duplicates and blank lines removed if you like. Nothing is uploaded."
+      lead="Drop a text file - a word list, a log, a list of names or addresses or URLs - and get its lines back sorted A to Z with numbers in order, reversed, shuffled or by length, with duplicates and blank lines removed if you like."
       queue={queue}
       settings={toolSettings}
       busyLabel="Sorting"

@@ -7,6 +7,7 @@
  * carry across. The parsers take what they can read, skip what they cannot,
  * and say what they skipped.
  */
+import { detectEncoding, encodingName } from "../text/encoding";
 import { fileExtension } from "../mediaTypes";
 import { SubtitleError, type AssScript, type Cue, type ParsedSubtitles, type SubtitleFormat } from "./types";
 
@@ -148,7 +149,8 @@ function parseBlocks(text: string, format: SubtitleFormat): ParsedSubtitles {
   const cues: Cue[] = [];
   let skipped = 0;
 
-  for (const block of blocks(text)) {
+  const pending = blocks(text).reverse();
+  for (let block = pending.pop(); block !== undefined; block = pending.pop()) {
     const lines = block.split("\n");
     if (format === "vtt" && /^(NOTE|STYLE|REGION)\b/.test(lines[0])) continue;
 
@@ -161,6 +163,15 @@ function parseBlocks(text: string, format: SubtitleFormat): ParsedSubtitles {
     if (!timing) {
       skipped += 1;
       continue;
+    }
+
+    // Some files leave out the blank line between cues. A timing line further
+    // down starts the next one, and a number right above it is that one's.
+    const further = lines.findIndex((line, at) => at > timingIndex && ARROW.test(line) && parseTimingLine(line) !== null);
+    if (further !== -1) {
+      const next = further - 1 > timingIndex && /^\s*\d+\s*$/.test(lines[further - 1]) ? further - 1 : further;
+      pending.push(lines.slice(next).join("\n"));
+      lines.length = next;
     }
 
     const body = lines.slice(timingIndex + 1).join("\n");
@@ -378,9 +389,10 @@ export function parseSubtitles(text: string, fileName?: string): ParsedSubtitles
  *
  * UTF-8 is tried first and strictly, because most files are UTF-8 and the
  * ones that are not fail the strict decode at the first accented letter.
- * A UTF-16 byte-order mark is honoured. Everything else is read as
- * Windows-1252, which is what a subtitle file from before 2010 almost always
- * is, and which never fails to decode.
+ * A UTF-16 byte-order mark is honoured. Everything else is judged by its
+ * letters - Korean, Japanese, Chinese and Russian subtitles are still passed
+ * around in the encodings of the 1990s - and read as Windows-1252 failing
+ * that, which never fails to decode.
  */
 export function decodeSubtitleBytes(bytes: ArrayBuffer): { text: string; encoding: string } {
   const view = new Uint8Array(bytes);
@@ -393,6 +405,7 @@ export function decodeSubtitleBytes(bytes: ArrayBuffer): { text: string; encodin
   try {
     return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), encoding: "UTF-8" };
   } catch {
-    return { text: new TextDecoder("windows-1252").decode(bytes), encoding: "Windows-1252" };
+    const { encoding } = detectEncoding(view);
+    return { text: new TextDecoder(encoding).decode(bytes), encoding: encoding === "windows-1252" ? "Windows-1252" : encodingName(encoding) };
   }
 }

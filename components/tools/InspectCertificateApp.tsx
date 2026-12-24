@@ -73,7 +73,7 @@ export function InspectCertificateApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a certificate - a .pem, .crt, .cer or .der, a chain, or a signing request - and see what it says: who it is for and who issued it, the names it covers, when it expires, its key and its fingerprints, with the other encoding to download. Nothing is uploaded."
+      lead="Drop a certificate - a .pem, .crt, .cer or .der, a chain, or a signing request - and see what it says: who it is for and who issued it, the names it covers, when it expires, its key and its fingerprints, with the other encoding to download."
       queue={queue}
       busyLabel="Reading"
       dropZone={{ accept: ".pem,.crt,.cer,.der,.csr,.req,.cert,application/x-x509-ca-cert,application/pkix-cert", inputLabel: "Choose certificate files", headline: "Drop certificates here", subhead: "Read as they land" }}

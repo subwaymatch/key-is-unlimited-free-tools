@@ -502,3 +502,70 @@ describe.skipIf(!hasFfmpeg)("watermark, frames and audio-join plans against a re
     expect(seconds(encoded.probed)).toBeCloseTo(6, 0);
   });
 });
+
+describe.skipIf(!hasFfmpeg)("sources the plans used to trip over, against a real ffmpeg", () => {
+  let odd: string;
+  let vp9: string;
+  let black: string;
+
+  beforeAll(() => {
+    mkdirSync(dir, { recursive: true });
+    // 853 pixels wide, as a 480p download is: H.264 in 4:2:0 refuses an odd side.
+    odd = fixture("odd.webm", [
+      "-f", "lavfi", "-i", "testsrc2=size=853x479:rate=10",
+      "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+      "-t", "2", "-c:v", "libvpx", "-deadline", "realtime", "-pix_fmt", "yuv420p", "-c:a", "libopus",
+    ]);
+    vp9 = fixture("vp9.webm", [
+      "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=10",
+      "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+      "-t", "3", "-c:v", "libvpx-vp9", "-deadline", "realtime", "-c:a", "libopus",
+    ]);
+    black = fixture("black.mp4", [
+      "-f", "lavfi", "-i", "color=c=black:s=320x180:rate=25",
+      "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+      "-t", "2", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ac", "2",
+    ]);
+  });
+  const size = (probed: Probed) => [stream(probed, "video")?.width, stream(probed, "video")?.height];
+
+  it("encodes a video with odd sides, a pixel narrower and shorter", async () => {
+    const { speedFormat } = await import("@/lib/engine/video");
+    const { rotateFormat } = await import("@/lib/engine/picture");
+    const { imageWatermarkFormat, DEFAULT_WATERMARK_SETTINGS } = await import("@/lib/engine/watermark");
+    const { pieceFormat } = await import("@/lib/engine/pieces");
+    const logo = readFileSync(fixture("white-logo.png", ["-f", "lavfi", "-i", "color=c=white:s=100x40,format=rgba", "-frames:v", "1"]));
+    expect(size(run(speedFormat({ factor: 2, keepAudio: true }), odd).probed)).toEqual([852, 478]);
+    expect(size(run(rotateFormat("cw"), odd).probed)).toEqual([478, 852]);
+    expect(size(run(fadeFormat({ inSeconds: 0.5, outSeconds: 0.5, picture: true }), odd).probed)).toEqual([852, 478]);
+    expect(size(run(imageWatermarkFormat({ name: "l.png", bytes: new Uint8Array(logo), mimeType: "image/png", key: "l" }, DEFAULT_WATERMARK_SETTINGS), odd).probed)).toEqual([852, 478]);
+    expect(size(run(pieceFormat(0, { kind: "count", count: 2 }, "exact"), odd).probed)).toEqual([852, 478]);
+  });
+
+  it("fades the picture of a WebM into a file that can hold the result", () => {
+    const faded = run(fadeFormat({ inSeconds: 1, outSeconds: 1, picture: true }), vp9);
+    expect(stream(faded.probed, "video")?.codec_name).toBe("h264");
+    expect(faded.output).toMatch(/\.mp4$/);
+    expect(seconds(faded.probed)).toBeCloseTo(3, 0);
+  });
+
+  it("draws a watermark with a percent sign in it", async () => {
+    const { textWatermarkFormat, DEFAULT_WATERMARK_SETTINGS } = await import("@/lib/engine/watermark");
+    const font = new Uint8Array(readFileSync(join(process.cwd(), "public", "fonts", "DejaVuSans.ttf")));
+    const marked = run(textWatermarkFormat("100% organic \\ 50%", font, { ...DEFAULT_WATERMARK_SETTINGS, position: "top-left" }), black);
+    expect(peakLuma(marked.output, "iw/3:ih/4:0:0")).toBeGreaterThan(120);
+  });
+
+  it("burns the cues of the clip's own moment, not the start of the file's", async () => {
+    const { burnFileFormat } = await import("@/lib/engine/burn");
+    const { parseSrt, toAss } = await import("@/lib/subtitles");
+    const long = fixture("black8.mp4", ["-f", "lavfi", "-i", "color=c=black:s=320x180:rate=25", "-t", "8", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "25"]);
+    const font = new Uint8Array(readFileSync(join(process.cwd(), "public", "fonts", "DejaVuSans.ttf")));
+    // The only cue is in the first second, so a clip from 0:04 has nothing on it.
+    const early = burnFileFormat({ name: "a.srt", ass: toAss(parseSrt("1\n00:00:00,000 --> 00:00:01,000\nEARLY\n").cues) }, font);
+    const late = burnFileFormat({ name: "b.srt", ass: toAss(parseSrt("1\n00:00:04,000 --> 00:00:06,000\nLATE\n").cues) }, font);
+    const clip = { startSeconds: 4, endSeconds: 6 };
+    expect(peakLuma(run(early, long, clip).output, "iw:ih/2:0:ih/2")).toBeLessThan(40);
+    expect(peakLuma(run(late, long, clip).output, "iw:ih/2:0:ih/2")).toBeGreaterThan(120);
+  });
+});

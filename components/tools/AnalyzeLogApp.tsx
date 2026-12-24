@@ -6,7 +6,7 @@ import { csvLine } from "@/lib/data/csv";
 import { formatBytes } from "@/lib/format-utils";
 import { fileStem } from "@/lib/mediaTypes";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
-import { detectEncoding, looksBinary } from "@/lib/text/encoding";
+import { detectEncoding, detectFileEncoding, looksBinary } from "@/lib/text/encoding";
 import { FORMAT_LABELS, LEVELS, logReport, summarizeLog } from "@/lib/text/logs";
 import { requireTool } from "@/lib/tools";
 
@@ -51,7 +51,9 @@ export function AnalyzeLogApp() {
         }
         if (looksBinary(sample.subarray(0, 64 * 1024))) throw new PlainError("This is not a text log.", "It has bytes no text has. Logs are text files, one entry to a line, sometimes gzipped.");
         report(gzipped ? "Unpacking and reading..." : "Reading...", null);
-        const summary = await summarizeLog(streamText(stream, detectEncoding(sample.subarray(0, 64 * 1024)).encoding), new Date(file.lastModified || Date.now()).getUTCFullYear());
+        // Inside a .gz only the start is in hand; a plain file is read as far as it takes.
+        const { encoding } = gzipped ? detectEncoding(sample, true) : await detectFileEncoding(file);
+        const summary = await summarizeLog(streamText(stream, encoding), new Date(file.lastModified || Date.now()).getUTCFullYear());
         if (summary.entries === 0) return { outputs: [], nothing: { message: "This file has no log lines in it.", hint: "Every line is blank." } };
         const name = file.name.replace(/\.gz$/i, "");
         const stem = fileStem(name, "log");
@@ -93,7 +95,7 @@ export function AnalyzeLogApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a log file - an app's log, nginx or Apache access logs, syslog, JSON lines, even gzipped - and get a summary: the time it covers, errors and warnings by count, the messages that repeat most, and for web logs the status codes, top paths, 404s and bots. Nothing is uploaded."
+      lead="Drop a log file - an app's log, nginx or Apache access logs, syslog, JSON lines, even gzipped - and get a summary: the time it covers, errors and warnings by count, the messages that repeat most, and for web logs the status codes, top paths, 404s and bots."
       queue={queue}
       busyLabel="Reading"
       dropZone={{ accept: ACCEPT, inputLabel: "Choose log files", headline: "Drop log files here", subhead: ".log, .txt, .jsonl and .gz" }}

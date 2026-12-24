@@ -11,7 +11,7 @@ import { renderHook, act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 
-import { readStored, storageKey, useStoredSettings, writeStored } from "@/lib/persist";
+import { readStored, storageKey, useResetSettings, useStoredSettings, writeStored } from "@/lib/persist";
 
 const isNumber = (value: unknown): value is number => typeof value === "number";
 
@@ -89,5 +89,24 @@ describe("useStoredSettings", () => {
       hook.result.current.setValue(9);
     });
     expect(readStored("k", isNumber)).toBe(9);
+  });
+});
+
+describe("the way back to the defaults", () => {
+  it("knows a remembered setting from the page's own, and puts the page's own back", () => {
+    writeStored("size", 8);
+    const hook = renderHook(() => {
+      const [value, set] = useState(25);
+      useStoredSettings("size", value, set, isNumber);
+      return { value, set, ...useResetSettings() };
+    });
+    expect(hook.result.current).toMatchObject({ value: 8, changed: true });
+    act(() => hook.result.current.reset());
+    expect(hook.result.current).toMatchObject({ value: 25, changed: false });
+    act(() => hook.result.current.set(10));
+    expect(hook.result.current.changed).toBe(true);
+    // Going to another page takes this one's settings out of the question.
+    hook.unmount();
+    expect(renderHook(() => useResetSettings()).result.current.changed).toBe(false);
   });
 });

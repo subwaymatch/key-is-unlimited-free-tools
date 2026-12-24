@@ -7,11 +7,14 @@
  * catalogue). It is pulled in on first use, so the pages that do not need
  * it never load it.
  */
-import type { PDFDocument as PDFDocumentType, PDFObject as PDFObjectType, PDFPage as PDFPageType, PDFRef as PDFRefType } from "pdf-lib";
+import type { PDFDocument as PDFDocumentType, PDFFont as PDFFontType, PDFImage as PDFImageType, PDFObject as PDFObjectType, PDFPage as PDFPageType, PDFPageDrawTextOptions, PDFRef as PDFRefType } from "pdf-lib";
 
 import { PlainError } from "../plainQueue";
+import { normalRotation, shownSize, storedPoint, type PageFace } from "./impose";
+import { lockedPdf } from "./locked";
 import { copyMarkedPages, dropAnnotations, dropHiddenMetadata, dropOtherPages, dropUnreachable } from "./prune";
 import { describeRange, pageIndices, type PageRange } from "./ranges";
+import { textPicture, type TextBox, type TextPicture } from "./textPicture";
 
 type PdfLib = typeof import("pdf-lib");
 
@@ -30,11 +33,7 @@ export async function loadPdf(bytes: Uint8Array): Promise<PDFDocumentType> {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (/encrypted/i.test(message)) {
-      throw new PlainError(
-        "This PDF is password-protected.",
-        "Its pages cannot be read without the password. Open it in a viewer, print it to a new PDF, and use that.",
-        { cause: error },
-      );
+      throw lockedPdf(error);
     }
     throw new PlainError("This file could not be read as a PDF.", message, { cause: error });
   }
@@ -324,6 +323,32 @@ export function pageNumberText(index: number, count: number, settings: PageNumbe
   return settings.ofTotal ? `${number} of ${settings.startAt + count - 1}` : String(number);
 }
 
+/** The page as its viewer shows it, turned and cropped, with a way to write on it there. */
+async function shownText(page: PDFPageType): Promise<{
+  width: number;
+  height: number;
+  draw: (text: string, at: { x: number; y: number; degrees: number }, options: PDFPageDrawTextOptions) => void;
+  /** A picture of a line of text, `at` being where the text itself starts, as for `draw`. */
+  drawPicture: (picture: PDFImageType, at: { x: number; y: number; degrees: number }, box: TextBox, opacity: number) => void;
+}> {
+  const { degrees } = await pdfLib();
+  const box = page.getCropBox();
+  const face: PageFace = { width: box.width, height: box.height, rotation: normalRotation(page.getRotation().angle) };
+  return {
+    ...shownSize(face),
+    draw: (text, at, options) => {
+      const point = storedPoint(face, at.x, at.y);
+      page.drawText(text, { ...options, x: box.x + point.x, y: box.y + point.y, rotate: degrees(at.degrees + point.rotate) });
+    },
+    drawPicture: (picture, at, { width, height, left, below }, opacity) => {
+      const turn = (at.degrees * Math.PI) / 180;
+      // From where the text starts to the picture's own corner, turned with it.
+      const point = storedPoint(face, at.x - left * Math.cos(turn) + below * Math.sin(turn), at.y - left * Math.sin(turn) - below * Math.cos(turn));
+      page.drawImage(picture, { x: box.x + point.x, y: box.y + point.y, width, height, opacity, rotate: degrees(at.degrees + point.rotate) });
+    },
+  };
+}
+
 /** Every page numbered in Helvetica, at the position asked for. */
 export async function addPageNumbers(source: PDFDocumentType, settings: PageNumberSettings): Promise<Uint8Array> {
   const { StandardFonts, rgb } = await pdfLib();
@@ -333,10 +358,11 @@ export async function addPageNumbers(source: PDFDocumentType, settings: PageNumb
   for (const [index, page] of source.getPages().entries()) {
     const text = pageNumberText(index, count, settings);
     const width = font.widthOfTextAtSize(text, settings.fontSize);
-    const { width: pageWidth, height: pageHeight } = page.getSize();
+    const shown = await shownText(page);
+    const { width: pageWidth, height: pageHeight } = shown;
     const x = settings.position.endsWith("center") ? (pageWidth - width) / 2 : settings.position.endsWith("right") ? pageWidth - margin - width : margin;
     const y = settings.position.startsWith("top") ? pageHeight - margin : margin - settings.fontSize / 2;
-    page.drawText(text, { x, y, size: settings.fontSize, font, color: rgb(0.15, 0.15, 0.15) });
+    shown.draw(text, { x, y, degrees: 0 }, { size: settings.fontSize, font, color: rgb(0.15, 0.15, 0.15) });
   }
   return source.save();
 }
@@ -420,23 +446,48 @@ export function stampPlacement(page: { width: number; height: number }, textWidt
   };
 }
 
-/** The text drawn over every page, grey and translucent. */
-export async function stampPages(source: PDFDocumentType, settings: StampSettings): Promise<Uint8Array> {
-  const { StandardFonts, rgb, degrees } = await pdfLib();
+/** Whether the font has a shape for every letter of this. */
+function canSpell(text: string, font: PDFFontType): boolean {
+  try {
+    font.encodeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The grey the stamp is set in, 0 to 1. */
+const STAMP_GREY = 0.45;
+
+/**
+ * The text drawn over every page, grey and translucent.
+ *
+ * Helvetica is in every viewer and adds nothing to the file, and it has no
+ * Korean, Greek or Arabic in it. A stamp it cannot spell is drawn as a
+ * picture instead, in whatever font this computer uses for that script.
+ */
+export async function stampPages(source: PDFDocumentType, settings: StampSettings, drawText: (text: string, grey: number) => Promise<TextPicture> = textPicture): Promise<Uint8Array> {
+  const { StandardFonts, rgb } = await pdfLib();
   const font = await source.embedFont(StandardFonts.HelveticaBold);
   const text = settings.text.trim();
+  const drawn = canSpell(text, font) ? null : await drawText(text, STAMP_GREY);
+  const picture = drawn && (await source.embedPng(drawn.png));
+  const widthAt = (size: number) => (drawn ? drawn.textWidth * size : font.widthOfTextAtSize(text, size));
   for (const page of source.getPages()) {
-    const { width, height } = page.getSize();
+    const shown = await shownText(page);
+    const { width, height } = shown;
     // Fit the text on the page's diagonal, or its width, whatever the size asked for.
     const room = settings.layout === "diagonal" ? Math.hypot(width, height) * 0.8 : width * 0.9;
     let size = settings.fontSize;
-    let textWidth = font.widthOfTextAtSize(text, size);
+    let textWidth = widthAt(size);
     if (textWidth > room) {
       size = Math.max(8, (size * room) / textWidth);
-      textWidth = font.widthOfTextAtSize(text, size);
+      textWidth = widthAt(size);
     }
     const placed = stampPlacement({ width, height }, textWidth, size, settings.layout);
-    page.drawText(text, { x: placed.x, y: placed.y, size, font, color: rgb(0.45, 0.45, 0.45), opacity: settings.opacity, rotate: degrees(placed.degrees) });
+    if (drawn && picture) {
+      shown.drawPicture(picture, placed, { width: drawn.width * size, height: drawn.height * size, left: drawn.left * size, below: drawn.below * size }, settings.opacity);
+    } else shown.draw(text, placed, { size, font, color: rgb(STAMP_GREY, STAMP_GREY, STAMP_GREY), opacity: settings.opacity });
   }
   return source.save();
 }

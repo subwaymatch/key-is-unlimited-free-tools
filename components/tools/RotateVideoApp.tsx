@@ -40,7 +40,7 @@ export function RotateVideoApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop a video that came out sideways or upside down, see which way it needs to go, and turn it: a quarter turn either way, a half turn, or a mirror. The turn is written into the frames themselves rather than into a tag some players ignore, so it stays turned everywhere. Nothing is uploaded."
+      lead="Drop a video that came out sideways or upside down, see which way it needs to go, and turn it: a quarter turn either way, a half turn, or a mirror. The turn is written into the frames themselves rather than into a tag some players ignore, so it stays turned everywhere."
       queue={QUEUE}
       features={FEATURES}
       dropZone={{ subhead: "The file is read first; then choose the turn from its card" }}

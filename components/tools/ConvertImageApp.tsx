@@ -8,6 +8,7 @@ import { encodePicture, pictureName, readPicture } from "@/lib/images/run";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import type { PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
+import { conversionTool, type ConversionPageProps } from "@/lib/variant";
 
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
 import { RadioCards } from "../ui/RadioCards";
@@ -42,17 +43,25 @@ async function writeAs(image: DecodedImage, file: File, size: Size, mime: ImageM
   return { blob, note: `${describeSize(size)}${lossy ? `, quality ${Math.round(preset.quality * 100)}` : ""}` };
 }
 
-/** The converter: any picture the browser opens, out as JPEG, PNG or WebP. */
-export function ConvertImageApp() {
-  const [settings, setSettings] = useState<ConvertSettings>(DEFAULT_SETTINGS);
-  useStoredSettings(storageKey("settings", "convert-image"), settings, setSettings, isConvertSettings);
+interface ConvertImageAppProps {
+  /** The page this is on when it is one conversion's own, which remembers its settings apart from the tool's. */
+  page?: ConversionPageProps;
+  /** The format it starts on there. */
+  to?: ImageMime;
+}
+
+/** The converter: any picture the browser opens, and HEIC, out as JPEG, PNG or WebP. */
+export function ConvertImageApp({ page, to = DEFAULT_SETTINGS.mime }: ConvertImageAppProps) {
+  const key = page?.slug ?? "convert-image";
+  const [settings, setSettings] = useState<ConvertSettings>({ ...DEFAULT_SETTINGS, mime: to });
+  useStoredSettings(storageKey("settings", key), settings, setSettings, isConvertSettings);
 
   const quality = QUALITY_PRESETS.find((preset) => preset.id === settings.qualityId) ?? QUALITY_PRESETS[1];
   const webpUnsupported = typeof document !== "undefined" && !canEncode("image/webp");
 
   const queue = useMemo<PlainQueueOptions<ConvertSettings>>(
     () => ({
-      key: "convert-image",
+      key,
       settings,
       reject: rejectNonImage,
       preview: true,
@@ -97,7 +106,7 @@ export function ConvertImageApp() {
         },
       },
     }),
-    [settings],
+    [key, settings],
   );
 
   const toolSettings: PlainSettings = {
@@ -129,13 +138,13 @@ export function ConvertImageApp() {
 
   return (
     <PlainToolApp
-      tool={tool}
-      lead="Drop pictures in any format your browser can open - JPEG, PNG, WebP, GIF, BMP, AVIF, and HEIC in Safari - and get them back as JPEG, PNG or WebP at the quality you choose, as many at once as you like. Nothing is uploaded."
+      tool={conversionTool(tool, page)}
+      lead={page?.lead ?? "Drop JPEG, PNG, WebP, HEIC, AVIF, GIF or BMP pictures and get them back as JPEG, PNG or WebP at the quality you choose, as many at once as you like."}
       queue={queue}
       settings={toolSettings}
       busyLabel="Converting"
       dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop image files here", subhead: `Converted to ${MIME_LABELS[settings.mime]} as they land - change it below` }}
-      note="The picture is decoded and drawn again by the browser, so what comes out carries none of the source's metadata: no camera, date or location, and no embedded colour profile either, so a photo in a wide-gamut profile is converted to the ordinary sRGB most screens show. A rotated photo is turned the right way up on the way through. Which formats can be opened is up to the browser: HEIC from an iPhone opens in Safari and not elsewhere."
+      note="The picture is decoded and drawn again by the browser, so what comes out carries none of the source's metadata: no camera, date or location, and no embedded colour profile either, so a photo in a wide-gamut profile is converted to the ordinary sRGB most screens show. A rotated photo is turned the right way up on the way through. HEIC photos from an iPhone open in every browser: Safari does it itself, and the others download a small decoder, 1.5 MB, the first time one is dropped."
     />
   );
 }

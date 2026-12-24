@@ -15,6 +15,7 @@ import {
   estimateEncodedBytes,
   fitFilter,
   fitsHeight,
+  h264Filters,
   H264_ENCODE,
   MP4,
   preferredContainer,
@@ -285,8 +286,7 @@ export function rotateFormat(id: Rotation): OutputFormat {
       return {
         args: [
           ...SELECT_VIDEO,
-          "-vf",
-          turn.filter,
+          ...h264Filters(probe.video, turn.filter),
           ...H264_ENCODE,
           "-crf",
           "20",

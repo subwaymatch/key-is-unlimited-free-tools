@@ -54,7 +54,7 @@ export function RemoveImageMetadataApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a photo and see what it says about itself - the camera, the lens, the moment, the software, and often the exact place it was taken - then save a copy with all of it removed. The picture itself is not touched: the metadata blocks are left out of the copy, byte for byte. Nothing is uploaded."
+      lead="Drop a photo and see what it says about itself - the camera, the lens, the moment, the software, and often the exact place it was taken - then save a copy with all of it removed. The picture itself is not touched: the metadata blocks are left out of the copy, byte for byte."
       queue={queue}
       busyLabel="Reading"
       dropZone={{ accept: IMAGE_ACCEPT, inputLabel: "Choose image files", headline: "Drop JPEG, PNG or WebP files here", subhead: "Read as they land; the metadata is listed and a clean copy offered" }}

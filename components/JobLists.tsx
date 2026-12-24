@@ -106,7 +106,7 @@ const EDGE_PX = 16;
  * there started and finished without anything visible changing. Scrolls no
  * further than it takes, and not at all when the card can already be seen.
  */
-export function useRevealNewest(count: number) {
+export function useRevealNewest(count: number, peek = CARD_PEEK_PX) {
   const ref = useRef<HTMLElement | null>(null);
   const pending = useRef(false);
   const revealNext = useCallback(() => {
@@ -117,11 +117,11 @@ export function useRevealNewest(count: number) {
     if (!pending.current || !ref.current) return;
     pending.current = false;
     const { top } = ref.current.getBoundingClientRect();
-    const hidden = top + CARD_PEEK_PX + EDGE_PX - window.innerHeight;
+    const hidden = top + peek + EDGE_PX - window.innerHeight;
     // The page's own scroll-behavior decides whether this glides, so a
     // visitor who asked for less motion gets a jump.
     if (hidden > 0) window.scrollBy(0, Math.min(hidden, top - EDGE_PX));
-  }, [count]);
+  }, [count, peek]);
 
   return { ref, revealNext };
 }

@@ -97,7 +97,7 @@ export function AddAudioApp() {
   const toolSettings: ToolSettings = {
     title: "Audio file & how it goes in",
     defaultOpen: true,
-    invalid: () => (audio ? null : "Choose an audio file above before adding a video."),
+    invalid: () => (audio ? null : "Choose an audio file."),
     summary: () =>
       audio
         ? `${audio.name}, ${settings.mode === "mix" ? `mixed at ${settings.mixLevelDb} dB` : "replacing the sound"}, ${settings.length === "loop" ? "looped" : "fitted"}`
@@ -159,12 +159,12 @@ export function AddAudioApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Choose an audio file, drop a video, and get the video back with that audio under it: in place of its own sound, or mixed under it at a level you choose, padded, cut or looped to the length of the picture. The picture is copied untouched, so it takes seconds however long the film. Nothing is uploaded."
+      lead="Choose an audio file, drop a video, and get the video back with that audio under it: in place of its own sound, or mixed under it at a level you choose, padded, cut or looped to the length of the picture. The picture is copied untouched, so it takes seconds however long the film."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
       dropZone={{
-        subhead: audio ? `${audio.name} will be added to each video you drop` : "Choose an audio file below before adding a video",
+        subhead: audio ? `${audio.name} will be added to each video you drop` : "Choose an audio file below",
       }}
       note="The picture decides the length: a track shorter than the video ends in silence or, if you ask, starts again; a longer one is cut where the video ends. Mixing leaves the original at its level and turns the new track down under it, which is what background music behind speech wants. The audio file is held in memory while the video is written, so it is capped at 200 MB; the video itself is read in place and has no such limit."
     />

@@ -142,7 +142,7 @@ export function ChangeVolumeApp() {
   return (
     <ToolApp
       tool={tool}
-      lead="Drop an audio file, or a video, and turn its sound up or down: by a number of decibels, or as loud as it can go without clipping, measured first. An audio file comes back in its own format; a video keeps its picture copied and gets its soundtrack re-encoded. Nothing is uploaded."
+      lead="Drop an audio file, or a video, and turn its sound up or down: by a number of decibels, or as loud as it can go without clipping, measured first. An audio file comes back in its own format; a video keeps its picture copied and gets its soundtrack re-encoded."
       queue={queue}
       features={FEATURES}
       settings={toolSettings}
@@ -150,7 +150,7 @@ export function ChangeVolumeApp() {
         accept: MEDIA_ACCEPT,
         inputLabel: "Choose audio or video files",
         headline: "Drop audio or video files here",
-        subhead: customInvalid ? "Choose a change below before adding a file" : `The level will be changed: ${summary} - change it below`,
+        subhead: customInvalid ? "Choose a change below" : `The level will be changed: ${summary} - change it below`,
       }}
       note={`"As loud as possible" is peak normalisation: the loudest sample is found in a pass of its own and the whole file lifted so it lands at ${PEAK_TARGET_DB} dB, the most gain the file can take without clipping anywhere. It makes a quiet recording usable; it does not make a loud one louder, because a recording that already touches full scale has no room. For a target loudness in LUFS, the kind streaming platforms measure, use the loudness normaliser instead.`}
     />

@@ -4,17 +4,24 @@ import { useMemo, useState } from "react";
 
 import { PDF_ACCEPT, pdfBlob, pdfName, rejectNonPdf } from "@/lib/pdf/files";
 import { describePdf, loadPdf, splitPdf } from "@/lib/pdf/pages";
-import { everyPages, parsePageRanges, rangeSyntaxProblem, type PageRange } from "@/lib/pdf/ranges";
+import { everyPages, type PageRange, parsePageRanges, pieceMarks, rangeSyntaxProblem, toggledCut } from "@/lib/pdf/ranges";
 import { perFileFields } from "@/lib/perFile";
 import { storageKey, useStoredSettings } from "@/lib/persist";
 import { PlainError, type PlainQueueOptions } from "@/lib/plainQueue";
 import { requireTool } from "@/lib/tools";
 
+import { PagePicker } from "../PagePicker";
 import { PlainToolApp, type PlainSettings } from "../PlainToolApp";
 import { RadioCards } from "../ui/RadioCards";
 import styles from "../Settings.module.css";
 
 const tool = requireTool("split-pdf");
+
+/** The pieces these settings cut a document of this length into. */
+function piecesOf(settings: SplitSettings, count: number): PageRange[] {
+  if (settings.mode === "ranges") return parsePageRanges(settings.ranges, count).ranges;
+  return everyPages(count, settings.mode === "each" ? 1 : Math.max(1, Math.floor(settings.every) || 1));
+}
 
 type SplitMode = "each" | "every" | "ranges";
 
@@ -35,7 +42,7 @@ function isSplitSettings(value: unknown): value is SplitSettings {
 const MODE_OPTIONS = [
   { value: "each", label: "Every page on its own", blurb: "One PDF per page" },
   { value: "every", label: "Every N pages", blurb: "Pieces of a set number of pages" },
-  { value: "ranges", label: "The ranges I type", blurb: "1-3, 5, 8-: one PDF per range" },
+  { value: "ranges", label: "The ranges I choose", blurb: "Clicked, or typed as 1-3, 5, 8-: one PDF per range" },
 ];
 
 /** A PDF in pieces. */
@@ -91,7 +98,7 @@ export function SplitPdfApp() {
     title: "How to split",
     defaultOpen: true,
     perFile: perFileFields({ value: settings.mode === "ranges" ? settings.ranges : "", blank: "", set: (ranges) => setSettings((previous) => ({ ...previous, ranges })), cleared: "The ranges were cleared for the next PDF." }),
-    invalid: () => (everyInvalid ? "A whole number of pages per piece is needed." : rangesInvalid ? "Type at least one page range before adding a PDF." : rangesUnreadable),
+    invalid: () => (everyInvalid ? "A whole number of pages per piece is needed." : rangesInvalid ? "Click the page where each piece starts, or type the ranges here." : rangesUnreadable),
     summary: () => (settings.mode === "each" ? "every page on its own" : settings.mode === "every" ? `every ${settings.every} pages` : settings.ranges.trim() || "no ranges yet"),
     render: () => (
       <fieldset className={styles.fieldset}>
@@ -121,11 +128,29 @@ export function SplitPdfApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a PDF and get it back in pieces: one file per page, pieces of a set number of pages, or the ranges you type the way a print dialog takes them. Nothing is re-drawn, and nothing is uploaded."
+      lead="Drop a PDF and get it back in pieces: one file per page, pieces of a set number of pages, or cut at the pages you click. Nothing is re-drawn."
+      before={{
+        always: true,
+        action: () => "Split the PDF",
+        render: (files) => (
+          <PagePicker
+            file={files[0]}
+            hint={`The number on each page is the piece it goes into. ${settings.mode === "ranges" ? "Click a page to start a new piece at it, or to join it to the piece before." : "Click a page to choose the pieces yourself, starting one at it."}${files.length > 1 ? ` These are the pages of ${files[0].name}; the others are split the same way.` : ""}`}
+            marks={(count) => pieceMarks(piecesOf(settings, count))}
+            onToggle={(index, count) =>
+              setSettings((previous) => ({
+                ...previous,
+                mode: "ranges",
+                ranges: toggledCut(previous.mode === "ranges" ? piecesOf(previous, count) : [], index, count),
+              }))
+            }
+          />
+        ),
+      }}
       queue={queue}
       settings={toolSettings}
       busyLabel="Splitting"
-      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: rangesUnreadable ?? "Split as they land - choose how below" }}
+      dropZone={{ accept: PDF_ACCEPT, inputLabel: "Choose PDF files", headline: "Drop PDF files here", subhead: "Then see the pieces before you split it" }}
       note="Each piece is a new document holding copies of its pages, with their fonts and images; bookmarks do not carry over, and a link to a page in another piece is dropped, so nothing of that page comes along. A range past the last page is cut there and the card says so; a document too short to split says so too."
     />
   );

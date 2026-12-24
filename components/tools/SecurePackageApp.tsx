@@ -171,7 +171,7 @@ export function SecurePackageApp() {
   return (
     <CombineApp
       tool={tool}
-      lead="Drop the files to send - contracts, tax papers, ID scans, photos - and get one HTML page that holds them locked with a passphrase. The recipient opens it in any browser, types the passphrase and saves the files: no app, no account, no upload anywhere. Nothing is uploaded here either."
+      lead="Drop the files to send - contracts, tax papers, ID scans, photos - and get one HTML page that holds them locked with a passphrase. The recipient opens it in any browser, types the passphrase and saves the files: no app, no account, no upload anywhere."
       queue={queue}
       settings={toolSettings}
       action={(files) => (opening(files) ? "Open the package" : "Lock into one page")}

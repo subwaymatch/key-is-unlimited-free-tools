@@ -150,7 +150,7 @@ export function Repair3dModelApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a 3D model - STL, OBJ, PLY, glTF or 3MF - and see whether it will print: its size, volume and weight in PLA, whether it is watertight, and where it has holes, inside-out faces or broken edges. Most problems are repaired into a new STL or 3MF. Nothing is uploaded."
+      lead="Drop a 3D model - STL, OBJ, PLY, glTF or 3MF - and see whether it will print: its size, volume and weight in PLA, whether it is watertight, and where it has holes, inside-out faces or broken edges. Most problems are repaired into a new STL or 3MF."
       queue={queue}
       settings={toolSettings}
       busyLabel="Checking"

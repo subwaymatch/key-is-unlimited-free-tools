@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { describeJson, formatJson, INDENT_OPTIONS, jsonDepth, looksLikeJsonLines, parseJson, sortKeysDeep, stripBom, type JsonIndent } from "@/lib/data/json";
+import { describeJson, INDENT_OPTIONS, jsonDepth, looksLikeJsonLines, parseJson, reformatJson, stripBom, type JsonIndent } from "@/lib/data/json";
 import { formatBytes } from "@/lib/format-utils";
 import { fileStem } from "@/lib/mediaTypes";
 import { storageKey, useStoredSettings } from "@/lib/persist";
@@ -57,8 +57,7 @@ export function FormatJsonApp() {
           throw new PlainError("This file is not valid JSON.", looksLikeJsonLines(text) ? `${hint} It looks like JSON Lines - one value per line - which is not one JSON document; JSON to CSV reads those.` : hint);
         }
         report("Writing...", null);
-        const value = current.sortKeys ? sortKeysDeep(parsed.value) : parsed.value;
-        const output = formatJson(value, current.indent);
+        const output = reformatJson(stripBom(text), current.indent, current.sortKeys);
         const facts = [`${describeJson(parsed.value)}, ${jsonDepth(parsed.value)} ${jsonDepth(parsed.value) === 1 ? "level" : "levels"} deep`];
         if (output === stripBom(text)) {
           return { facts, outputs: [], nothing: { message: "This file is already written that way.", hint: "Valid JSON, and formatted exactly as asked." } };
@@ -103,12 +102,12 @@ export function FormatJsonApp() {
   return (
     <PlainToolApp
       tool={tool}
-      lead="Drop a JSON file and get it back indented for reading, or minified to the smallest file, with the keys sorted if you like; a file that does not parse says where it broke, by line and column. Nothing is uploaded."
+      lead="Drop a JSON file and get it back indented for reading, or minified to the smallest file, with the keys sorted if you like; a file that does not parse says where it broke, by line and column."
       queue={queue}
       settings={toolSettings}
       busyLabel="Formatting"
       dropZone={{ accept: ACCEPT, inputLabel: "Choose JSON files", headline: "Drop JSON files here", subhead: "Checked and rewritten as they land" }}
-      note="The file is parsed by the browser's own JSON reader and written back by it, so what comes out is exactly the same data: numbers, strings and order, apart from the order of keys when sorting is on. Comments and trailing commas are not JSON and are reported as errors. A file has to be read whole to be parsed, so very large ones need that much room in the browser."
+      note="The browser's own JSON reader checks the file, and then only the space between its values is changed, so what comes out is exactly the same data: every number to its last digit, every string as it was written, and the keys in their order unless sorting is on. Comments and trailing commas are not JSON and are reported as errors. A file has to be read whole to be parsed, so very large ones need that much room in the browser."
     />
   );
 }
