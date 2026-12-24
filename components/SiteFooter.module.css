@@ -40,8 +40,8 @@
 
 /* The footer is navy in light mode too, where the mark's deep blue would sink into it. */
 .mark {
-  --logo-stem: var(--brand-100);
-  --logo-arm: var(--brand-50);
+  --block-main: var(--brand-100);
+  --block-light: var(--brand-50);
   display: block;
   width: 1.421875rem;
   height: 1.53125rem;
@@ -75,8 +75,8 @@
 
 .groupTitle {
   margin-bottom: 0.625rem;
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;

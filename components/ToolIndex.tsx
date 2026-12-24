@@ -11,6 +11,7 @@ import {
   type ToolMeta,
 } from "@/lib/tools";
 
+import { CategoryArt } from "./CategoryArt";
 import { ToolCard } from "./ToolCard";
 import styles from "./ToolIndex.module.css";
 
@@ -145,7 +146,6 @@ export function ToolIndex({ hero, note }: ToolIndexProps) {
             key={group.category}
             href={`#${group.category}`}
             className={styles.chip}
-            data-category={group.category}
             data-empty={group.tools.length === 0 ? "" : undefined}
           >
             <span className={styles.chipDot} aria-hidden="true" />
@@ -182,21 +182,12 @@ function CategorySection({ category, tools }: { category: ToolCategory; tools: T
   return (
     <section id={category} className={styles.group} aria-labelledby={`${category}-title`}>
       <header className={styles.groupHead}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/illustrations/${category}.webp`}
-          alt=""
-          width={72}
-          height={72}
-          className={styles.art}
-        />
-        <div className={styles.groupText}>
-          <h2 id={`${category}-title`} className={styles.groupTitle}>
-            {CATEGORY_LABELS[category]}
-            <span className={styles.groupCount}>{tools.length}</span>
-          </h2>
-          <p className={styles.groupBlurb}>{CATEGORY_BLURBS[category]}</p>
-        </div>
+        <CategoryArt category={category} className={styles.art} />
+        <h2 id={`${category}-title`} className={styles.groupTitle}>
+          {CATEGORY_LABELS[category]}
+          <span className={styles.groupCount}>{tools.length}</span>
+        </h2>
+        <p className={styles.groupBlurb}>{CATEGORY_BLURBS[category]}</p>
       </header>
       <ul className={styles.grid}>
         {tools.map((tool) => (

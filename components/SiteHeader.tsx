@@ -54,11 +54,7 @@ export function SiteHeader() {
                   {groups.map(({ category, tools }) => (
                     <section key={category} className={styles.group}>
                       <h2 className={styles.groupTitle}>
-                        <span
-                          aria-hidden="true"
-                          className={styles.groupDot}
-                          data-category={category}
-                        />
+                        <span aria-hidden="true" className={styles.groupDot} />
                         {CATEGORY_LABELS[category]}
                         <span className={styles.groupCount}>{tools.length}</span>
                       </h2>

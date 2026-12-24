@@ -31,7 +31,7 @@
 }
 
 .root[data-tone="success"] .fill {
-  background: var(--success);
+  background: var(--accent);
 }
 
 .root[data-tone="danger"] .fill {

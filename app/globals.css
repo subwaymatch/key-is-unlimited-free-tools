@@ -1,20 +1,21 @@
 /*
  * Design tokens.
  *
- * The palette is three blues. The deepest one is the colour of every primary
- * action and every link in light mode, because it is the one of the three
- * that reads at 6:1 on white; the lightest one takes that job in dark mode for
- * the same reason. The mark and the category pictures use all three. The rest of the page is a cool
- * grey scale tinted towards the same blue.
+ * The palette is three blues, and a cool grey scale tinted towards them. The
+ * deepest blue is the colour of every action, link, icon and good result in
+ * light mode, because it is the one of the three that reads at 6:1 on white;
+ * the lightest one takes that job in dark mode for the same reason. The mark
+ * and the category pictures use all three.
+ *
+ * There are two other hues and each has one meaning: red is an error, amber
+ * is a warning. Neither is used for anything else, so either one stands out.
  *
  * The page is white and so is everything on it. Things are told apart by
  * space and by one hairline between items of a list, not by boxes: a fill
- * means something is under the pointer, chosen, or a value set into the page
- * (a log, a tag), and the drop zone is the one thing on a page with an edge
- * all the way round. Only what floats over the page has a shadow.
- *
- * Every category of tool has a hue of its own, used only on the icon a tool
- * carries, so a page of a hundred of them can be scanned by colour.
+ * means something is chosen, or a value set into the page (a log, a tag).
+ * What is under the pointer changes colour, its text, icon or edge turning
+ * blue, and never gains a fill. The drop zone is the one thing on a page with
+ * an edge all the way round. Only what floats over the page has a shadow.
  *
  * Component styling lives in CSS modules next to each component; this file is
  * the palette, the type scale, the reset, and the handful of rules that have
@@ -26,10 +27,10 @@
   --brand-500: #2f8ee0;
   --brand-700: #1c5fb8;
 
-  /* The three blocks of the mark. */
-  --logo-stem: var(--brand-700);
-  --logo-arm: var(--brand-100);
-  --logo-leg: var(--brand-500);
+  /* The blocks the mark and the category pictures are built from. */
+  --block-main: var(--brand-700);
+  --block-light: var(--brand-100);
+  --block-mid: var(--brand-500);
 
   --background: #ffffff;
   --surface: #ffffff;
@@ -57,13 +58,10 @@
   --primary-hover: var(--accent-hover);
   --primary-foreground: var(--accent-foreground);
   --secondary: #ffffff;
-  --secondary-hover: var(--surface-2);
   --secondary-foreground: var(--foreground);
 
   --destructive: #c4281c;
   --destructive-soft: #fef3f2;
-  --success: #15803d;
-  --success-soft: #e9f7ee;
   --warning: #b54708;
   --warning-soft: #fff6e6;
 
@@ -73,15 +71,6 @@
   --footer-muted: #8592a8;
   --footer-heading: #ffffff;
   --footer-border: #223149;
-
-  /* Category hues, on the icon a tool carries. */
-  --cat-video: var(--brand-700);
-  --cat-audio: #6d3ae0;
-  --cat-subtitles: #0f766e;
-  --cat-images: #c81e6e;
-  --cat-documents: #c2410c;
-  --cat-files: #475569;
-  --cat-data: #15803d;
 
   /* The waveform canvas reads these at draw time. */
   --waveform-selected: var(--brand-500);
@@ -94,18 +83,17 @@
     ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
   /*
-   * Seven sizes, and nothing sets font-size to a literal value. Hierarchy
+   * Six sizes, the smallest of them 14px: nothing on the site is set smaller,
+   * and nothing sets font-size to a literal value under it. Hierarchy
    * comes from weight, colour and the two display sizes at the top of a page.
    */
-  --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
+  --text-sm: 0.875rem;
   --text-base: 0.9375rem;
   --text-md: 1.0625rem;
   --text-lg: 1.25rem;
   --text-xl: 1.625rem;
   --text-2xl: 2.25rem;
 
-  --leading-xs: 1.4;
   --leading-sm: 1.45;
   --leading-base: 1.55;
   --leading-md: 1.5;
@@ -121,10 +109,15 @@
   --tracking-tight: -0.022em;
   --tracking-display: -0.032em;
 
-  --radius-sm: 6px;
-  --radius: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  /*
+   * Corners are eased rather than rounded, a little more on something large.
+   * The full radius is for what is round to begin with: a dot, a radio button
+   * and the ends of a bar. A tag or a button is never a pill.
+   */
+  --radius-sm: 3px;
+  --radius: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
   --radius-full: 999px;
 
   --shadow-sm: 0 1px 2px rgb(16 24 40 / 5%);
@@ -165,29 +158,18 @@
     --accent-foreground: #071527;
     --accent-soft: #10243a;
     --link: var(--brand-100);
-    --logo-stem: var(--brand-100);
-    --logo-arm: var(--brand-50);
+    --block-main: var(--brand-100);
+    --block-light: var(--brand-50);
 
     --secondary: #182236;
-    --secondary-hover: #1f2b42;
 
     --destructive: #f97066;
     --destructive-soft: #2a1412;
-    --success: #4ade80;
-    --success-soft: #10271a;
     --warning: #fdb022;
     --warning-soft: #2a2008;
 
     --footer-background: #070c16;
     --footer-border: #16203a;
-
-    --cat-video: #7cccff;
-    --cat-audio: #b49cff;
-    --cat-subtitles: #5fd3c6;
-    --cat-images: #ff8ac2;
-    --cat-documents: #ffa26b;
-    --cat-files: #b4c0d3;
-    --cat-data: #6ee7a0;
 
     --waveform-muted: #2f3d55;
 

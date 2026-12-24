@@ -84,7 +84,7 @@
 .fieldKey {
   margin-left: 0.375rem;
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--subtle);
 }
 
@@ -102,7 +102,7 @@
   background: var(--surface-2);
   padding: 0.625rem 0.75rem;
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -112,10 +112,10 @@
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius);
   padding: 0.1875rem 0.625rem 0.1875rem 0.5rem;
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
   font-weight: 600;
 }
 
@@ -128,8 +128,8 @@
 }
 
 .good {
-  background: var(--success-soft);
-  color: var(--success);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .bad {

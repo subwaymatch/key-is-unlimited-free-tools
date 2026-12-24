@@ -93,7 +93,7 @@
 }
 
 .extract .chip {
-  border-radius: var(--radius-full);
+  border-radius: var(--radius);
 }
 
 .extract .chip:hover:not([data-disabled]) {
