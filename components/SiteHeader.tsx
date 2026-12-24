@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { SITE_NAME } from "@/lib/site";
 import { CATEGORY_LABELS, liveToolsByCategory, toolPath } from "@/lib/tools";
 
+import { Logo } from "./Logo";
 import { ToolIcon } from "./ToolIcon";
 import styles from "./SiteHeader.module.css";
 
@@ -34,14 +35,7 @@ export function SiteHeader() {
     <header className={styles.header}>
       <div className={styles.inner}>
         <Link href="/" className={styles.wordmark}>
-          {/*
-           * The mark is decorative: the wordmark beside it already says the
-           * name, so a second copy in alt text would have a screen reader
-           * read "key.is key.is". Width and height are set so the row does
-           * not reflow while the file is on its way.
-           */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="" width={28} height={28} className={styles.mark} />
+          <Logo className={styles.mark} />
           <span className={styles.name}>{SITE_NAME}</span>
         </Link>
 

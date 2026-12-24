@@ -1,11 +1,11 @@
 /*
  * Design tokens.
  *
- * The palette is drawn from the mark: three blues, #5EC2FF on the top faces,
- * #2F8EE0 on the left faces and #1C5FB8 on the right. The deepest one is the
- * colour of every primary action and every link in light mode, because it is
- * the one of the three that reads at 6:1 on white; the lightest one takes
- * that job in dark mode for the same reason. The rest of the page is a cool
+ * The palette is three blues. The deepest one is the colour of every primary
+ * action and every link in light mode, because it is the one of the three
+ * that reads at 6:1 on white; the lightest one takes that job in dark mode for
+ * the same reason. The mark is drawn in the same two with the middle blue for
+ * its leg, and the category pictures use all three. The rest of the page is a cool
  * grey scale tinted towards the same blue.
  *
  * The page is white and so is everything on it. Things are told apart by
@@ -25,6 +25,10 @@
   --brand-100: #5ec2ff;
   --brand-500: #2f8ee0;
   --brand-700: #1c5fb8;
+
+  /* The mark: the key, and the leg of the K that is its bit. */
+  --logo-key: var(--brand-700);
+  --logo-bit: var(--brand-500);
 
   --background: #ffffff;
   --surface: #ffffff;
@@ -160,6 +164,7 @@
     --accent-foreground: #071527;
     --accent-soft: #10243a;
     --link: var(--brand-100);
+    --logo-key: var(--brand-100);
 
     --secondary: #182236;
     --secondary-hover: #1f2b42;

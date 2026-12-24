@@ -1230,17 +1230,24 @@ a small reset. Colours are CSS custom properties on `:root` with a `prefers-colo
 override, so the theme follows the OS setting with no flash and no JavaScript. There is no
 utility-class framework and no PostCSS config.
 
-The palette is drawn from the mark: the three blues of its faces, with the deepest one on every
-primary action and link in light mode and the lightest one taking that job in dark mode, each
-chosen because it is the one of the three that reads at better than 4.5:1 on its background. The
-page is white (near-black navy in dark mode) and nothing on it sits in a box: things are told
-apart by space, and by one hairline between the items of a list. A fill means something: under the
-pointer, chosen, or a value set into the page such as a log or a tag. The drop zone is the one
-thing with an edge all the way round, and only the menus that float over the page have a shadow.
-Text lines up on the page's left edge, so the fill of a chosen option reaches out past its text
-rather than pushing the text in. Every category has a hue of its own, used only on the icon a tool
-carries, so a page of a hundred tools can be scanned by colour, and the index's category headings carry a small isometric illustration in the
-mark's own three blues (`public/illustrations/`).
+The palette is three blues, with the deepest one on every primary action and link in light mode and
+the lightest one taking that job in dark mode, each chosen because it is the one of the three that
+reads at better than 4.5:1 on its background. The page is white (near-black navy in dark mode) and
+nothing on it sits in a box: things are told apart by space, and by one hairline between the items
+of a list. A fill means something: under the pointer, chosen, or a value set into the page such as
+a log or a tag. The drop zone is the one thing with an edge all the way round, and only the menus
+that float over the page have a shadow. Text lines up on the page's left edge, so the fill of a
+chosen option reaches out past its text rather than pushing the text in. Every category has a hue
+of its own, used only on the icon a tool carries, so a page of a hundred tools can be scanned by
+colour, and the index's category headings carry a small isometric illustration in the same three
+blues (`public/illustrations/`).
+
+The mark is a K whose upper arm is a key: the ring is the bow, the arm the shaft and the leg the
+bit. `public/logo.svg` is the drawing, with its edges on whole pixels at 16, 32 and 48.
+`components/Logo.tsx` draws the same shapes inline so the header and the navy footer can each give
+it colours that show, and `node scripts/build-icons.mjs` makes `app/favicon.ico` and the home
+screen icons in `public/icons/` from the file. The icons are committed, since making them takes a
+browser; run the script after changing the mark.
 
 The type is Inter, self-hosted by `next/font`, with the letter-spacing tightened a touch at body
 size and more at the two display sizes. Seven sizes cover the whole site; nothing sets a font

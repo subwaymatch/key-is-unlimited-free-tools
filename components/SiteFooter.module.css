@@ -38,11 +38,12 @@
   color: var(--footer-heading);
 }
 
+/* The footer is navy in light mode too, where the mark's deep blue would sink into it. */
 .mark {
+  --logo-key: var(--brand-100);
   display: block;
-  width: 2rem;
-  height: 2rem;
-  margin-top: -0.125rem;
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
 .promise {
