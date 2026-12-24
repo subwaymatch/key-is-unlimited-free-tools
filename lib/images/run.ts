@@ -15,13 +15,11 @@ export async function readPicture(file: File): Promise<DecodedImage> {
   } catch (error) {
     const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
     const hint =
-      extension === "heic" || extension === "heif"
-        ? "Only Safari opens HEIC. On another browser, export the photo as JPEG from your phone or photo app first."
-        : extension === "tif" || extension === "tiff"
-          ? "Browsers do not open TIFF files. Export it as PNG or JPEG from an image editor first."
-          : error instanceof Error
-            ? error.message
-            : "The browser could not decode it.";
+      extension === "tif" || extension === "tiff"
+        ? "Browsers do not open TIFF files. Export it as PNG or JPEG from an image editor first."
+        : error instanceof Error
+          ? error.message
+          : "The browser could not decode it.";
     throw new PlainError("This picture could not be opened.", hint, { cause: error });
   }
 }

@@ -1,15 +1,16 @@
 /**
  * Pictures through the browser's own decoder and encoder.
  *
- * No library and no WebAssembly: every browser decodes JPEG, PNG, WebP, GIF
- * and BMP, most decode AVIF, and Safari decodes HEIC, so a canvas is the
- * converter, the resizer and the compressor. What comes out of a canvas
+ * No library to speak of: every browser decodes JPEG, PNG, WebP, GIF and
+ * BMP and most decode AVIF, so a canvas is the converter, the resizer and the
+ * compressor. The one format that needs help is HEIC, outside Safari. What comes out of a canvas
  * carries no metadata at all, which for a picture headed somewhere public
  * is the right default.
  *
  * The arithmetic - what size to draw at, which quality lands under a size -
  * is pure and tested; the drawing and encoding need a browser.
  */
+import { decodeHeic, isHeic } from "./heic";
 import { type AnyCanvas, context2d, makeCanvas } from "./surface";
 
 export type ImageMime = "image/jpeg" | "image/png" | "image/webp";
@@ -149,7 +150,8 @@ export interface DecodedImage {
  *
  * `createImageBitmap` takes any format the browser decodes and, asked to,
  * honours the orientation tag; a browser that lacks the option is given an
- * <img> instead, which browsers have oriented on their own since 2020.
+ * <img> instead, which browsers have oriented on their own since 2020. HEIC,
+ * which only Safari opens, goes to a decoder of the site's own.
  */
 export async function decodeImage(file: File): Promise<DecodedImage> {
   if (typeof createImageBitmap === "function") {
@@ -172,6 +174,8 @@ export async function decodeImage(file: File): Promise<DecodedImage> {
     return { source: image, width: image.naturalWidth, height: image.naturalHeight, close: () => URL.revokeObjectURL(url) };
   } catch (error) {
     URL.revokeObjectURL(url);
+    // An iPhone's photo, in a browser that is not Safari.
+    if (isHeic(new Uint8Array(await file.slice(0, 12).arrayBuffer()))) return decodeHeic(file);
     throw error;
   }
 }

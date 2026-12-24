@@ -22,6 +22,8 @@ const eslintConfig = [
       "public/ffmpeg/**",
       // Vendored verbatim from pdfjs-dist by scripts/copy-pdfjs-assets.mjs.
       "public/pdfjs/**",
+      // Vendored verbatim from libheif-js by scripts/copy-libheif.mjs.
+      "public/libheif/**",
     ],
   },
 ];
